@@ -1,3 +1,5 @@
+import type { FestDayNumber } from '@/types/fest';
+
 // =============================================================================
 // Event Service Types — Matches backend DynamoDB schema exactly
 // See: services/events-service/Readme.md
@@ -45,12 +47,38 @@ export interface Event {
   special_event_type?: SpecialEventType; // FEST, FEST_PASS, GARBA, PRONITE, etc.
   ca_points?: number;            // Custom CA points awarded on registration
   exit_enabled_at?: string | null;
+  is_parent?: boolean;
+  parent_event_id?: string | null;
+  fest_day?: FestDayNumber | null;
+  require_aadhar?: boolean;
+  sub_events?: SubEventSummary[];
   created_at: number;            // Epoch timestamp
   updated_at: number;            // Epoch timestamp
 }
 
+export interface SubEventSummary {
+  id: string;
+  name: string;
+  venue?: string;
+  start_time?: string;
+  end_time?: string;
+  registration_fee: number;
+  registration_deadline?: string;
+  max_team_size: number;
+  min_team_size: number;
+  is_solo?: boolean;
+  registration_link?: string;
+  poster_url?: string;
+  order: number;
+  is_active: boolean;
+  is_parent: boolean;
+  parent_event_id: string | null;
+  fest_day: FestDayNumber | null;
+  require_aadhar: boolean;
+}
+
 /** Partial payload for creating/updating events */
-export type EventFormData = Omit<Event, 'id' | 'created_at' | 'updated_at'>;
+export type EventFormData = Omit<Event, 'id' | 'created_at' | 'updated_at' | 'sub_events'>;
 
 /** Parsed organizer tuple */
 export type OrganizerEntry = [name: string, role: string];

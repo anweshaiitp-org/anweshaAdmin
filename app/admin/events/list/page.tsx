@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { fetchEvents, fetchSpecialEvents, deleteEvent as deleteEventApi, parseOrganizers } from '@/lib/eventService';
@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { FiPlus, FiStar, FiCalendar, FiLayers } from 'react-icons/fi';
 import ExportDropdown from '@/components/common/ExportDropdown';
 import { exportAllEvents } from '@/lib/exportUtils';
+import { groupEventsByParent } from '@/lib/eventHierarchy';
 
 const PAGE_SIZE = 20;
 
@@ -35,6 +36,7 @@ export default function EventListPage() {
   const [specialTypeFilter, setSpecialTypeFilter] = useState<string>('ALL');
 
   const [events, setEvents] = useState<Event[]>([]);
+  const [allEvents, setAllEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -83,6 +85,7 @@ export default function EventListPage() {
         }
       });
       let filtered = Array.from(uniqueEventsMap.values());
+      setAllEvents(filtered);
 
       if (search) {
         const lower = search.toLowerCase();
@@ -117,8 +120,9 @@ export default function EventListPage() {
   }, [page, tag, status, search, load, updateUrl]);
 
   // ---- Pagination ----
-  const totalPages = Math.ceil(events.length / PAGE_SIZE);
-  const paginatedEvents = events.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const hierarchy = useMemo(() => groupEventsByParent(events, allEvents), [events, allEvents]);
+  const totalPages = Math.ceil(hierarchy.ordered.length / PAGE_SIZE);
+  const paginatedEvents = hierarchy.ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   // ---- Delete handler ----
   const handleDelete = async () => {
@@ -319,7 +323,7 @@ export default function EventListPage() {
         <EmptyState message={search || tag || status ? 'No events match your filters' : 'No events yet'} />
       ) : (
         <>
-          <EventTable events={paginatedEvents} onDelete={setDeleteTarget} />
+          <EventTable events={paginatedEvents} hierarchy={hierarchy.info} onDelete={setDeleteTarget} />
           <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
         </>
       )}

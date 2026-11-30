@@ -141,30 +141,3 @@ export async function updateAccommodationConfig(config: Partial<AccommodationCon
   }
   return data;
 }
-
-export async function autoAllotAccommodationRooms(): Promise<{
-  success: boolean;
-  count: number;
-  unallotted_count: number;
-  message: string;
-  allotted: Array<{
-    request_id: string;
-    lead_user_id: string;
-    room_id: string;
-    room_number: string;
-    gender: string;
-    members_count: number;
-    amount: number;
-    payment_deadline: string;
-  }>;
-}> {
-  const res = await fetch(`${BASE}/auto-allot`, {
-    method: 'POST',
-    headers: getAuthHeaders()
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.message || 'Failed to auto-allot rooms');
-  }
-  return data;
-}

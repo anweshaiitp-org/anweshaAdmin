@@ -23,6 +23,7 @@ const DOMAINS: Array<'ALL' | PaymentPurpose> = [
   'TEAM_EVENT',
   'MERCHANDISE',
   'ACCOMMODATION',
+  'ORDER',
 ];
 
 export default function PaymentListPage() {

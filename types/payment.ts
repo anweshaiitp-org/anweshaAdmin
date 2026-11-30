@@ -1,4 +1,4 @@
-export type PaymentPurpose = 'SPECIAL_EVENT' | 'FEST_PASS' | 'SOLO_EVENT' | 'TEAM_EVENT' | 'ACCOMMODATION' | 'MERCHANDISE';
+export type PaymentPurpose = 'SPECIAL_EVENT' | 'FEST_PASS' | 'SOLO_EVENT' | 'TEAM_EVENT' | 'ACCOMMODATION' | 'MERCHANDISE' | 'ORDER';
 export type PaymentStatus = 'PAID' | 'UNPAID' | 'FAILED' | 'PENDING' | 'CANCELLED';
 
 export interface PaymentRecord {
