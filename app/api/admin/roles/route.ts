@@ -5,6 +5,15 @@ const BACKEND_URL = process.env.BACKEND_URL;
 
 export async function GET(req: NextRequest) {
   const session = await auth();
+  const role = (session as any)?.user?.role;
+  if (role !== 'SUPER_ADMIN') {
+    return NextResponse.json({
+      success: false,
+      code: 'PERMISSION_DENIED',
+      message: 'Access denied: Only Super Administrators can manage roles.'
+    }, { status: 403 });
+  }
+
   const token = (session as any)?.accessToken;
   const url = `${BACKEND_URL}/admin/roles${req.nextUrl.search}`;
 
@@ -26,6 +35,15 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = await auth();
+  const role = (session as any)?.user?.role;
+  if (role !== 'SUPER_ADMIN') {
+    return NextResponse.json({
+      success: false,
+      code: 'PERMISSION_DENIED',
+      message: 'Access denied: Only Super Administrators can manage roles.'
+    }, { status: 403 });
+  }
+
   const token = (session as any)?.accessToken;
   const body = await req.json().catch(() => ({}));
   const url = `${BACKEND_URL}/admin/roles`;

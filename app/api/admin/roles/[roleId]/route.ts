@@ -3,12 +3,25 @@ import { auth } from '@/auth';
 
 const BACKEND_URL = process.env.BACKEND_URL;
 
+function checkSuperAdmin(session: any) {
+  const role = session?.user?.role;
+  return role === 'SUPER_ADMIN';
+}
+
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ roleId: string }> }
 ) {
   const { roleId } = await params;
   const session = await auth();
+  if (!checkSuperAdmin(session)) {
+    return NextResponse.json({
+      success: false,
+      code: 'PERMISSION_DENIED',
+      message: 'Access denied: Only Super Administrators can manage roles.'
+    }, { status: 403 });
+  }
+
   const token = (session as any)?.accessToken;
   const url = `${BACKEND_URL}/admin/roles/${encodeURIComponent(roleId)}`;
 
@@ -30,6 +43,14 @@ export async function PUT(
 ) {
   const { roleId } = await params;
   const session = await auth();
+  if (!checkSuperAdmin(session)) {
+    return NextResponse.json({
+      success: false,
+      code: 'PERMISSION_DENIED',
+      message: 'Access denied: Only Super Administrators can manage roles.'
+    }, { status: 403 });
+  }
+
   const token = (session as any)?.accessToken;
   const body = await req.json().catch(() => ({}));
   const url = `${BACKEND_URL}/admin/roles/${encodeURIComponent(roleId)}`;
@@ -57,6 +78,14 @@ export async function DELETE(
 ) {
   const { roleId } = await params;
   const session = await auth();
+  if (!checkSuperAdmin(session)) {
+    return NextResponse.json({
+      success: false,
+      code: 'PERMISSION_DENIED',
+      message: 'Access denied: Only Super Administrators can manage roles.'
+    }, { status: 403 });
+  }
+
   const token = (session as any)?.accessToken;
   const url = `${BACKEND_URL}/admin/roles/${encodeURIComponent(roleId)}`;
 

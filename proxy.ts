@@ -44,6 +44,11 @@ export default auth(async(req) => {
     return NextResponse.redirect(new URL("/login", nextUrl));
   }
 
+  // Roles management is strictly accessible only to SUPER_ADMIN
+  if (nextUrl.pathname.startsWith("/admin/roles") && role !== "SUPER_ADMIN") {
+    return NextResponse.redirect(new URL("/unauthorised?permission=roles:manage", nextUrl));
+  }
+
   // Logged in but not allowed (e.g. regular participant / USER)
   if (!role || role === "USER") {
     const response = NextResponse.redirect(new URL("/unauthorised", nextUrl));

@@ -9,6 +9,15 @@ export async function GET(
 ) {
   const { userId } = await params;
   const session = await auth();
+  const role = (session as any)?.user?.role;
+  if (role !== 'SUPER_ADMIN') {
+    return NextResponse.json({
+      success: false,
+      code: 'PERMISSION_DENIED',
+      message: 'Access denied: Only Super Administrators can view user permissions.'
+    }, { status: 403 });
+  }
+
   const token = (session as any)?.accessToken;
   const url = `${BACKEND_URL}/admin/users/${encodeURIComponent(userId)}/permissions`;
 
@@ -30,6 +39,15 @@ export async function POST(
 ) {
   const { userId } = await params;
   const session = await auth();
+  const role = (session as any)?.user?.role;
+  if (role !== 'SUPER_ADMIN') {
+    return NextResponse.json({
+      success: false,
+      code: 'PERMISSION_DENIED',
+      message: 'Access denied: Only Super Administrators can update user permissions.'
+    }, { status: 403 });
+  }
+
   const token = (session as any)?.accessToken;
   const body = await req.json().catch(() => ({}));
   const url = `${BACKEND_URL}/admin/users/${encodeURIComponent(userId)}/permissions`;

@@ -18,8 +18,16 @@ export default function AdminSidebar({ isSidebarOpen, toggleSidebar }: AdminSide
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false); 
   
-  // 4. Extract isDarkMode directly from the AuthContext
-  const { isDarkMode } = useAuth();
+  // 4. Extract isDarkMode and user directly from the AuthContext
+  const { isDarkMode, user } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+
+  const visibleSidebarItems = sidebarItems.filter((item) => {
+    if (item.path === '/admin/roles') {
+      return isSuperAdmin;
+    }
+    return true;
+  });
 
   return (
     <aside
@@ -53,7 +61,7 @@ export default function AdminSidebar({ isSidebarOpen, toggleSidebar }: AdminSide
         </div>
 
         <nav className="p-2 space-y-2 flex-1 overflow-y-auto mt-2">
-          {sidebarItems.map((item) => {
+          {visibleSidebarItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.path;
 
