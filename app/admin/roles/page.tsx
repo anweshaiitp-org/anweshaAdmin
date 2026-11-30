@@ -47,8 +47,12 @@ export default function RolesManagementPage() {
   // User Overrides Modal
   const [isUserOverrideOpen, setIsUserOverrideOpen] = useState(false);
   const [lookupUserId, setLookupUserId] = useState('');
+  const [matchingUsers, setMatchingUsers] = useState<any[]>([]);
   const [userEffectiveData, setUserEffectiveData] = useState<{
     user_id: string;
+    name?: string;
+    email?: string;
+    anwesha_id?: string;
     role: string;
     role_permissions: string[];
     custom_permissions: string[];
@@ -249,25 +253,59 @@ export default function RolesManagementPage() {
     }
   };
 
-  // User Permissions Override Lookup
+  // User Permissions Override Lookup (by Email, Name, or User ID)
   const handleLookupUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!lookupUserId.trim()) return;
+    const query = lookupUserId.trim();
+    if (!query) return;
 
     setIsUserLookupLoading(true);
+    setMatchingUsers([]);
     try {
-      const res = await fetch(`/api/admin/users/${encodeURIComponent(lookupUserId.trim())}/permissions`);
+      // 1. If not clearly an exact UUID or ID, try user search API first (matches name, email, anwesha_id)
+      const searchRes = await fetch(`/api/admin/users/search?q=${encodeURIComponent(query)}`);
+      if (searchRes.ok) {
+        const sData = await searchRes.json();
+        const found = sData.users || [];
+        if (found.length > 1) {
+          setMatchingUsers(found);
+          setIsUserLookupLoading(false);
+          return;
+        } else if (found.length === 1) {
+          await loadUserPermissions(found[0].user_id, found[0]);
+          return;
+        }
+      }
+
+      // 2. Direct lookup by ID or exact email
+      await loadUserPermissions(query);
+    } catch (err: any) {
+      toast.error(err.message || 'User not found');
+      setUserEffectiveData(null);
+    } finally {
+      setIsUserLookupLoading(false);
+    }
+  };
+
+  const loadUserPermissions = async (identifier: string, candidateUser?: any) => {
+    setIsUserLookupLoading(true);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(identifier)}/permissions`);
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.message || 'Failed to fetch user permissions');
       }
 
-      setUserEffectiveData(data.data);
+      setUserEffectiveData({
+        ...data.data,
+        name: data.data.name || candidateUser?.full_name || candidateUser?.name || '',
+        email: data.data.email || candidateUser?.email_id || candidateUser?.email || '',
+      });
       setUserEditCustom(data.data.custom_permissions || []);
       setUserEditDenied(data.data.denied_permissions || []);
+      setMatchingUsers([]);
     } catch (err: any) {
-      toast.error(err.message || 'User not found');
-      setUserEffectiveData(null);
+      toast.error(err.message || `Failed to load permissions for "${identifier}"`);
     } finally {
       setIsUserLookupLoading(false);
     }
@@ -851,37 +889,95 @@ export default function RolesManagementPage() {
 
             <div className="flex-1 overflow-y-auto py-4 space-y-5">
               {/* Search User Form */}
-              <form onSubmit={handleLookupUser} className="flex gap-2">
-                <input
-                  type="text"
-                  required
-                  placeholder="Enter User ID (e.g. USR-12345 or user UUID)..."
-                  value={lookupUserId}
-                  onChange={(e) => setLookupUserId(e.target.value)}
-                  className={`flex-1 px-3.5 py-2 rounded-xl text-sm border font-mono outline-none ${
-                    dark ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'
-                  }`}
-                />
-                <button
-                  type="submit"
-                  disabled={isUserLookupLoading}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm disabled:opacity-50"
-                >
-                  {isUserLookupLoading ? 'Loading...' : 'Lookup User'}
-                </button>
+              <form onSubmit={handleLookupUser} className="space-y-1.5">
+                <label className="block text-xs font-semibold text-gray-400">
+                  Search by Email, Full Name, or User ID
+                </label>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <FiSearch className="absolute left-3.5 top-3 text-gray-400" size={16} />
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. rahul@example.com, Rahul Sharma, or USR-12345..."
+                      value={lookupUserId}
+                      onChange={(e) => setLookupUserId(e.target.value)}
+                      className={`w-full pl-10 pr-3.5 py-2 rounded-xl text-sm border outline-none ${
+                        dark ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'
+                      }`}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isUserLookupLoading}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm disabled:opacity-50 shrink-0 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {isUserLookupLoading ? (
+                      <>
+                        <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Searching...</span>
+                      </>
+                    ) : (
+                      <>
+                        <FiSearch size={14} />
+                        <span>Find User</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </form>
+
+              {/* Multiple Matching Users Selection */}
+              {matchingUsers.length > 1 && (
+                <div className="space-y-2 p-3 rounded-xl border border-blue-500/30 bg-blue-500/5">
+                  <p className="text-xs font-semibold text-blue-500">
+                    Found {matchingUsers.length} matching users. Select the user to configure:
+                  </p>
+                  <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                    {matchingUsers.map((u) => (
+                      <div
+                        key={u.user_id}
+                        onClick={() => loadUserPermissions(u.user_id, u)}
+                        className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer transition-all ${
+                          dark
+                            ? 'bg-gray-800 border-gray-700 hover:border-blue-500 hover:bg-gray-700'
+                            : 'bg-white border-gray-200 hover:border-blue-500 hover:bg-blue-50/50'
+                        }`}
+                      >
+                        <div>
+                          <div className="font-semibold text-xs">{u.full_name || u.name || 'User'}</div>
+                          <div className="text-[11px] text-gray-400">
+                            {u.email_id || u.email || 'No email'} • <span className="font-mono">{u.user_id}</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-500/10 text-blue-500">
+                            {u.role || 'USER'}
+                          </span>
+                          <span className="text-xs text-blue-600 font-semibold">Select →</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {userEffectiveData && (
                 <div className="space-y-4 pt-2">
                   <div className={`p-4 rounded-xl border ${dark ? 'bg-gray-900/60 border-gray-700' : 'bg-gray-50 border-gray-200'}`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <span className="text-xs text-gray-400">User ID: </span>
-                        <span className="text-xs font-mono font-bold">{userEffectiveData.user_id}</span>
+                        <div className="text-sm font-bold">{userEffectiveData.name || 'User'}</div>
+                        <div className="text-xs text-gray-400 font-mono mt-0.5">
+                          {userEffectiveData.email && `${userEffectiveData.email} • `}
+                          ID: {userEffectiveData.user_id}
+                        </div>
                       </div>
-                      <div>
-                        <span className="text-xs text-gray-400">Base Role: </span>
-                        <span className="text-xs font-mono font-bold text-blue-500">{userEffectiveData.role}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-400">Base Role:</span>
+                        <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20">
+                          {userEffectiveData.role}
+                        </span>
                       </div>
                     </div>
                   </div>
