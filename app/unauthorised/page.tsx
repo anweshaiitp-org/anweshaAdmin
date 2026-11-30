@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { motion, useMotionValue, useTransform, useSpring, Variants } from "framer-motion";
-import { ArrowRight, Home } from "lucide-react";
+import { ArrowRight, Home, ShieldAlert } from "lucide-react";
 
 // Explicit TypeScript types for Sparkle properties
 //layouts
@@ -27,8 +28,13 @@ const Sparkle = ({ style, delay }: SparkleProps) => (
   </motion.svg>
 );
 
-export default function Unauthorized() {
+function UnauthorizedContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { data: session } = useSession();
+  const permission = searchParams.get("permission");
+  const reason = searchParams.get("reason");
+
   const [mounted, setMounted] = useState(false);
 
   // Mouse Coordinates for Interactive Spotlight and Parallax
@@ -171,25 +177,79 @@ export default function Unauthorized() {
             <span>Restricted Area</span>
           </div>
 
-          <h2 className="text-4xl font-extrabold text-[#2563EB] tracking-tight mb-4 select-none drop-shadow-[0_4px_12px_rgba(37,99,235,0.08)]">Access Restricted</h2>
-          <p className="text-base text-slate-500 leading-relaxed font-medium mb-8 max-w-sm sm:max-w-md">You don't have permission to access this page. Please login with valid credentials to continue.</p>
+          <h2 className="text-4xl font-extrabold text-[#2563EB] tracking-tight mb-4 select-none drop-shadow-[0_4px_12px_rgba(37,99,235,0.08)]">
+            Access Restricted
+          </h2>
+          
+          {permission ? (
+            <div className="space-y-3 mb-8 w-full">
+              <p className="text-base text-slate-500 leading-relaxed font-medium">
+                You do not have the required permission to perform this action.
+              </p>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-red-50 border border-red-200 rounded-lg text-xs font-mono text-red-700">
+                <ShieldAlert size={14} className="shrink-0 text-red-500" />
+                <span className="font-semibold">Required:</span>
+                <span>{permission}</span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Please contact a Super Administrator if you need access to this feature.
+              </p>
+            </div>
+          ) : reason ? (
+            <div className="space-y-3 mb-8 w-full">
+              <p className="text-base text-slate-500 leading-relaxed font-medium">
+                {reason}
+              </p>
+            </div>
+          ) : (
+            <p className="text-base text-slate-500 leading-relaxed font-medium mb-8 max-w-sm sm:max-w-md">
+              You don&apos;t have permission to access this page. Please login with valid credentials or contact an administrator.
+            </p>
+          )}
           
           <div className="flex flex-col gap-3.5 w-full max-w-xs sm:max-w-sm">
-            <Link href="/login" passHref className="w-full">
-              <motion.button whileHover="hover" whileTap={{ scale: 0.98 }} className="group w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3.5 px-6 rounded-2xl transition-all duration-300 text-sm shadow-[0_4px_12px_rgba(37,99,235,0.15)] flex items-center justify-center gap-2 cursor-pointer">
-                <span>Login to Continue</span>
-                <motion.div variants={arrowVariants}><ArrowRight size={16} className="stroke-[2.5]" /></motion.div>
-              </motion.button>
-            </Link>
-            <Link href="/" passHref className="w-full">
-              <motion.button whileHover="hover" whileTap={{ scale: 0.98 }} className="w-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-slate-900 font-semibold py-3.5 px-6 rounded-2xl transition-all duration-300 text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:shadow-md">
-                <motion.div variants={homeIconVariants}><Home size={16} className="stroke-[2.5]" /></motion.div>
-                <span>Go to Home</span>
-              </motion.button>
-            </Link>
+            {session ? (
+              <>
+                <Link href="/admin" passHref className="w-full">
+                  <motion.button whileHover="hover" whileTap={{ scale: 0.98 }} className="group w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3.5 px-6 rounded-2xl transition-all duration-300 text-sm shadow-[0_4px_12px_rgba(37,99,235,0.15)] flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Return to Dashboard</span>
+                    <motion.div variants={arrowVariants}><ArrowRight size={16} className="stroke-[2.5]" /></motion.div>
+                  </motion.button>
+                </Link>
+                <Link href="/" passHref className="w-full">
+                  <motion.button whileHover="hover" whileTap={{ scale: 0.98 }} className="w-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-slate-900 font-semibold py-3.5 px-6 rounded-2xl transition-all duration-300 text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:shadow-md">
+                    <motion.div variants={homeIconVariants}><Home size={16} className="stroke-[2.5]" /></motion.div>
+                    <span>Go to Home</span>
+                  </motion.button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" passHref className="w-full">
+                  <motion.button whileHover="hover" whileTap={{ scale: 0.98 }} className="group w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-3.5 px-6 rounded-2xl transition-all duration-300 text-sm shadow-[0_4px_12px_rgba(37,99,235,0.15)] flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Login to Continue</span>
+                    <motion.div variants={arrowVariants}><ArrowRight size={16} className="stroke-[2.5]" /></motion.div>
+                  </motion.button>
+                </Link>
+                <Link href="/" passHref className="w-full">
+                  <motion.button whileHover="hover" whileTap={{ scale: 0.98 }} className="w-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-slate-900 font-semibold py-3.5 px-6 rounded-2xl transition-all duration-300 text-sm flex items-center justify-center gap-2 cursor-pointer shadow-sm hover:shadow-md">
+                    <motion.div variants={homeIconVariants}><Home size={16} className="stroke-[2.5]" /></motion.div>
+                    <span>Go to Home</span>
+                  </motion.button>
+                </Link>
+              </>
+            )}
           </div>
         </motion.div>
       </div>
     </motion.div>
+  );
+}
+
+export default function Unauthorized() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-slate-50">Loading...</div>}>
+      <UnauthorizedContent />
+    </Suspense>
   );
 }
