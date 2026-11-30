@@ -19,6 +19,7 @@ import {
 
 interface RoleRecord {
   id: string;
+  role_id?: string;
   name: string;
   description: string;
   permissions: string[];
@@ -50,7 +51,16 @@ export default function RolesManagementPage() {
       const res = await fetch('/api/admin/roles');
       if (res.ok) {
         const rData = await res.json();
-        setRoles(rData.data || []);
+        const rawList = rData.data || [];
+        const normalizedList: RoleRecord[] = rawList.map((r: any) => {
+          const rId = r.role_id || r.id || '';
+          return {
+            ...r,
+            id: rId,
+            role_id: rId,
+          };
+        });
+        setRoles(normalizedList);
       } else {
         toast.error('Failed to load roles');
       }
@@ -67,9 +77,10 @@ export default function RolesManagementPage() {
 
   const filteredRoles = useMemo(() => {
     return roles.filter((r) => {
+      const roleIdStr = r.role_id || r.id || '';
       const matchSearch =
-        r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        r.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (r.name && r.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+        roleIdStr.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (r.description && r.description.toLowerCase().includes(searchQuery.toLowerCase()));
 
       if (!matchSearch) return false;
@@ -227,11 +238,12 @@ export default function RolesManagementPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredRoles.map((role) => {
+              const roleIdentifier = role.role_id || role.id;
               const hasWildcard = role.permissions.includes('*');
 
               return (
                 <div
-                  key={role.id}
+                  key={roleIdentifier}
                   className={`flex flex-col justify-between p-6 rounded-2xl border shadow-sm transition-all hover:shadow-md ${
                     dark ? 'bg-gray-800/80 border-gray-700/80 hover:border-gray-600' : 'bg-white border-gray-200 hover:border-blue-200'
                   }`}
@@ -247,7 +259,7 @@ export default function RolesManagementPage() {
                             </span>
                           )}
                         </div>
-                        <p className={`text-xs font-mono mt-0.5 ${dark ? 'text-gray-400' : 'text-gray-500'}`}>{role.id}</p>
+                        <p className={`text-xs font-mono mt-0.5 ${dark ? 'text-gray-400' : 'text-gray-500'}`}>{roleIdentifier}</p>
                       </div>
 
                       <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-500">
@@ -297,7 +309,7 @@ export default function RolesManagementPage() {
 
                   <div className="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-700/60 mt-auto">
                     <Link
-                      href={`/admin/roles/${encodeURIComponent(role.id)}/edit`}
+                      href={`/admin/roles/${encodeURIComponent(roleIdentifier)}/edit`}
                       className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700 py-1.5 px-3 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all cursor-pointer"
                     >
                       <FiEdit3 size={14} />
@@ -306,7 +318,7 @@ export default function RolesManagementPage() {
 
                     {!role.is_system && (
                       <button
-                        onClick={() => handleDeleteRole(role.id, role.is_system)}
+                        onClick={() => handleDeleteRole(roleIdentifier, role.is_system)}
                         className="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-all cursor-pointer"
                         title="Delete Role"
                       >

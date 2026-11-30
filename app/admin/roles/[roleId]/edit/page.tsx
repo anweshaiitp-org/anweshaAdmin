@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, use } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import toast, { Toaster } from 'react-hot-toast';
 import {
@@ -17,6 +17,7 @@ import {
 
 interface RoleRecord {
   id: string;
+  role_id?: string;
   name: string;
   description: string;
   permissions: string[];
@@ -24,12 +25,25 @@ interface RoleRecord {
 }
 
 export default function EditRolePage({
-  params
+  params: pageParams
 }: {
-  params: Promise<{ roleId: string }>;
+  params?: Promise<{ roleId: string }>;
 }) {
-  const { roleId } = use(params);
-  const decodedRoleId = decodeURIComponent(roleId);
+  const hookParams = useParams();
+  const rawRoleId = (hookParams?.roleId as string) || '';
+  const [resolvedRoleId, setResolvedRoleId] = useState(rawRoleId);
+
+  useEffect(() => {
+    if (pageParams && typeof pageParams.then === 'function') {
+      pageParams.then(p => {
+        if (p?.roleId) setResolvedRoleId(p.roleId);
+      });
+    } else if (rawRoleId) {
+      setResolvedRoleId(rawRoleId);
+    }
+  }, [pageParams, rawRoleId]);
+
+  const decodedRoleId = decodeURIComponent(resolvedRoleId || rawRoleId || '');
 
   const { isDarkMode: dark, user, isLoading } = useAuth();
   const router = useRouter();
@@ -55,6 +69,11 @@ export default function EditRolePage({
   }, [isLoading, user, isSuperAdmin, router]);
 
   useEffect(() => {
+    if (!decodedRoleId || decodedRoleId === 'undefined') {
+      setLoading(false);
+      return;
+    }
+
     const fetchData = async () => {
       try {
         const [roleRes, permsRes] = await Promise.all([
@@ -65,7 +84,13 @@ export default function EditRolePage({
         if (roleRes.ok) {
           const rData = await roleRes.json();
           const r = rData.data;
-          setRole(r);
+          const roleIdStr = r.role_id || r.id || decodedRoleId;
+          const normalized = {
+            ...r,
+            id: roleIdStr,
+            role_id: roleIdStr,
+          };
+          setRole(normalized);
           setFormData({
             name: r.name || '',
             description: r.description || '',
