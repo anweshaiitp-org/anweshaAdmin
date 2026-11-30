@@ -5,13 +5,16 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import type { Event } from '@/types/events';
 import { parseOrganizers } from '@/lib/eventService';
+import type { EventHierarchyInfo } from '@/lib/eventHierarchy';
+import EventHierarchyBadges from './EventHierarchyBadges';
 
 interface EventTableProps {
   events: Event[];
+  hierarchy?: Record<string, EventHierarchyInfo>;
   onDelete: (event: Event) => void; 
 }
 
-export default function EventTable({ events }: EventTableProps) {
+export default function EventTable({ events, hierarchy = {} }: EventTableProps) {
   const { isDarkMode } = useAuth();
   const router = useRouter();
 
@@ -54,11 +57,12 @@ export default function EventTable({ events }: EventTableProps) {
                 }`}
               >
                 {/* Name (ID Removed) */}
-                <td className="px-5 py-4">
+                <td className={`py-4 pr-5 ${hierarchy[event.id]?.depth ? 'pl-12' : 'pl-5'}`}>
                   <div className="flex items-center gap-2 flex-wrap">
                     <div className={`font-semibold text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                       {event.name}
                     </div>
+                    <EventHierarchyBadges event={event} info={hierarchy[event.id]} isDarkMode={isDarkMode} />
                     {event.is_special && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-full uppercase tracking-wider bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-300 border border-purple-300 dark:border-purple-700">
                         ✨ {event.special_event_type || 'SPECIAL'}

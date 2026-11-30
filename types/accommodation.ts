@@ -1,3 +1,5 @@
+import type { AccommodationVariant } from '@/types/fest';
+
 export enum AccommodationStatus {
   REQUESTED = 'REQUESTED',
   ALLOTTED_PENDING_PAYMENT = 'ALLOTTED_PENDING_PAYMENT',
@@ -11,6 +13,7 @@ export interface Room {
   id: string;
   room_number: string;
   gender: 'MALE' | 'FEMALE';
+  variant?: AccommodationVariant;
   total_capacity: number;
   current_occupancy: number;
   status: 'ACTIVE' | 'INACTIVE';
@@ -105,6 +108,7 @@ export interface RejectRequestPayload {
 export interface CreateRoomPayload {
   room_number: string;
   gender: 'MALE' | 'FEMALE';
+  variant: AccommodationVariant;
   total_capacity: number;
   address: string;
   status?: 'ACTIVE' | 'INACTIVE';
@@ -114,6 +118,7 @@ export interface UpdateRoomPayload {
   room_id: string;
   room_number?: string;
   gender?: 'MALE' | 'FEMALE';
+  variant?: AccommodationVariant;
   total_capacity?: number;
   address?: string;
   status?: 'ACTIVE' | 'INACTIVE';

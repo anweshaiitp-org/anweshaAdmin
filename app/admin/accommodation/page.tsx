@@ -27,7 +27,7 @@ const RejectRequestModal = dynamic(() => import('@/components/accomodation/modal
 const RoomFormModal = dynamic(() => import('@/components/accomodation/modals/RoomFormModal'));
 const ConfigModal = dynamic(() => import('@/components/accomodation/modals/ConfigModal'));
 const GroupDetailsModal = dynamic(() => import('@/components/accomodation/modals/GroupDetailsModal'));
-const AutoAllotModal = dynamic(() => import('@/components/accomodation/modals/AutoAllotModal'));
+const FestBedAvailability = dynamic(() => import('@/components/accomodation/FestBedAvailability'), { loading: Spinner });
 
 export default function AccommodationAdminPage() {
   const { user, isDarkMode, isLoading: authLoading } = useAuth();
@@ -54,7 +54,7 @@ export default function AccommodationAdminPage() {
   const [groupTarget, setGroupTarget] = useState<AccommodationRequest | null>(null);
   const [roomModal, setRoomModal] = useState<{ open: boolean; room: Room | null }>({ open: false, room: null });
   const [configOpen, setConfigOpen] = useState(false);
-  const [autoAllotOpen, setAutoAllotOpen] = useState(false);
+  const [bedsVersion, setBedsVersion] = useState(0);
 
   // derived data (hooks must run before any early return)
   const allotted = useMemo(
@@ -64,12 +64,17 @@ export default function AccommodationAdminPage() {
   const pendingCount = useMemo(() => requests.filter((r) => r.status === 'REQUESTED').length, [requests]);
 
   // stable callbacks so memoized children don't re-render
-  const refresh = useCallback(() => reload(true), [reload]);
-  const refetch = useCallback(() => reload(), [reload]);
+  const refresh = useCallback(() => {
+    setBedsVersion((value) => value + 1);
+    reload(true);
+  }, [reload]);
+  const refetch = useCallback(() => {
+    setBedsVersion((value) => value + 1);
+    reload();
+  }, [reload]);
   const openSettings = useCallback(() => setConfigOpen(true), []);
   const openCreateRoom = useCallback(() => setRoomModal({ open: true, room: null }), []);
   const openEditRoom = useCallback((room: Room) => setRoomModal({ open: true, room }), []);
-  const openAutoAllot = useCallback(() => setAutoAllotOpen(true), []);
 
   if (authLoading) return <Spinner />;
   if (!hasAccess) return <Unauthorized />;
@@ -80,7 +85,6 @@ export default function AccommodationAdminPage() {
         refreshing={refreshing}
         onRefresh={refresh}
         onOpenSettings={openSettings}
-        onOpenAutoAllot={openAutoAllot}
       />
 
       <AccommodationTabs
@@ -96,7 +100,12 @@ export default function AccommodationAdminPage() {
         <Spinner />
       ) : (
         <>
-          {activeTab === 'overview' && <OverviewTab stats={stats} isDarkMode={isDarkMode} onOpenSettings={openSettings} />}
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              <FestBedAvailability key={bedsVersion} isDarkMode={isDarkMode} />
+              <OverviewTab stats={stats} isDarkMode={isDarkMode} onOpenSettings={openSettings} />
+            </div>
+          )}
           {activeTab === 'queue' && (
             <QueueTab
               requests={requests}
@@ -138,9 +147,6 @@ export default function AccommodationAdminPage() {
       )}
       {configOpen && (
         <ConfigModal config={config} isDarkMode={isDarkMode} onClose={() => setConfigOpen(false)} onDone={refetch} />
-      )}
-      {autoAllotOpen && (
-        <AutoAllotModal isDarkMode={isDarkMode} onClose={() => setAutoAllotOpen(false)} onDone={refetch} />
       )}
       {groupTarget && (
         <GroupDetailsModal request={groupTarget} isDarkMode={isDarkMode} onClose={() => setGroupTarget(null)} />

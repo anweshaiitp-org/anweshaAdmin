@@ -12,7 +12,10 @@ import {
   FiActivity,
   FiUserPlus,
   FiUsers,
-  FiFileText
+  FiFileText,
+  FiSliders,
+  FiShoppingBag,
+  FiTag
 } from "react-icons/fi";
 
 export const sidebarItems = [
@@ -21,6 +24,9 @@ export const sidebarItems = [
   { name: "Manual Entry", icon: FiUserPlus, path: "/admin/manual-entry" },
   { name: "Events", icon: FiCalendar, path: "/admin/events" },
   { name: "Forms", icon: FiFileText, path: "/admin/forms" },
+  { name: "Fest Settings", icon: FiSliders, path: "/admin/fest" },
+  { name: "Fest Orders", icon: FiShoppingBag, path: "/admin/fest/orders" },
+  { name: "Pass Lookup", icon: FiTag, path: "/admin/fest/passes" },
   { name: "Registration", icon: FiClipboard, path: "/admin/registration" },
   { name: "Accommodation", icon: FiHome, path: "/admin/accommodation" },
   { name: "Payments", icon: FiCreditCard, path: "/admin/payment" },
