@@ -16,11 +16,13 @@ import {
   FiSliders,
   FiShoppingBag,
   FiTag
+  FiKey
 } from "react-icons/fi";
 
 export const sidebarItems = [
   { name: "Dashboard", icon: FiShield, path: "/admin" }, 
   { name: "User", icon: FiUser, path: "/admin/users" },
+  { name: "Roles & Permissions", icon: FiKey, path: "/admin/roles" },
   { name: "Manual Entry", icon: FiUserPlus, path: "/admin/manual-entry" },
   { name: "Events", icon: FiCalendar, path: "/admin/events" },
   { name: "Forms", icon: FiFileText, path: "/admin/forms" },
