@@ -44,13 +44,9 @@ export default auth(async(req) => {
     return NextResponse.redirect(new URL("/login", nextUrl));
   }
 
-  // Logged in but not allowed
-  if (!role || !ALLOWED_ROLES.includes(role)) {
-    const response = NextResponse.redirect(new URL("/login", nextUrl));
-    response.cookies.delete("authjs.session-token");
-    response.cookies.delete("__Secure-authjs.session-token");
-    response.cookies.delete("next-auth.session-token");
-    response.cookies.delete("__Secure-next-auth.session-token");
+  // Logged in but not allowed (e.g. regular participant / USER)
+  if (!role || role === "USER") {
+    const response = NextResponse.redirect(new URL("/unauthorised", nextUrl));
     return response;
   }
 
