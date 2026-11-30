@@ -16,6 +16,8 @@ import {
   FaTwitter,
   FaEnvelope
 } from 'react-icons/fa';
+import type { FormType } from '@/types/fest';
+import CouponLinkPicker from './CouponLinkPicker';
 
 export function getPublicFormUrl(formId: string): string {
   if (typeof window === 'undefined') return `/forms/${formId}`;
@@ -38,6 +40,7 @@ interface ShareFormModalProps {
   onClose: () => void;
   form: {
     form_id: string;
+    form_type?: FormType;
     title?: string;
     event_name?: string;
     target_college?: string;
@@ -52,10 +55,13 @@ export default function ShareFormModal({
   isDark = true
 }: ShareFormModalProps) {
   const [copied, setCopied] = useState(false);
+  const [couponSelection, setCouponSelection] = useState<{ formId: string; code: string }>({ formId: '', code: '' });
 
   if (!isOpen || !form) return null;
 
-  const url = getPublicFormUrl(form.form_id);
+  const couponCode = couponSelection.formId === form.form_id ? couponSelection.code : '';
+  const baseUrl = getPublicFormUrl(form.form_id);
+  const url = couponCode ? `${baseUrl}?coupon=${encodeURIComponent(couponCode)}` : baseUrl;
   const shareTitle = form.title || form.event_name || 'Event Registration';
   const shareText = `Register for ${shareTitle} at Anwesha '27!`;
 
@@ -138,6 +144,15 @@ export default function ShareFormModal({
             <FiX size={20} />
           </button>
         </div>
+
+        {form.form_type === 'GROUP' && (
+          <CouponLinkPicker
+            formId={form.form_id}
+            isDark={isDark}
+            value={couponCode}
+            onChange={(code) => setCouponSelection({ formId: form.form_id, code })}
+          />
+        )}
 
         {/* Copy Link Input Bar */}
         <div className="mt-5">

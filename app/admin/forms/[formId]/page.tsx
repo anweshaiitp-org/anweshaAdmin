@@ -42,6 +42,10 @@ import {
 } from 'react-icons/fi';
 import ShareFormModal, { getPublicFormUrl } from '@/components/forms/ShareFormModal';
 import ToggleSwitch from '@/components/forms/ToggleSwitch';
+import FestFormDetail from '@/components/forms/fest/FestFormDetail';
+import { isFestFormType } from '@/components/forms/formDraft';
+import { istInputToIso, isoToIstInput } from '@/lib/festFormat';
+import type { Event } from '@/types/events';
 
 interface ParsedApplicantRow {
   name: string;
@@ -63,7 +67,7 @@ export default function FormDetailPage({
   const router = useRouter();
 
   const [form, setForm] = useState<CustomFormDetail | null>(null);
-  const [eventData, setEventData] = useState<any>(null);
+  const [eventData, setEventData] = useState<Event | null>(null);
   const [registrations, setRegistrations] = useState<FormRegistration[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'registrations' | 'accept-applications' | 'edit'>('registrations');
@@ -100,12 +104,12 @@ export default function FormDetailPage({
   const loadData = async () => {
     setLoading(true);
     try {
-      const [formData, regData] = await Promise.all([
-        fetchForm(formId),
-        fetchFormRegistrations(formId)
-      ]);
+      const formData = await fetchForm(formId);
       setForm(formData.form);
-      setEventData(formData.event);
+      setEventData(formData.event ?? null);
+      if (isFestFormType(formData.form.form_type)) return;
+
+      const regData = await fetchFormRegistrations(formId);
       setRegistrations(regData.registrations || []);
 
       setEditData({
@@ -117,7 +121,7 @@ export default function FormDetailPage({
         is_prepaid: formData.form.is_prepaid,
         linked_payment_id: formData.form.linked_payment_id || '',
         transaction_id: formData.form.transaction_id || '',
-        expires_at: formData.form.expires_at ? formData.form.expires_at.substring(0, 16) : '',
+        expires_at: isoToIstInput(formData.form.expires_at),
         is_active: formData.form.is_active
       });
     } catch (err: any) {
@@ -172,12 +176,15 @@ export default function FormDetailPage({
     e.preventDefault();
     setIsSavingEdit(true);
     try {
-      const res = await updateForm(formId, editData);
+      const res = await updateForm(formId, {
+        ...editData,
+        expires_at: editData.expires_at ? istInputToIso(editData.expires_at) : ''
+      });
       setForm(res.form);
       setEditData((prev) => ({
         ...prev,
         ...res.form,
-        expires_at: res.form.expires_at ? res.form.expires_at.substring(0, 16) : ''
+        expires_at: isoToIstInput(res.form.expires_at)
       }));
       toast.success('Form settings saved successfully!');
     } catch (err: any) {
@@ -307,6 +314,10 @@ export default function FormDetailPage({
         </Link>
       </div>
     );
+  }
+
+  if (isFestFormType(form.form_type)) {
+    return <FestFormDetail form={form} event={eventData} onFormChange={setForm} />;
   }
 
   const capacity = Number(form.max_capacity) || 1;

@@ -15,8 +15,8 @@ interface Props {
 function AccommodationTabs({ active, onChange, isDarkMode, pendingCount, allottedCount, roomsCount }: Props) {
   const tabs = [
     { id: 'overview' as const, label: 'Overview & Analytics', icon: FiTrendingUp, badge: 0 },
-    { id: 'queue' as const, label: 'Allotment Queue', icon: FiClock, badge: pendingCount },
-    { id: 'allotted' as const, label: 'Allotted & Confirmed', icon: FiUserCheck, badge: allottedCount },
+    { id: 'queue' as const, label: 'Legacy Queue', icon: FiClock, badge: pendingCount },
+    { id: 'allotted' as const, label: 'Legacy Allotted', icon: FiUserCheck, badge: allottedCount },
     { id: 'rooms' as const, label: 'Rooms & Hostels', icon: FiLayers, badge: roomsCount }
   ];
 

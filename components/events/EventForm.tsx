@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { EventTag, SpecialEventType } from '@/types/events';
 import type { Event } from '@/types/events';
+import type { FestDayNumber } from '@/types/fest';
 import { createEvent, updateEvent, parseOrganizers } from '@/lib/eventService';
 import PosterUpload from './PosterUpload';
+import EventHierarchyFields from './EventHierarchyFields';
 import toast from 'react-hot-toast';
 import { FiLoader, FiStar } from 'react-icons/fi';
 import TiptapEditor from '../TiptapEditor';
@@ -49,6 +51,10 @@ export default function EventForm({ initialData }: EventFormProps) {
     is_special: initialData?.is_special ?? false,
     special_event_type: initialData?.special_event_type || SpecialEventType.OTHER,
     ca_points: initialData?.ca_points ?? 20,
+    is_parent: initialData?.is_parent ?? false,
+    parent_event_id: initialData?.parent_event_id || '',
+    fest_day: initialData?.fest_day ? String(initialData.fest_day) : '',
+    require_aadhar: initialData?.require_aadhar ?? false,
   });
 
   const [posterFile, setPosterFile] = useState<File | null>(null);
@@ -81,6 +87,10 @@ export default function EventForm({ initialData }: EventFormProps) {
       errs.end_time = 'End time must be after start time';
     if (formData.exit_enabled_at && formData.start_time && formData.exit_enabled_at < formData.start_time)
       errs.exit_enabled_at = 'Exit cannot open before the event starts';
+    if (formData.is_parent && formData.parent_event_id)
+      errs.parent_event_id = 'A parent event cannot also be a sub-event';
+    if (!formData.is_parent && initialData?.is_parent && (initialData.sub_events?.length || 0) > 0)
+      errs.is_parent = 'Move or remove its sub-events before turning this into a normal event';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -104,6 +114,8 @@ export default function EventForm({ initialData }: EventFormProps) {
         exit_enabled_at: formData.exit_enabled_at
           ? new Date(formData.exit_enabled_at).toISOString()
           : isEditMode ? null : undefined,
+        parent_event_id: formData.is_parent ? '' : formData.parent_event_id,
+        fest_day: formData.fest_day ? (Number(formData.fest_day) as FestDayNumber) : null,
       };
 
       let eventId = initialData?.id;
@@ -400,6 +412,20 @@ export default function EventForm({ initialData }: EventFormProps) {
           </div>
         )}
       </div>
+
+      <EventHierarchyFields
+        eventId={initialData?.id}
+        subEventCount={initialData?.sub_events?.length || 0}
+        isParent={formData.is_parent}
+        parentEventId={formData.parent_event_id}
+        festDay={formData.fest_day}
+        requireAadhar={formData.require_aadhar}
+        errors={errors}
+        isDarkMode={isDarkMode}
+        inputCls={inputCls}
+        labelCls={labelCls}
+        onChange={update}
+      />
 
       {/* ---- Toggles ---- */}
       <div className="flex flex-wrap gap-8 mb-8">

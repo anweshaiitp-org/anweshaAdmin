@@ -102,7 +102,10 @@ export async function updateEvent(
 // ---------------------------------------------------------------------------
 export async function deleteEvent(eventId: string): Promise<{ success: boolean }> {
   const res = await fetch(`${BASE}/${encodeURIComponent(eventId)}`, { method: 'DELETE' });
-  if (!res.ok) throw new Error('Failed to delete event');
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.message || 'Failed to delete event');
+  }
   return res.json();
 }
 

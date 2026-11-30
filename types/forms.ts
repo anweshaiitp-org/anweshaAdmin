@@ -1,14 +1,22 @@
+import type { FormType, PassTier } from '@/types/fest';
+import type { Event } from '@/types/events';
+
 export interface CustomFormSummary {
   form_id: string;
+  form_type?: FormType;
   title?: string;
-  event_id: string;
+  event_id?: string;
   event_name?: string;
   target_college?: string;
+  leader_email?: string;
   max_capacity: number;
   current_uses: number;
   total_amount: number;
   is_prepaid: boolean;
   transaction_id?: string;
+  allow_pay_later?: boolean;
+  allow_accommodation?: boolean;
+  require_aadhar?: boolean;
   is_active: boolean;
   expires_at?: string;
   created_at?: string;
@@ -16,7 +24,8 @@ export interface CustomFormSummary {
 
 export interface CustomFormDetail {
   form_id: string;
-  event_id: string;
+  form_type?: FormType;
+  event_id?: string;
   created_by: string;
   title?: string;
   description?: string;
@@ -27,14 +36,37 @@ export interface CustomFormDetail {
   is_prepaid: boolean;
   linked_payment_id?: string;
   transaction_id?: string;
+  leader_email?: string;
+  leader_user_id?: string;
+  allow_pay_later?: boolean;
+  payment_due_at?: string;
+  require_aadhar?: boolean;
+  allowed_pass_tiers?: PassTier[];
+  allow_accommodation?: boolean;
   is_active: boolean;
   expires_at?: string;
   created_at?: string;
   updated_at?: string;
 }
 
-export interface CreateFormPayload {
-  event_id: string;
+export interface FormDetailResponse {
+  success: boolean;
+  form: CustomFormDetail;
+  event?: Event | null;
+}
+
+export interface FestFormOptions {
+  leader_email?: string;
+  allowed_pass_tiers?: PassTier[];
+  require_aadhar?: boolean;
+  allow_accommodation?: boolean;
+  allow_pay_later?: boolean;
+  payment_due_at?: string;
+}
+
+export interface CreateFormPayload extends FestFormOptions {
+  form_type?: FormType;
+  event_id?: string;
   title?: string;
   description?: string;
   target_college?: string;
@@ -48,7 +80,7 @@ export interface CreateFormPayload {
   is_active?: boolean;
 }
 
-export interface UpdateFormPayload {
+export interface UpdateFormPayload extends FestFormOptions {
   title?: string;
   description?: string;
   target_college?: string;
@@ -60,6 +92,7 @@ export interface UpdateFormPayload {
   transactionId?: string;
   expires_at?: string;
   is_active?: boolean;
+  reset_leader?: boolean;
 }
 
 export interface FormRegistration {

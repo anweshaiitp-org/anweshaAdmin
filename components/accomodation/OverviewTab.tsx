@@ -62,7 +62,7 @@ function OverviewTab({ stats, isDarkMode: d, onOpenSettings }: Props) {
         <div className="flex items-center gap-3">
           <div className={`w-3 h-3 rounded-full animate-pulse ${open ? 'bg-emerald-500' : 'bg-rose-500'}`} />
           <span className="font-bold text-sm">
-            Accommodation Portal Intake Status: <strong>{open ? 'OPEN FOR NEW REQUESTS' : 'CLOSED'}</strong>
+            Legacy request intake (pre-checkout requests): <strong>{open ? 'OPEN' : 'CLOSED'}</strong>
           </span>
         </div>
         <button onClick={onOpenSettings} className="text-xs font-bold underline hover:opacity-80">

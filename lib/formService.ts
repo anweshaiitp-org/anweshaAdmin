@@ -3,7 +3,8 @@ import type {
   CustomFormDetail,
   CreateFormPayload,
   UpdateFormPayload,
-  FormRegistration
+  FormRegistration,
+  FormDetailResponse
 } from '@/types/forms';
 
 const BASE = '/api/admin/forms';
@@ -29,11 +30,7 @@ export async function fetchForms(): Promise<{
   return data;
 }
 
-export async function fetchForm(formId: string): Promise<{
-  success: boolean;
-  form: CustomFormDetail;
-  event?: any;
-}> {
+export async function fetchForm(formId: string): Promise<FormDetailResponse> {
   const res = await fetch(`${BASE}/${encodeURIComponent(formId)}`, {
     method: 'GET',
     headers: getHeaders(),
