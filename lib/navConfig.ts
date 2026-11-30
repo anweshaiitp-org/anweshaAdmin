@@ -15,7 +15,7 @@ import {
   FiFileText,
   FiSliders,
   FiShoppingBag,
-  FiTag
+  FiTag,
   FiKey
 } from "react-icons/fi";
 
