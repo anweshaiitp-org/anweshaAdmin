@@ -5,6 +5,15 @@ const BACKEND_URL = process.env.BACKEND_URL;
 
 export async function GET(req: NextRequest) {
   const session = await auth();
+  const role = (session as any)?.user?.role;
+  if (role !== 'SUPER_ADMIN') {
+    return NextResponse.json({
+      success: false,
+      code: 'PERMISSION_DENIED',
+      message: 'Access denied: Only Super Administrators can view permissions catalogue.'
+    }, { status: 403 });
+  }
+
   const token = (session as any)?.accessToken;
   const url = `${BACKEND_URL}/admin/permissions`;
 
