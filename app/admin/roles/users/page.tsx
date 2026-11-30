@@ -227,6 +227,36 @@ export default function UserPermissionsOverridePage() {
     toast.success('Reset overrides to base role defaults (click Save to persist)');
   };
 
+  const handleSelectCategory = (categoryPerms: string[]) => {
+    const allGranted = categoryPerms.length > 0 && categoryPerms.every((p) => editCustom.includes(p));
+    if (allGranted) {
+      // Deselect Category: remove all from editCustom
+      setEditCustom(editCustom.filter((p) => !categoryPerms.includes(p)));
+    } else {
+      // Select Category: add all to editCustom, clear from editDenied
+      setEditCustom(Array.from(new Set([...editCustom, ...categoryPerms])));
+      setEditDenied(editDenied.filter((p) => !categoryPerms.includes(p)));
+    }
+  };
+
+  const handleDenyCategory = (categoryPerms: string[]) => {
+    const allDenied = categoryPerms.length > 0 && categoryPerms.every((p) => editDenied.includes(p));
+    if (allDenied) {
+      // Un-deny Category: remove all from editDenied
+      setEditDenied(editDenied.filter((p) => !categoryPerms.includes(p)));
+    } else {
+      // Deny Category: add all to editDenied, clear from editCustom
+      setEditDenied(Array.from(new Set([...editDenied, ...categoryPerms])));
+      setEditCustom(editCustom.filter((p) => !categoryPerms.includes(p)));
+    }
+  };
+
+  const handleResetCategory = (categoryPerms: string[]) => {
+    // Clear both custom and denied for this category
+    setEditCustom(editCustom.filter((p) => !categoryPerms.includes(p)));
+    setEditDenied(editDenied.filter((p) => !categoryPerms.includes(p)));
+  };
+
   if (!isLoading && user && !isSuperAdmin) {
     return (
       <div className={`min-h-screen flex items-center justify-center p-6 ${dark ? 'bg-gray-900 text-gray-100' : 'bg-gray-50 text-gray-900'}`}>
@@ -426,13 +456,55 @@ export default function UserPermissionsOverridePage() {
 
               {/* Overrides Table / Grid */}
               <div className="space-y-6">
-                {Object.entries(permissionCategories).map(([category, perms]) => (
-                  <div key={category} className="space-y-2.5">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-blue-500">
-                      {category} <span className="text-[10px] text-gray-400 font-normal">({perms.length})</span>
-                    </h4>
+                {Object.entries(permissionCategories).map(([category, perms]) => {
+                  const allGranted = perms.length > 0 && perms.every((p) => editCustom.includes(p));
+                  const allDenied = perms.length > 0 && perms.every((p) => editDenied.includes(p));
+                  const someCustom = perms.some((p) => editCustom.includes(p));
+                  const someDenied = perms.some((p) => editDenied.includes(p));
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  return (
+                    <div key={category} className="space-y-2.5">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-blue-500 flex items-center gap-1.5">
+                          <span>{category}</span>
+                          <span className="text-[10px] text-gray-400 font-normal">({perms.length})</span>
+                        </h4>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectCategory(perms)}
+                            className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 cursor-pointer transition-colors"
+                            title={allGranted ? "Deselect this entire category" : "Select (grant) all permissions in this category"}
+                          >
+                            {allGranted ? 'Deselect Category' : 'Select Category'}
+                          </button>
+                          <span className="text-gray-300 dark:text-gray-600 text-xs">•</span>
+                          <button
+                            type="button"
+                            onClick={() => handleDenyCategory(perms)}
+                            className="text-[11px] font-semibold text-rose-500 hover:text-rose-600 dark:text-rose-400 cursor-pointer transition-colors"
+                            title={allDenied ? "Remove explicit denial for this category" : "Explicitly deny all permissions in this category"}
+                          >
+                            {allDenied ? 'Un-deny Category' : 'Deny Category'}
+                          </button>
+                          {(someCustom || someDenied) && (
+                            <>
+                              <span className="text-gray-300 dark:text-gray-600 text-xs">•</span>
+                              <button
+                                type="button"
+                                onClick={() => handleResetCategory(perms)}
+                                className="text-[11px] font-semibold text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer transition-colors"
+                                title="Reset all overrides in this category to user's role defaults"
+                              >
+                                Reset
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {perms.map((perm) => {
                         const isInherited = selectedUser.role === 'SUPER_ADMIN' || (selectedUser.role_permissions || []).includes(perm) || (selectedUser.role_permissions || []).includes('*');
                         const isCustom = editCustom.includes(perm);
@@ -519,7 +591,8 @@ export default function UserPermissionsOverridePage() {
                       })}
                     </div>
                   </div>
-                ))}
+                );
+              })}
               </div>
 
               {/* Bottom Save Bar */}

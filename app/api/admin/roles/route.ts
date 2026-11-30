@@ -27,6 +27,13 @@ export async function GET(req: NextRequest) {
     });
     
     const data = await res.json().catch(() => ({}));
+    if (data && Array.isArray(data.data)) {
+      data.data = data.data.map((r: any) => ({
+        ...r,
+        id: r.role_id || r.id,
+        role_id: r.role_id || r.id,
+      }));
+    }
     return NextResponse.json(data, { status: res.status });
   } catch (error: any) {
     return NextResponse.json({ message: error.message || 'Internal Server Error' }, { status: 500 });
@@ -60,6 +67,13 @@ export async function POST(req: NextRequest) {
     });
     
     const data = await res.json().catch(() => ({}));
+    if (data && Array.isArray(data.data)) {
+      data.data = data.data.map((r: any) => ({
+        ...r,
+        id: r.role_id || r.id,
+        role_id: r.role_id || r.id,
+      }));
+    }
     return NextResponse.json(data, { status: res.status });
   } catch (error: any) {
     return NextResponse.json({ message: error.message || 'Internal Server Error' }, { status: 500 });

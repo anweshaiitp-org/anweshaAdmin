@@ -13,6 +13,14 @@ export async function GET(
   { params }: { params: Promise<{ roleId: string }> }
 ) {
   const { roleId } = await params;
+  if (!roleId || roleId === 'undefined' || roleId === 'null') {
+    return NextResponse.json({
+      success: false,
+      code: 'BAD_REQUEST',
+      message: 'Invalid role ID provided.'
+    }, { status: 400 });
+  }
+
   const session = await auth();
   if (!checkSuperAdmin(session)) {
     return NextResponse.json({
@@ -31,6 +39,11 @@ export async function GET(
       cache: 'no-store'
     });
     const data = await res.json().catch(() => ({}));
+    if (data && data.data && typeof data.data === 'object') {
+      const rId = data.data.role_id || data.data.id || roleId;
+      data.data.id = rId;
+      data.data.role_id = rId;
+    }
     return NextResponse.json(data, { status: res.status });
   } catch (error: any) {
     return NextResponse.json({ message: error.message || 'Internal Server Error' }, { status: 500 });
