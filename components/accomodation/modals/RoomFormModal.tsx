@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiAlertTriangle } from 'react-icons/fi';
+import { FiAlertTriangle, FiLayers } from 'react-icons/fi';
 import { createRoom, updateRoom } from '@/lib/accommodationService';
 import type { Room } from '@/types/accommodation';
 import type { AccommodationVariant } from '@/types/fest';
@@ -21,6 +21,7 @@ type RoomStatus = Room['status'];
 
 const PRO_CAPACITY = 2;
 const DEFAULT_BASIC_CAPACITY = 4;
+const MAX_ROOMS = 200;
 
 export default function RoomFormModal({ room, isDarkMode, onClose, onDone }: Props) {
   const [form, setForm] = useState({
@@ -29,7 +30,10 @@ export default function RoomFormModal({ room, isDarkMode, onClose, onDone }: Pro
     variant: room?.variant ?? ('BASIC' as AccommodationVariant),
     total_capacity: room?.total_capacity ?? DEFAULT_BASIC_CAPACITY,
     address: room?.address ?? '',
-    status: room?.status ?? ('ACTIVE' as RoomStatus)
+    status: room?.status ?? ('ACTIVE' as RoomStatus),
+    room_count: 1,
+    room_number_prefix: '',
+    start_number: 101
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -37,36 +41,66 @@ export default function RoomFormModal({ room, isDarkMode, onClose, onDone }: Pro
 
   const occupied = (room?.current_occupancy || 0) > 0;
   const lockedFieldChanged = occupied && room && (form.gender !== room.gender || form.variant !== (room.variant ?? 'BASIC'));
+  const isPro = form.variant === 'PRO';
+  const canBulk = !room && isPro;
+  const bulk = canBulk && form.room_count > 1;
+  const lastNumber = form.start_number + form.room_count - 1;
+  const totalBeds = (canBulk ? form.room_count : 1) * (Number(form.total_capacity) || 0);
 
   const chooseVariant = (variant: AccommodationVariant) =>
     setForm((current) => {
       if (variant === current.variant) return current;
       if (variant === 'PRO') return { ...current, variant, total_capacity: PRO_CAPACITY };
       const restored = room && (room.variant ?? 'BASIC') === 'BASIC' ? room.total_capacity : DEFAULT_BASIC_CAPACITY;
-      return { ...current, variant, total_capacity: current.total_capacity === PRO_CAPACITY ? restored : current.total_capacity };
+      return {
+        ...current,
+        variant,
+        room_count: 1,
+        total_capacity: current.total_capacity === PRO_CAPACITY ? restored : current.total_capacity
+      };
     });
+
+  const validate = (): string => {
+    if (!Number.isInteger(form.total_capacity) || form.total_capacity < 1 || form.total_capacity > 500) return 'Beds per room must be between 1 and 500';
+    if (bulk) {
+      if (!Number.isInteger(form.room_count) || form.room_count < 2 || form.room_count > MAX_ROOMS) return `Total rooms must be between 1 and ${MAX_ROOMS}`;
+      if (!Number.isInteger(form.start_number) || form.start_number < 0) return 'Starting number must be 0 or more';
+      return '';
+    }
+    return form.room_number.trim() ? '' : 'Room number is required';
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!form.room_number.trim()) {
-      toast.error('Room number is required');
+    const problem = validate();
+    if (problem) {
+      setError(problem);
+      toast.error(problem);
       return;
     }
     setSubmitting(true);
     setError('');
-    const id = toast.loading(room ? 'Updating room...' : 'Creating new room...');
+    const id = toast.loading(room ? 'Updating room...' : bulk ? `Creating ${form.room_count} rooms...` : 'Creating new room...');
     try {
-      const payload = {
-        room_number: form.room_number.trim(),
+      const common = {
         gender: form.gender,
         variant: form.variant,
         total_capacity: Number(form.total_capacity),
         address: form.address.trim(),
         status: form.status
       };
-      if (room) await updateRoom({ room_id: room.id, ...payload });
-      else await createRoom(payload);
-      toast.success(room ? 'Room updated successfully' : 'Room created successfully', { id });
+      if (room) {
+        await updateRoom({ room_id: room.id, room_number: form.room_number.trim(), ...common });
+        toast.success('Room updated successfully', { id });
+      } else {
+        const result = await createRoom(
+          bulk
+            ? { ...common, room_count: form.room_count, room_number_prefix: form.room_number_prefix, start_number: form.start_number }
+            : { ...common, room_number: form.room_number.trim() }
+        );
+        if (result.failed_room_numbers?.length) toast.error(result.message, { id, duration: 8000 });
+        else toast.success(result.message || 'Room created successfully', { id });
+      }
       onClose();
       onDone();
     } catch (err) {
@@ -79,6 +113,7 @@ export default function RoomFormModal({ room, isDarkMode, onClose, onDone }: Pro
   };
 
   const input = inputCls(isDarkMode);
+  const numberValue = (value: string) => (value === '' ? 0 : Math.floor(Number(value)));
 
   return (
     <ModalShell isDarkMode={isDarkMode}>
@@ -86,11 +121,6 @@ export default function RoomFormModal({ room, isDarkMode, onClose, onDone }: Pro
       <p className="text-xs text-gray-500 mb-4">Beds from active rooms are assigned automatically when passes with accommodation are bought.</p>
 
       <form onSubmit={submit} className="space-y-4">
-        <div>
-          <label className={labelCls}>Room Number / Name</label>
-          <input type="text" required value={form.room_number} onChange={(e) => set('room_number', e.target.value)} placeholder="e.g. Block-B Room 204" className={input} />
-        </div>
-
         <div>
           <label className={labelCls}>Variant</label>
           <div className="grid grid-cols-2 gap-2">
@@ -115,20 +145,63 @@ export default function RoomFormModal({ room, isDarkMode, onClose, onDone }: Pro
           </div>
         </div>
 
+        {canBulk && (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelCls} htmlFor="room-beds">Beds per room</label>
+              <input id="room-beds" type="number" required min={1} max={500} value={form.total_capacity} onChange={(e) => set('total_capacity', numberValue(e.target.value))} className={input} />
+              {form.total_capacity !== PRO_CAPACITY && <p className="text-[11px] text-amber-500 mt-1">Pro rooms normally have 2 beds.</p>}
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="room-count">Total rooms</label>
+              <input id="room-count" type="number" required min={1} max={MAX_ROOMS} value={form.room_count} onChange={(e) => set('room_count', Math.min(MAX_ROOMS, numberValue(e.target.value)))} className={input} />
+            </div>
+          </div>
+        )}
+
+        {bulk ? (
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className={labelCls} htmlFor="room-prefix">Room number prefix</label>
+              <input id="room-prefix" type="text" value={form.room_number_prefix} onChange={(e) => set('room_number_prefix', e.target.value)} placeholder="e.g. B-" className={input} />
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="room-start">Starting number</label>
+              <input id="room-start" type="number" required min={0} value={form.start_number} onChange={(e) => set('start_number', numberValue(e.target.value))} className={input} />
+            </div>
+          </div>
+        ) : (
+          <div>
+            <label className={labelCls} htmlFor="room-number">Room Number / Name</label>
+            <input id="room-number" type="text" required value={form.room_number} onChange={(e) => set('room_number', e.target.value)} placeholder="e.g. Block-B Room 204" className={input} />
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className={labelCls}>Gender</label>
-            <select value={form.gender} onChange={(e) => set('gender', e.target.value as Gender)} className={input}>
+            <label className={labelCls} htmlFor="room-gender">Gender</label>
+            <select id="room-gender" value={form.gender} onChange={(e) => set('gender', e.target.value as Gender)} className={input}>
               <option value="MALE">MALE</option>
               <option value="FEMALE">FEMALE</option>
             </select>
           </div>
-          <div>
-            <label className={labelCls}>Total Capacity (Beds)</label>
-            <input type="number" required min={1} max={500} value={form.total_capacity} onChange={(e) => set('total_capacity', Number(e.target.value))} className={input} />
-            {form.variant === 'PRO' && form.total_capacity !== PRO_CAPACITY && <p className="text-[11px] text-amber-500 mt-1">Pro rooms normally have 2 beds.</p>}
-          </div>
+          {!canBulk && (
+            <div>
+              <label className={labelCls} htmlFor="room-capacity">Total Capacity (Beds)</label>
+              <input id="room-capacity" type="number" required min={1} max={500} value={form.total_capacity} onChange={(e) => set('total_capacity', numberValue(e.target.value))} className={input} />
+              {isPro && form.total_capacity !== PRO_CAPACITY && <p className="text-[11px] text-amber-500 mt-1">Pro rooms normally have 2 beds.</p>}
+            </div>
+          )}
         </div>
+
+        {canBulk && (
+          <div className={`flex items-start gap-2 p-3 rounded-xl border text-xs font-medium ${isDarkMode ? 'border-teal-500/30 bg-teal-500/10 text-teal-300' : 'border-teal-200 bg-teal-50 text-teal-700'}`}>
+            <FiLayers size={14} className="mt-0.5 shrink-0" />
+            {bulk
+              ? `Creates ${form.room_count} Pro rooms: ${form.room_number_prefix}${form.start_number} … ${form.room_number_prefix}${lastNumber} · ${totalBeds} ${form.gender.toLowerCase()} beds`
+              : `Creates 1 Pro room with ${totalBeds} bed${totalBeds === 1 ? '' : 's'}. Set total rooms above 1 to add a whole block at once.`}
+          </div>
+        )}
 
         {occupied && (
           <p className={`flex items-start gap-2 text-xs font-medium ${lockedFieldChanged ? 'text-amber-500' : 'text-gray-500'}`}>
@@ -138,13 +211,13 @@ export default function RoomFormModal({ room, isDarkMode, onClose, onDone }: Pro
         )}
 
         <div>
-          <label className={labelCls}>Hostel / Location Address</label>
-          <input type="text" value={form.address} onChange={(e) => set('address', e.target.value)} placeholder="e.g. Aryabhatta Hostel, 2nd Floor" className={input} />
+          <label className={labelCls} htmlFor="room-address">Hostel / Location Address</label>
+          <input id="room-address" type="text" value={form.address} onChange={(e) => set('address', e.target.value)} placeholder="e.g. Aryabhatta Hostel, 2nd Floor" className={input} />
         </div>
 
         <div>
-          <label className={labelCls}>Status</label>
-          <select value={form.status} onChange={(e) => set('status', e.target.value as RoomStatus)} className={input}>
+          <label className={labelCls} htmlFor="room-status">Status</label>
+          <select id="room-status" value={form.status} onChange={(e) => set('status', e.target.value as RoomStatus)} className={input}>
             <option value="ACTIVE">ACTIVE</option>
             <option value="INACTIVE">INACTIVE</option>
           </select>
@@ -152,7 +225,12 @@ export default function RoomFormModal({ room, isDarkMode, onClose, onDone }: Pro
 
         {error && <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-500 text-xs font-semibold">{error}</div>}
 
-        <ModalFooter onCancel={onClose} submitting={submitting} submitLabel="Save Room" submittingLabel="Saving..." />
+        <ModalFooter
+          onCancel={onClose}
+          submitting={submitting}
+          submitLabel={bulk ? `Create ${form.room_count} Rooms` : 'Save Room'}
+          submittingLabel="Saving..."
+        />
       </form>
     </ModalShell>
   );

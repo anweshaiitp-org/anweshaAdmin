@@ -6,6 +6,7 @@ import type {
   AllotRoomPayload,
   RejectRequestPayload,
   CreateRoomPayload,
+  CreateRoomResult,
   UpdateRoomPayload
 } from '@/types/accommodation';
 
@@ -65,7 +66,7 @@ export async function fetchRooms(): Promise<{ rooms: Room[]; count: number }> {
   return res.json();
 }
 
-export async function createRoom(payload: CreateRoomPayload): Promise<{ room: Room }> {
+export async function createRoom(payload: CreateRoomPayload): Promise<CreateRoomResult> {
   const res = await fetch(`${BASE}/rooms`, {
     method: 'POST',
     headers: getAuthHeaders(),

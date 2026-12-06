@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import Link from 'next/link';
-import { FiAlertTriangle, FiExternalLink, FiRefreshCw, FiX } from 'react-icons/fi';
+import { FiAlertTriangle, FiExternalLink, FiRefreshCw } from 'react-icons/fi';
 import type { AdminFestOrder, FestOrderDetail } from '@/types/fest';
 import { ACCOMMODATION_LABELS, CHANNEL_LABELS, GENDER_LABELS, PASS_TIER_LABELS, PAYMENT_METHOD_LABELS } from '@/lib/festConstants';
 import { fetchFestOrder } from '@/lib/festService';
 import { formatINR, formatIST, isOrderOverdue } from '@/lib/festFormat';
 import { useFestResource } from '@/hooks/useFestResource';
+import FestDrawer, { DrawerField as Field, DrawerSection as Section } from './FestDrawer';
 import OrderActions from './OrderActions';
 import { FulfillmentPill, MemberStatusPill, OrderStatusPill, StatusPill } from './StatusPill';
 import { festInner, festMuted } from './styles';
@@ -19,24 +20,6 @@ interface OrderDetailDrawerProps {
   onClose: () => void;
   onUpdated: (order: AdminFestOrder) => void;
   paymentDueAt?: string;
-}
-
-function Field({ label, value, dark, mono }: { label: string; value: React.ReactNode; dark: boolean; mono?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <p className={`text-[11px] font-semibold uppercase tracking-wider ${festMuted(dark)}`}>{label}</p>
-      <div className={`text-sm font-medium break-words ${mono ? 'font-mono text-xs' : ''}`}>{value || '—'}</div>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-violet-500">{title}</h3>
-      {children}
-    </section>
-  );
 }
 
 function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { detail: FestOrderDetail; dark: boolean; canManage: boolean; onUpdated: (order: AdminFestOrder) => void; paymentDueAt?: string }) {
@@ -172,14 +155,6 @@ function DrawerPanel({ orderId, dark, canManage, onClose, onUpdated, paymentDueA
   const loader = useCallback(() => fetchFestOrder(orderId), [orderId]);
   const { data: detail, loading, error, reload, setData } = useFestResource<FestOrderDetail>(loader, true, 'Failed to load order');
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('[role="alertdialog"]')) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
   const handleUpdated = (order: AdminFestOrder) => {
     setData((current) => (current ? { ...current, order } : current));
     onUpdated(order);
@@ -187,60 +162,24 @@ function DrawerPanel({ orderId, dark, canManage, onClose, onUpdated, paymentDueA
   };
 
   return (
-    <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50" onClick={onClose} />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Order details"
-        className={`fixed top-0 right-0 h-full w-full max-w-xl z-[60] shadow-2xl flex flex-col ${
-          dark ? 'bg-gray-900 border-l border-gray-800 text-white' : 'bg-white border-l border-gray-200 text-gray-900'
-        }`}
-      >
-        <header className={`flex items-center justify-between gap-3 px-6 py-4 border-b ${dark ? 'border-gray-800' : 'border-gray-200'}`}>
-          <div className="min-w-0">
-            <h2 className="text-lg font-bold">Order details</h2>
-            <p className={`text-xs font-mono truncate ${festMuted(dark)}`}>{orderId}</p>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={reload}
-              title="Refresh"
-              className={`p-2 rounded-full cursor-pointer ${dark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'}`}
-            >
-              <FiRefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              title="Close"
-              className={`p-2 rounded-full cursor-pointer ${dark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'}`}
-            >
-              <FiX size={20} />
-            </button>
-          </div>
-        </header>
-        <div className="flex-1 overflow-y-auto p-6">
-          {loading && !detail ? (
-            <div className="py-20 text-center">
-              <FiRefreshCw className="animate-spin mx-auto mb-3 text-violet-500" size={28} />
-              <p className={`text-sm ${festMuted(dark)}`}>Loading order…</p>
-            </div>
-          ) : error && !detail ? (
-            <div className="py-16 text-center space-y-3">
-              <FiAlertTriangle className="mx-auto text-rose-500" size={28} />
-              <p className="text-sm">{error}</p>
-              <button type="button" onClick={reload} className="text-xs font-semibold text-violet-500 hover:underline cursor-pointer">
-                Try again
-              </button>
-            </div>
-          ) : detail ? (
-            <DrawerBody detail={detail} dark={dark} canManage={canManage} onUpdated={handleUpdated} paymentDueAt={paymentDueAt} />
-          ) : null}
+    <FestDrawer dark={dark} title="Order details" subtitle={orderId} ariaLabel="Order details" onClose={onClose} onRefresh={reload} refreshing={loading}>
+      {loading && !detail ? (
+        <div className="py-20 text-center">
+          <FiRefreshCw className="animate-spin mx-auto mb-3 text-violet-500" size={28} />
+          <p className={`text-sm ${festMuted(dark)}`}>Loading order…</p>
         </div>
-      </aside>
-    </>
+      ) : error && !detail ? (
+        <div className="py-16 text-center space-y-3">
+          <FiAlertTriangle className="mx-auto text-rose-500" size={28} />
+          <p className="text-sm">{error}</p>
+          <button type="button" onClick={reload} className="text-xs font-semibold text-violet-500 hover:underline cursor-pointer">
+            Try again
+          </button>
+        </div>
+      ) : detail ? (
+        <DrawerBody detail={detail} dark={dark} canManage={canManage} onUpdated={handleUpdated} paymentDueAt={paymentDueAt} />
+      ) : null}
+    </FestDrawer>
   );
 }
 

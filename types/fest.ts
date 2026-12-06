@@ -300,3 +300,33 @@ export interface CouponPayload {
   description?: string;
   is_active?: boolean;
 }
+
+export type TeamRequestType = Extract<FormType, 'GROUP' | 'CONTINGENT'>;
+export type TeamRequestStatus = 'NEW' | 'CONTACTED' | 'FORM_CREATED' | 'REJECTED';
+
+export interface TeamRequest {
+  request_id: string;
+  request_type: TeamRequestType;
+  college_name: string;
+  city?: string;
+  leader_name: string;
+  leader_email: string;
+  leader_phone: string;
+  expected_members: number;
+  event_id?: string;
+  event_name?: string;
+  needs_accommodation: boolean;
+  message?: string;
+  status: TeamRequestStatus;
+  form_id?: string;
+  admin_note?: string;
+  handled_by?: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TeamRequestUpdate {
+  status?: TeamRequestStatus;
+  admin_note?: string | null;
+  form_id?: string | null;
+}

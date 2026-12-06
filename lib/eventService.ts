@@ -53,6 +53,14 @@ export async function fetchSpecialEvents(params?: {
   return res.json();
 }
 
+export async function fetchAllEvents(): Promise<Event[]> {
+  const [regular, special] = await Promise.allSettled([fetchEvents(), fetchSpecialEvents()]);
+  const combined: Event[] = [];
+  if (regular.status === 'fulfilled') combined.push(...(regular.value.events || []));
+  if (special.status === 'fulfilled') combined.push(...(special.value.events || []));
+  return Array.from(new Map(combined.map((event) => [event.id, event])).values());
+}
+
 // ---------------------------------------------------------------------------
 // Get Single Event
 // ---------------------------------------------------------------------------
