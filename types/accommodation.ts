@@ -106,12 +106,23 @@ export interface RejectRequestPayload {
 }
 
 export interface CreateRoomPayload {
-  room_number: string;
+  room_number?: string;
+  room_count?: number;
+  room_number_prefix?: string;
+  start_number?: number;
   gender: 'MALE' | 'FEMALE';
   variant: AccommodationVariant;
   total_capacity: number;
   address: string;
   status?: 'ACTIVE' | 'INACTIVE';
+}
+
+export interface CreateRoomResult {
+  message: string;
+  room: Room;
+  rooms: Room[];
+  created_count: number;
+  failed_room_numbers: string[];
 }
 
 export interface UpdateRoomPayload {

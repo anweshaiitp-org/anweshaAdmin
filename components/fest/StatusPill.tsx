@@ -4,14 +4,16 @@ import type {
   FormMemberStatus,
   FormType,
   FulfillmentState,
-  OrderStatus
+  OrderStatus,
+  TeamRequestStatus
 } from '@/types/fest';
 import {
   ENTITLEMENT_STATUS_LABELS,
   FORM_TYPE_LABELS,
   FULFILLMENT_LABELS,
   MEMBER_STATUS_LABELS,
-  ORDER_STATUS_LABELS
+  ORDER_STATUS_LABELS,
+  TEAM_REQUEST_STATUS_LABELS
 } from '@/lib/festConstants';
 
 export type PillTone = 'emerald' | 'amber' | 'rose' | 'sky' | 'gray' | 'violet' | 'orange';
@@ -66,6 +68,13 @@ const FULFILLMENT_TONES: Record<FulfillmentState, PillTone> = {
   FAILED: 'rose'
 };
 
+const TEAM_REQUEST_TONES: Record<TeamRequestStatus, PillTone> = {
+  NEW: 'amber',
+  CONTACTED: 'sky',
+  FORM_CREATED: 'emerald',
+  REJECTED: 'gray'
+};
+
 const FORM_TYPE_TONES: Record<FormType, PillTone> = {
   EVENT: 'gray',
   GROUP: 'sky',
@@ -90,3 +99,7 @@ export const FormTypePill = ({ type }: { type?: FormType }) => {
   const resolved = type || 'EVENT';
   return <StatusPill tone={FORM_TYPE_TONES[resolved]} label={FORM_TYPE_LABELS[resolved]} />;
 };
+
+export const TeamRequestStatusPill = ({ status }: { status: TeamRequestStatus }) => (
+  <StatusPill tone={TEAM_REQUEST_TONES[status] || 'gray'} label={TEAM_REQUEST_STATUS_LABELS[status] || status} />
+);

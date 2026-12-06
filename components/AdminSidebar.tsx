@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { sidebarItems } from "../lib/navConfig";
 import { FiChevronRight, FiChevronLeft, FiX } from "react-icons/fi";
 import { useAuth } from "@/context/AuthContext"; // 1. Import the global brain
+import { useFestAccess } from "@/hooks/useFestAccess";
+import { useNewTeamRequestCount } from "@/hooks/useNewTeamRequestCount";
 
 // 2. Remove isDarkMode from the interface
 interface AdminSidebarProps {
@@ -20,6 +22,8 @@ export default function AdminSidebar({ isSidebarOpen, toggleSidebar }: AdminSide
   
   // 4. Extract isDarkMode directly from the AuthContext
   const { isDarkMode } = useAuth();
+  const { canView: canViewFest } = useFestAccess();
+  const newTeamRequests = useNewTeamRequestCount(canViewFest);
 
   return (
     <aside
@@ -56,13 +60,15 @@ export default function AdminSidebar({ isSidebarOpen, toggleSidebar }: AdminSide
           {sidebarItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.path;
+            const badge = item.badge === "newTeamRequests" ? newTeamRequests : 0;
+            const badgeLabel = badge > 99 ? "99+" : String(badge);
 
             return (
               <Link href={item.path} key={item.name} onClick={() => {
                 if (window.innerWidth < 768) toggleSidebar(); 
               }}>
                 <div
-                  title={isCollapsed ? item.name : ""}
+                  title={isCollapsed ? (badge ? `${item.name} (${badge} new)` : item.name) : ""}
                   className={`flex items-center transition-all duration-200 cursor-pointer 
                     /* Properly reduced padding here: px-3 */
                     px-3 py-3 rounded-2xl w-full
@@ -73,11 +79,24 @@ export default function AdminSidebar({ isSidebarOpen, toggleSidebar }: AdminSide
                       : `${isDarkMode ? 'text-gray-400 hover:bg-gray-700 hover:text-white' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`
                   }`}
                 >
-                  <Icon size={20} className={`${isCollapsed ? 'md:mr-0' : 'md:mr-3'} mr-3 flex-shrink-0`} />
+                  <span className={`relative flex ${isCollapsed ? 'md:mr-0' : 'md:mr-3'} mr-3 flex-shrink-0`}>
+                    <Icon size={20} />
+                    {badge > 0 && (
+                      <span className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ${isDarkMode ? 'ring-gray-800' : 'ring-white'} ${isCollapsed ? 'hidden md:block' : 'hidden'}`} />
+                    )}
+                  </span>
                   
                   <span className={`text-sm font-medium whitespace-nowrap ${isCollapsed ? 'md:hidden' : 'block'}`}>
                     {item.name}
                   </span>
+                  {badge > 0 && (
+                    <span
+                      aria-label={`${badge} new`}
+                      className={`ml-auto min-w-[1.25rem] px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold text-center leading-none ${isCollapsed ? 'md:hidden' : ''}`}
+                    >
+                      {badgeLabel}
+                    </span>
+                  )}
                 </div>
               </Link>
             );

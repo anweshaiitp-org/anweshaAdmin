@@ -10,7 +10,9 @@ import type {
   OrderChannel,
   OrderPaymentMethod,
   OrderStatus,
-  PassTier
+  PassTier,
+  TeamRequestStatus,
+  TeamRequestType
 } from '@/types/fest';
 
 export const FEST_ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
@@ -120,3 +122,13 @@ export const DISCOUNT_TYPE_LABELS: Record<CouponDiscountType, string> = {
 export const CANCELLABLE_STATUSES: OrderStatus[] = ['PENDING_PAYMENT', 'PAY_LATER'];
 export const MARK_PAID_STATUSES: OrderStatus[] = ['PENDING_PAYMENT', 'PAY_LATER', 'EXPIRED', 'CANCELLED'];
 export const RETRYABLE_STATUSES: OrderStatus[] = ['PAID', 'PAY_LATER', 'CANCELLED'];
+
+export const TEAM_REQUEST_TYPES: TeamRequestType[] = ['CONTINGENT', 'GROUP'];
+export const TEAM_REQUEST_STATUSES: TeamRequestStatus[] = ['NEW', 'CONTACTED', 'FORM_CREATED', 'REJECTED'];
+
+export const TEAM_REQUEST_STATUS_LABELS: Record<TeamRequestStatus, string> = {
+  NEW: 'New',
+  CONTACTED: 'Contacted',
+  FORM_CREATED: 'Form created',
+  REJECTED: 'Rejected'
+};

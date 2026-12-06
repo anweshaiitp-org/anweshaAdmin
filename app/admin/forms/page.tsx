@@ -7,7 +7,7 @@ import { FiAlertCircle, FiCheckCircle, FiFileText, FiPlus, FiRefreshCw, FiSearch
 import { useAuth } from '@/context/AuthContext';
 import { useFestResource } from '@/hooks/useFestResource';
 import { fetchForms, updateForm } from '@/lib/formService';
-import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
+import { fetchAllEvents } from '@/lib/eventService';
 import { errorMessage } from '@/lib/festFormat';
 import { FORM_TYPE_LABELS, FORM_TYPES } from '@/lib/festConstants';
 import type { CustomFormSummary } from '@/types/forms';
@@ -21,14 +21,6 @@ type StatusFilter = 'ALL' | 'ACTIVE' | 'INACTIVE';
 type TypeFilter = 'ALL' | FormType;
 
 const loadForms = async () => (await fetchForms()).forms || [];
-
-const loadEvents = async () => {
-  const [regular, special] = await Promise.allSettled([fetchEvents(), fetchSpecialEvents()]);
-  const combined: Event[] = [];
-  if (regular.status === 'fulfilled') combined.push(...(regular.value.events || []));
-  if (special.status === 'fulfilled') combined.push(...(special.value.events || []));
-  return Array.from(new Map(combined.map((event) => [event.id, event])).values());
-};
 
 function MetricCard({ dark, label, value, icon: Icon, tone }: { dark: boolean; label: string; value: number; icon: React.ElementType; tone: string }) {
   return (
@@ -62,7 +54,7 @@ export default function FormsManagementPage() {
   const { isDarkMode: dark } = useAuth();
   const router = useRouter();
   const forms = useFestResource<CustomFormSummary[]>(loadForms, true, 'Failed to load forms');
-  const events = useFestResource<Event[]>(loadEvents, true, 'Failed to load events');
+  const events = useFestResource<Event[]>(fetchAllEvents, true, 'Failed to load events');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');

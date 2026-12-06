@@ -12,7 +12,10 @@ import type {
   FestOrdersPage,
   FestOrdersQuery,
   FestOverview,
-  MarkPaidResult
+  MarkPaidResult,
+  TeamRequest,
+  TeamRequestStatus,
+  TeamRequestUpdate
 } from '@/types/fest';
 
 const BASE = '/api/admin/fest';
@@ -166,3 +169,16 @@ export const restorePass = (userId: string) =>
 
 export const fetchBedAvailability = () =>
   request<{ beds: BedAvailability[] }>('rooms/availability', { method: 'GET', fallback: 'Failed to load bed availability' });
+
+export const fetchTeamRequests = (status?: TeamRequestStatus) =>
+  request<{ requests: TeamRequest[] }>(`team-requests${status ? `?status=${enc(status)}` : ''}`, {
+    method: 'GET',
+    fallback: 'Failed to load team requests'
+  });
+
+export const updateTeamRequest = (requestId: string, payload: TeamRequestUpdate) =>
+  request<{ request: TeamRequest }>(`team-requests/${enc(requestId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+    fallback: 'Failed to update the request'
+  });

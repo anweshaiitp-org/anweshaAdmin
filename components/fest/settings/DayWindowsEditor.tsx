@@ -15,7 +15,7 @@ interface DayWindowsEditorProps {
 const DAY_HINTS: Record<number, string> = {
   1: '3-Day passes',
   2: '2-Day and 3-Day passes',
-  3: 'All passes (main pronite)'
+  3: 'All passes'
 };
 
 function WindowSummary({ day, dark }: { day: DayDraft; dark: boolean }) {

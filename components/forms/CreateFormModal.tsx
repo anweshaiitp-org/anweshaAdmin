@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { FiPlus, FiRefreshCw, FiX } from 'react-icons/fi';
 import type { Event } from '@/types/events';
 import type { FormType } from '@/types/fest';
+import type { CustomFormDetail } from '@/types/forms';
 import { createForm } from '@/lib/formService';
 import { errorMessage } from '@/lib/festFormat';
 import FestOptionsFields from './FestOptionsFields';
@@ -17,16 +18,18 @@ interface CreateFormModalProps {
   dark: boolean;
   events: Event[];
   eventsLoading: boolean;
+  initialValues?: Partial<FormDraft>;
+  subtitle?: string;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (form: CustomFormDetail) => void;
 }
 
 function Heading({ children }: { children: React.ReactNode }) {
   return <h4 className="text-xs font-bold uppercase tracking-wider text-amber-500 pt-2">{children}</h4>;
 }
 
-export default function CreateFormModal({ dark, events, eventsLoading, onClose, onCreated }: CreateFormModalProps) {
-  const [draft, setDraft] = useState<FormDraft>(() => emptyFormDraft('EVENT'));
+export default function CreateFormModal({ dark, events, eventsLoading, initialValues, subtitle, onClose, onCreated }: CreateFormModalProps) {
+  const [draft, setDraft] = useState<FormDraft>(() => ({ ...emptyFormDraft(initialValues?.form_type), ...initialValues }));
   const [submitting, setSubmitting] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
 
@@ -54,9 +57,9 @@ export default function CreateFormModal({ dark, events, eventsLoading, onClose, 
     }
     setSubmitting(true);
     try {
-      await createForm(toCreatePayload(draft));
+      const { form } = await createForm(toCreatePayload(draft));
       toast.success('Form created');
-      onCreated();
+      onCreated(form);
       onClose();
     } catch (error) {
       toast.error(errorMessage(error, 'Failed to create form'));
@@ -69,9 +72,12 @@ export default function CreateFormModal({ dark, events, eventsLoading, onClose, 
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
       <div className={`w-full max-w-2xl my-8 rounded-2xl border shadow-2xl ${dark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`}>
         <div className={`flex items-center justify-between px-6 py-4 border-b ${dark ? 'border-gray-700' : 'border-gray-200'}`}>
-          <h3 className="text-lg font-bold flex items-center gap-2">
-            <FiPlus className="text-amber-500" /> Create registration form
-          </h3>
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold flex items-center gap-2">
+              <FiPlus className="text-amber-500" /> Create registration form
+            </h3>
+            {subtitle && <p className={`text-xs mt-0.5 truncate ${dark ? 'text-gray-400' : 'text-gray-500'}`}>{subtitle}</p>}
+          </div>
           <button type="button" onClick={onClose} disabled={submitting} className="text-gray-400 hover:text-gray-200 p-1 cursor-pointer" title="Close">
             <FiX size={20} />
           </button>
