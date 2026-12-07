@@ -528,6 +528,17 @@ export default function UserDetailPage() {
                             <FiX size={28} />
                         </button>
                         
+                        <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
+                            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/20 text-blue-200 border border-blue-400/30">
+                                Ticket Type: {ticketData.ticketType}
+                            </span>
+                            {(ticketData.hasFestPass || ticketData.passLabel) && (
+                                <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                                    {ticketData.passLabel || 'Fest Pass'}
+                                </span>
+                            )}
+                        </div>
+
                         <TicketSVG 
                             name={ticketData.name}
                             anweshaId={ticketData.anweshaId}
