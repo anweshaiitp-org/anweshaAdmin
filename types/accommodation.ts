@@ -1,18 +1,9 @@
-import type { AccommodationVariant } from '@/types/fest';
-
-export enum AccommodationStatus {
-  REQUESTED = 'REQUESTED',
-  ALLOTTED_PENDING_PAYMENT = 'ALLOTTED_PENDING_PAYMENT',
-  CONFIRMED = 'CONFIRMED',
-  CANCELLED_DUE_TO_NON_PAYMENT = 'CANCELLED_DUE_TO_NON_PAYMENT',
-  REJECTED = 'REJECTED',
-  CANCELLED = 'CANCELLED'
-}
+import type { AccommodationVariant, BedGender, EntitlementStatus, OrderChannel } from '@/types/fest';
 
 export interface Room {
   id: string;
   room_number: string;
-  gender: 'MALE' | 'FEMALE';
+  gender: BedGender;
   variant?: AccommodationVariant;
   total_capacity: number;
   current_occupancy: number;
@@ -22,34 +13,50 @@ export interface Room {
   updated_at?: string;
 }
 
-export interface AccommodationRequest {
-  id: string;
-  lead_user_id: string;
-  group_members: string[];
-  total_males: number;
-  total_females: number;
-  from_date: string;
-  to_date: string;
-  mess_addons: boolean;
-  reason?: string;
-  status: AccommodationStatus;
-  allotted_room_id?: string;
-  payment_deadline?: string;
-  created_at: string;
+export interface FestAccommodationRequest {
+  user_id: string;
+  anwesha_id: string;
+  full_name: string;
+  email_id: string;
+  phone_number?: string;
+  college_name?: string;
+  gender?: BedGender;
+  accommodation_variant: AccommodationVariant;
+  accommodation_status: EntitlementStatus;
+  source: OrderChannel;
+  form_id?: string | null;
+  order_id?: string | null;
+  allotted: boolean;
+  room_id?: string | null;
+  room_number?: string | null;
+  room_address?: string | null;
+  room_allotted_at?: string | null;
+  room_allotted_by?: string | null;
+  room_notified_at?: string | null;
+  created_at?: string;
   updated_at?: string;
-  rejection_reason?: string;
-  amount?: number;
-  payment_status?: string;
-  payment_id?: string;
-  payment_verified_at?: string;
-  room?: {
-    room_id: string;
-    room_number: string;
-    gender: string;
-    address: string;
-    current_occupancy?: number;
-    total_capacity?: number;
-  } | null;
+}
+
+export interface AccommodationRequestCounts {
+  total: number;
+  unallotted: number;
+  allotted: number;
+  notified: number;
+  basic: number;
+  pro: number;
+}
+
+export interface AccommodationBreakdownItem {
+  variant: AccommodationVariant;
+  gender: BedGender;
+  rooms: number;
+  capacity: number;
+  allotted: number;
+  unallotted_requests: number;
+  pending_checkout: number;
+  occupied: number;
+  available: number;
+  notified_count: number;
 }
 
 export interface AccommodationConfig {
@@ -70,6 +77,7 @@ export interface AccommodationStats {
     total_capacity: number;
     current_occupancy: number;
     available_capacity: number;
+    physical_free?: number;
     male: {
       capacity: number;
       occupancy: number;
@@ -81,8 +89,13 @@ export interface AccommodationStats {
       available: number;
     };
   };
+  breakdown?: AccommodationBreakdownItem[];
   requests: {
     total_requests: number;
+    unallotted_count?: number;
+    allotted_count?: number;
+    notified_count?: number;
+    unnotified_count?: number;
     by_status: Record<string, number>;
     total_revenue_collected: number;
   };
@@ -94,15 +107,44 @@ export interface AccommodationStats {
 }
 
 export interface AllotRoomPayload {
-  request_id: string;
+  user_id: string;
   room_id: string;
-  custom_amount?: number;
-  custom_deadline_hours?: number;
 }
 
-export interface RejectRequestPayload {
-  request_id: string;
-  reason?: string;
+export interface UnallotRoomPayload {
+  user_id: string;
+}
+
+export interface AutoAllotPayload {
+  variant?: AccommodationVariant;
+  gender?: BedGender;
+}
+
+export interface AutoAllotResult {
+  success: boolean;
+  message: string;
+  allotted_count: number;
+  skipped_count: number;
+  breakdown: Array<{
+    variant: AccommodationVariant;
+    gender: BedGender;
+    requested: number;
+    allotted: number;
+    skipped: number;
+  }>;
+}
+
+export interface BroadcastAllottedPayload {
+  only_unnotified?: boolean;
+  custom_note?: string;
+}
+
+export interface BroadcastAllottedResult {
+  success: boolean;
+  message: string;
+  sent_count: number;
+  failed_count: number;
+  total_allotted: number;
 }
 
 export interface CreateRoomPayload {
