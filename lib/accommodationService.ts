@@ -1,10 +1,15 @@
 import type {
-  AccommodationRequest,
+  FestAccommodationRequest,
+  AccommodationRequestCounts,
   Room,
   AccommodationConfig,
   AccommodationStats,
   AllotRoomPayload,
-  RejectRequestPayload,
+  UnallotRoomPayload,
+  AutoAllotPayload,
+  AutoAllotResult,
+  BroadcastAllottedPayload,
+  BroadcastAllottedResult,
   CreateRoomPayload,
   CreateRoomResult,
   UpdateRoomPayload
@@ -12,58 +17,60 @@ import type {
 
 const BASE = '/api/admin/accommodation';
 
-const getAuthHeaders = (isFormData = false) => {
-  const headers: Record<string, string> = {};
-  if (!isFormData) {
-    headers['Content-Type'] = 'application/json';
-  }
-  return headers;
-};
+const getAuthHeaders = () => ({
+  'Content-Type': 'application/json'
+});
 
-export async function fetchAccommodationQueue(
-  status?: string,
-  limit = 20,
-  lastKey?: string | null
-): Promise<{ queue: AccommodationRequest[]; count: number; lastKey?: string | null }> {
+export async function fetchAccommodationRequests(params?: {
+  allotted?: 'true' | 'false' | 'all';
+  variant?: string;
+  gender?: string;
+  search?: string;
+}): Promise<{
+  requests: FestAccommodationRequest[];
+  count: number;
+  counts: AccommodationRequestCounts;
+}> {
   const sp = new URLSearchParams();
-  if (status) sp.set('status', status);
-  if (limit) sp.set('limit', limit.toString());
-  if (lastKey) sp.set('lastKey', lastKey);
+  if (params?.allotted) sp.set('allotted', params.allotted);
+  if (params?.variant && params.variant !== 'ALL') sp.set('variant', params.variant);
+  if (params?.gender && params.gender !== 'ALL') sp.set('gender', params.gender);
+  if (params?.search) sp.set('search', params.search);
 
-  const url = `${BASE}/queue?${sp.toString()}`;
-  const res = await fetch(url, { 
+  const qs = sp.toString();
+  const res = await fetch(`${BASE}/requests${qs ? `?${qs}` : ''}`, {
     cache: 'no-store',
     headers: getAuthHeaders()
   });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.message || 'Failed to fetch accommodation queue');
+    throw new Error(data.message || 'Failed to fetch accommodation requests');
   }
-  return res.json();
+  return data;
 }
 
 export async function fetchAccommodationStats(): Promise<{ stats: AccommodationStats }> {
-  const res = await fetch(`${BASE}/stats`, { 
+  const res = await fetch(`${BASE}/stats`, {
     cache: 'no-store',
     headers: getAuthHeaders()
   });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
     throw new Error(data.message || 'Failed to fetch accommodation stats');
   }
-  return res.json();
+  return data;
 }
 
 export async function fetchRooms(): Promise<{ rooms: Room[]; count: number }> {
-  const res = await fetch(`${BASE}/rooms`, { 
+  const res = await fetch(`${BASE}/rooms`, {
     cache: 'no-store',
     headers: getAuthHeaders()
   });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
     throw new Error(data.message || 'Failed to fetch rooms');
   }
-  return res.json();
+  return data;
 }
 
 export async function createRoom(payload: CreateRoomPayload): Promise<CreateRoomResult> {
@@ -92,7 +99,21 @@ export async function updateRoom(payload: UpdateRoomPayload): Promise<{ message:
   return data;
 }
 
-export async function allotRoom(payload: AllotRoomPayload): Promise<{ message: string; payment_deadline: string; amount: number }> {
+export async function deleteRoom(roomId: string): Promise<{ message: string }> {
+  const res = await fetch(`${BASE}/rooms?room_id=${encodeURIComponent(roomId)}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders()
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Failed to delete room');
+  }
+  return data;
+}
+
+export async function allotRoom(
+  payload: AllotRoomPayload
+): Promise<{ message: string; room_id: string; room_number: string; room_address?: string }> {
   const res = await fetch(`${BASE}/allot`, {
     method: 'POST',
     headers: getAuthHeaders(),
@@ -105,32 +126,62 @@ export async function allotRoom(payload: AllotRoomPayload): Promise<{ message: s
   return data;
 }
 
-export async function rejectAccommodationRequest(payload: RejectRequestPayload): Promise<{ message: string }> {
-  const res = await fetch(`${BASE}/reject`, {
+export async function unallotRoom(payload: UnallotRoomPayload): Promise<{ message: string }> {
+  const res = await fetch(`${BASE}/unallot`, {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify(payload)
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.message || 'Failed to reject accommodation request');
+    throw new Error(data.message || 'Failed to unallot room');
+  }
+  return data;
+}
+
+export async function autoAllotRooms(payload: AutoAllotPayload = {}): Promise<AutoAllotResult> {
+  const res = await fetch(`${BASE}/auto-allot`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Failed to auto-allot rooms');
+  }
+  return data;
+}
+
+export async function broadcastAllottedUsers(
+  payload: BroadcastAllottedPayload = {}
+): Promise<BroadcastAllottedResult> {
+  const res = await fetch(`${BASE}/broadcast`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || 'Failed to broadcast room allotments');
   }
   return data;
 }
 
 export async function fetchAccommodationConfig(): Promise<{ config: AccommodationConfig }> {
-  const res = await fetch(`${BASE}/config`, { 
+  const res = await fetch(`${BASE}/config`, {
     cache: 'no-store',
     headers: getAuthHeaders()
   });
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
     throw new Error(data.message || 'Failed to fetch accommodation config');
   }
-  return res.json();
+  return data;
 }
 
-export async function updateAccommodationConfig(config: Partial<AccommodationConfig>): Promise<{ config: AccommodationConfig; message: string }> {
+export async function updateAccommodationConfig(
+  config: Partial<AccommodationConfig>
+): Promise<{ config: AccommodationConfig; message: string }> {
   const res = await fetch(`${BASE}/config`, {
     method: 'PUT',
     headers: getAuthHeaders(),

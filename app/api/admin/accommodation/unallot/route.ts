@@ -11,8 +11,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const url = `${getBackendUrl()}/admin/accommodation/reject`;
+    const body = await request.json().catch(() => ({}));
+    const url = `${getBackendUrl()}/admin/accommodation/unallot`;
 
     const response = await fetch(url, {
       method: 'POST',
@@ -24,17 +24,15 @@ export async function POST(request: NextRequest) {
     });
 
     const data = await response.json().catch(() => ({}));
-
     if (!response.ok) {
       return NextResponse.json(
-        { success: false, message: data.message || 'Failed to reject request' },
+        { success: false, message: data.message || 'Request failed' },
         { status: response.status }
       );
     }
-
     return NextResponse.json(data, { status: 200 });
   } catch (error: any) {
-    console.error('Accommodation Reject Route Error:', error);
+    console.error('Accommodation unallot POST Error:', error);
     return NextResponse.json({ success: false, message: error.message || 'Internal Server Error' }, { status: 500 });
   }
 }

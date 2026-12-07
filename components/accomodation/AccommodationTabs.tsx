@@ -1,7 +1,7 @@
 import React from 'react';
-import { FiClock, FiLayers, FiTrendingUp, FiUserCheck } from 'react-icons/fi';
+import { FiClipboard, FiLayers, FiTrendingUp, FiUserCheck } from 'react-icons/fi';
 
-export type TabId = 'overview' | 'queue' | 'allotted' | 'rooms';
+export type TabId = 'overview' | 'requests' | 'allotted' | 'rooms';
 
 interface Props {
   active: TabId;
@@ -15,8 +15,8 @@ interface Props {
 function AccommodationTabs({ active, onChange, isDarkMode, pendingCount, allottedCount, roomsCount }: Props) {
   const tabs = [
     { id: 'overview' as const, label: 'Overview & Analytics', icon: FiTrendingUp, badge: 0 },
-    { id: 'queue' as const, label: 'Legacy Queue', icon: FiClock, badge: pendingCount },
-    { id: 'allotted' as const, label: 'Legacy Allotted', icon: FiUserCheck, badge: allottedCount },
+    { id: 'requests' as const, label: 'Accommodation Requests', icon: FiClipboard, badge: pendingCount },
+    { id: 'allotted' as const, label: 'Allotted List', icon: FiUserCheck, badge: allottedCount },
     { id: 'rooms' as const, label: 'Rooms & Hostels', icon: FiLayers, badge: roomsCount }
   ];
 
