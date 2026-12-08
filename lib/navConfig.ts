@@ -18,7 +18,8 @@ import {
   FiShoppingBag,
   FiTag,
   FiInbox,
-  FiKey
+  FiKey,
+  FiBookOpen
 } from "react-icons/fi";
 
 export interface SidebarItem {
@@ -37,6 +38,7 @@ export const sidebarItems: SidebarItem[] = [
   { name: "Fest Settings", icon: FiSliders, path: "/admin/fest" },
   { name: "Fest Orders", icon: FiShoppingBag, path: "/admin/fest/orders" },
   { name: "Team Requests", icon: FiInbox, path: "/admin/fest/requests", badge: "newTeamRequests" },
+  { name: "Workshops", icon: FiBookOpen, path: "/admin/fest/workshops" },
   { name: "Accommodation", icon: FiHome, path: "/admin/accommodation" },
   { name: "Payments", icon: FiCreditCard, path: "/admin/payment" },
   { name: "Manual Entry", icon: FiUserPlus, path: "/admin/manual-entry" },

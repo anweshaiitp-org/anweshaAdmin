@@ -12,6 +12,7 @@ import FestDrawer, { DrawerField as Field, DrawerSection as Section } from './Fe
 import OrderActions from './OrderActions';
 import { FulfillmentPill, MemberStatusPill, OrderStatusPill, StatusPill } from './StatusPill';
 import { festInner, festMuted } from './styles';
+import { WORKSHOP_MODE_LABELS } from './workshops/workshopUtils';
 
 interface OrderDetailDrawerProps {
   orderId: string | null;
@@ -23,7 +24,9 @@ interface OrderDetailDrawerProps {
 }
 
 function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { detail: FestOrderDetail; dark: boolean; canManage: boolean; onUpdated: (order: AdminFestOrder) => void; paymentDueAt?: string }) {
-  const { order, payer, members } = detail;
+  const { order, payer } = detail;
+  const members = detail.members || [];
+  const allocations = order.allocations || [];
   const memberName = (memberId?: string) => members.find((member) => member.member_id === memberId)?.full_name;
   const overdue = isOrderOverdue(order, paymentDueAt);
 
@@ -95,11 +98,20 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
                     item.pass_tier && PASS_TIER_LABELS[item.pass_tier],
                     item.accommodation_variant && `${ACCOMMODATION_LABELS[item.accommodation_variant]} bed`,
                     item.gender && GENDER_LABELS[item.gender],
+                    item.workshop_mode && `${WORKSHOP_MODE_LABELS[item.workshop_mode]} mode`,
                     memberName(item.member_id)
                   ]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
+                {item.kind === 'WORKSHOP' && item.workshop_id && (
+                  <Link
+                    href={`/admin/fest/workshops/${encodeURIComponent(item.workshop_id)}`}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-500 hover:underline"
+                  >
+                    <FiExternalLink size={11} /> Workshop registrations
+                  </Link>
+                )}
               </div>
               <span className="font-semibold tabular-nums shrink-0">{formatINR(item.amount)}</span>
             </div>
@@ -107,10 +119,10 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
         </div>
       </Section>
 
-      {order.allocations.length > 0 && (
+      {allocations.length > 0 && (
         <Section title="Room allocations">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {order.allocations.map((allocation, index) => (
+            {allocations.map((allocation, index) => (
               <div key={`${allocation.room_number}-${index}`} className={`p-3 text-xs ${festInner(dark)}`}>
                 <p className="text-sm font-bold">Room {allocation.room_number}</p>
                 <p className={festMuted(dark)}>

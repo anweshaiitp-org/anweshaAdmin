@@ -1,11 +1,13 @@
+import type { WorkshopMode } from '@/types/workshops';
+
 export type PassTier = 'ONE_DAY' | 'TWO_DAY' | 'THREE_DAY';
 export type AccommodationVariant = 'BASIC' | 'PRO';
 export type BedGender = 'MALE' | 'FEMALE';
 export type EntitlementStatus = 'ACTIVE' | 'PAYMENT_DUE' | 'CANCELLED' | 'REVOKED';
 export type FormType = 'EVENT' | 'GROUP' | 'CONTINGENT';
-export type OrderChannel = 'WEBSITE' | 'GROUP' | 'CONTINGENT';
+export type OrderChannel = 'WEBSITE' | 'GROUP' | 'CONTINGENT' | 'WORKSHOP';
 export type OrderStatus = 'PENDING_PAYMENT' | 'PAY_LATER' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUND_REQUIRED';
-export type OrderItemKind = 'PASS' | 'ACCOMMODATION' | 'EVENT_FEE';
+export type OrderItemKind = 'PASS' | 'ACCOMMODATION' | 'EVENT_FEE' | 'WORKSHOP';
 export type OrderPaymentMethod = 'ONLINE' | 'OFFLINE' | 'PREPAID' | 'ZERO_AMOUNT';
 export type FulfillmentState = 'PENDING' | 'DONE' | 'FAILED';
 export type CouponDiscountType = 'PERCENT' | 'FLAT';
@@ -84,6 +86,8 @@ export interface OrderItem {
   accommodation_variant?: AccommodationVariant;
   gender?: BedGender;
   event_id?: string;
+  workshop_id?: string;
+  workshop_mode?: WorkshopMode;
 }
 
 export interface RoomAllocation {

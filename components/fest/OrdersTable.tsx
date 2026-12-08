@@ -5,6 +5,7 @@ import { FiAlertTriangle } from 'react-icons/fi';
 import type { AdminFestOrder, OrderItemKind } from '@/types/fest';
 import { CHANNEL_LABELS, PAYMENT_METHOD_LABELS } from '@/lib/festConstants';
 import { formatINR, formatIST, isOrderOverdue } from '@/lib/festFormat';
+import { WORKSHOP_MODE_LABELS } from './workshops/workshopUtils';
 import OrderActions from './OrderActions';
 import { FulfillmentPill, OrderStatusPill, StatusPill } from './StatusPill';
 import { festDivide, festMuted, festRowHover, festTableHead } from './styles';
@@ -26,10 +27,23 @@ export const summarizeItems = (order: AdminFestOrder) => {
   const passes = countKind(order, 'PASS');
   const beds = countKind(order, 'ACCOMMODATION');
   const fees = countKind(order, 'EVENT_FEE');
+  const workshops = countKind(order, 'WORKSHOP');
   if (passes) parts.push(`${passes} pass${passes === 1 ? '' : 'es'}`);
   if (beds) parts.push(`${beds} bed${beds === 1 ? '' : 's'}`);
   if (fees) parts.push(`${fees} event fee${fees === 1 ? '' : 's'}`);
+  if (workshops) parts.push(`${workshops} workshop${workshops === 1 ? '' : 's'}`);
   return parts.join(' · ') || `${order.items.length} items`;
+};
+
+const describeWorkshops = (order: AdminFestOrder) =>
+  order.items
+    .filter((item) => item.kind === 'WORKSHOP')
+    .map((item) => (item.workshop_mode ? `${item.label} (${WORKSHOP_MODE_LABELS[item.workshop_mode]})` : item.label))
+    .join(', ');
+
+const describeMembers = (order: AdminFestOrder) => {
+  const count = order.member_ids?.length || 1;
+  return `${count} member${count === 1 ? '' : 's'}`;
 };
 
 function OrderRow({ order, dark, canManage, onOpen, onUpdated, paymentDueAt, showPayer }: Omit<OrdersTableProps, 'orders'> & { order: AdminFestOrder }) {
@@ -56,7 +70,13 @@ function OrderRow({ order, dark, canManage, onOpen, onUpdated, paymentDueAt, sho
       )}
       <td className="py-3 px-4 align-top text-xs">
         <div className="font-medium">{summarizeItems(order)}</div>
-        <div className={festMuted(dark)}>{order.member_ids.length || 1} member{order.member_ids.length === 1 ? '' : 's'}</div>
+        {order.channel === 'WORKSHOP' ? (
+          <div className={`truncate max-w-[240px] ${festMuted(dark)}`} title={describeWorkshops(order)}>
+            {describeWorkshops(order)}
+          </div>
+        ) : (
+          <div className={festMuted(dark)}>{describeMembers(order)}</div>
+        )}
       </td>
       <td className="py-3 px-4 align-top text-xs">
         <div className="font-bold text-sm tabular-nums">{formatINR(order.total_amount)}</div>
