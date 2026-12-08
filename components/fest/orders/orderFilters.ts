@@ -23,7 +23,7 @@ export const exportOrdersCsv = (orders: AdminFestOrder[], filename: string) =>
       ORDER_STATUS_LABELS[order.status] || order.status,
       order.payer_anwesha_id,
       order.payer_email,
-      order.member_ids.length,
+      order.member_ids?.length ?? 0,
       order.gross_amount,
       order.discount_amount,
       order.total_amount,

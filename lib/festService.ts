@@ -17,6 +17,14 @@ import type {
   TeamRequestStatus,
   TeamRequestUpdate
 } from '@/types/fest';
+import type {
+  AdminWorkshop,
+  WorkshopCreatePayload,
+  WorkshopPosterContentType,
+  WorkshopPosterUploadTicket,
+  WorkshopRegistrationsResult,
+  WorkshopUpdatePayload
+} from '@/types/workshops';
 
 const BASE = '/api/admin/fest';
 
@@ -182,3 +190,45 @@ export const updateTeamRequest = (requestId: string, payload: TeamRequestUpdate)
     body: JSON.stringify(payload),
     fallback: 'Failed to update the request'
   });
+
+export const fetchWorkshops = () =>
+  request<{ workshops: AdminWorkshop[] }>('workshops', { method: 'GET', fallback: 'Failed to load workshops' });
+
+export const createWorkshop = (payload: WorkshopCreatePayload) =>
+  request<{ workshop: AdminWorkshop }>('workshops', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    fallback: 'Failed to create the workshop'
+  });
+
+export const updateWorkshop = (workshopId: string, payload: WorkshopUpdatePayload) =>
+  request<{ workshop: AdminWorkshop }>(`workshops/${enc(workshopId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+    fallback: 'Failed to update the workshop'
+  });
+
+export const fetchWorkshopRegistrations = (workshopId: string) =>
+  request<WorkshopRegistrationsResult>(`workshops/${enc(workshopId)}/registrations`, {
+    method: 'GET',
+    fallback: 'Failed to load workshop registrations'
+  });
+
+export const requestWorkshopPosterUpload = (contentType: WorkshopPosterContentType) =>
+  request<WorkshopPosterUploadTicket>('workshops/poster-upload-url', {
+    method: 'POST',
+    body: JSON.stringify({ content_type: contentType }),
+    fallback: 'Failed to prepare the poster upload'
+  });
+
+export const uploadWorkshopPoster = async (file: File, contentType: WorkshopPosterContentType) => {
+  const ticket = await requestWorkshopPosterUpload(contentType);
+  let res: Response;
+  try {
+    res = await fetch(ticket.upload_url, { method: 'PUT', headers: { 'Content-Type': contentType }, body: file });
+  } catch {
+    throw new FestApiError('Network error while uploading the poster. Try again.', 0);
+  }
+  if (!res.ok) throw new FestApiError('The poster upload failed. Try again.', res.status);
+  return ticket.file_key;
+};

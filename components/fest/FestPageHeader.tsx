@@ -9,9 +9,10 @@ interface FestPageHeaderProps {
   refreshing?: boolean;
   onRefresh?: () => void;
   links?: { href: string; label: string; icon: React.ElementType }[];
+  actions?: React.ReactNode;
 }
 
-export default function FestPageHeader({ icon: Icon, title, subtitle, refreshing, onRefresh, links = [] }: FestPageHeaderProps) {
+export default function FestPageHeader({ icon: Icon, title, subtitle, refreshing, onRefresh, links = [], actions }: FestPageHeaderProps) {
   return (
     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-gradient-to-r from-violet-600 to-indigo-700 p-6 rounded-3xl text-white shadow-xl shadow-violet-600/20">
       <div className="flex items-center gap-3 min-w-0">
@@ -43,6 +44,7 @@ export default function FestPageHeader({ icon: Icon, title, subtitle, refreshing
             <FiRefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /> Refresh
           </button>
         )}
+        {actions}
       </div>
     </div>
   );

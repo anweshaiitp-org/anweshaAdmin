@@ -111,7 +111,8 @@ export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethod, string> = {
 export const CHANNEL_LABELS: Record<OrderChannel, string> = {
   WEBSITE: 'Website',
   GROUP: 'Group',
-  CONTINGENT: 'Contingent'
+  CONTINGENT: 'Contingent',
+  WORKSHOP: 'Workshop'
 };
 
 export const DISCOUNT_TYPE_LABELS: Record<CouponDiscountType, string> = {
