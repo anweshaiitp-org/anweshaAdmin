@@ -19,14 +19,20 @@ import {
   FiTag,
   FiInbox,
   FiKey,
-  FiBookOpen
+  FiBookOpen,
+  FiLink,
+  FiCheckSquare
 } from "react-icons/fi";
+import { PAYMENT_ADMIN_ROLES } from "./paymentLinks";
+
+export type SidebarBadge = "newTeamRequests" | "submittedPayments";
 
 export interface SidebarItem {
   name: string;
   icon: IconType;
   path: string;
-  badge?: "newTeamRequests";
+  badge?: SidebarBadge;
+  roles?: string[];
 }
 
 export const sidebarItems: SidebarItem[] = [
@@ -39,10 +45,12 @@ export const sidebarItems: SidebarItem[] = [
   { name: "Fest Orders", icon: FiShoppingBag, path: "/admin/fest/orders" },
   { name: "Team Requests", icon: FiInbox, path: "/admin/fest/requests", badge: "newTeamRequests" },
   { name: "Workshops", icon: FiBookOpen, path: "/admin/fest/workshops" },
+  { name: "Payment Links", icon: FiLink, path: "/admin/fest/payment-links", roles: PAYMENT_ADMIN_ROLES },
   { name: "Accommodation", icon: FiHome, path: "/admin/accommodation" },
   { name: "Payments", icon: FiCreditCard, path: "/admin/payment" },
+  { name: "Verify Payments", icon: FiCheckSquare, path: "/admin/payment/verification", badge: "submittedPayments", roles: PAYMENT_ADMIN_ROLES },
   { name: "Manual Entry", icon: FiUserPlus, path: "/admin/manual-entry" },
-  { name: "Roles", icon: FiKey, path: "/admin/roles" },
+  { name: "Roles", icon: FiKey, path: "/admin/roles", roles: ["SUPER_ADMIN"] },
   { name: "Broadcast", icon: FiRadio, path: "/admin/broadcast/list" },
   { name: "Pass Lookup", icon: FiTag, path: "/admin/fest/passes" },
   { name: "Campus Ambassador", icon: FiAward, path: "/admin/ca" },

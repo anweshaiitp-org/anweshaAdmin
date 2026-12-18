@@ -35,6 +35,11 @@ function FeeCell({ form, dark }: { form: CustomFormSummary; dark: boolean }) {
         )}
         {form.allow_pay_later && <span className="text-[11px] font-bold text-sky-500 bg-sky-500/10 px-2 py-0.5 rounded-md uppercase tracking-wider">Pay later</span>}
         {form.require_aadhar && <span className="text-[11px] font-bold text-violet-500 bg-violet-500/10 px-2 py-0.5 rounded-md uppercase tracking-wider">Aadhaar</span>}
+        {type !== 'EVENT' && form.payment_link && (
+          <span title={`Payers are sent to ${form.payment_link}`} className="text-[11px] font-bold text-sky-500 bg-sky-500/10 px-2 py-0.5 rounded-md uppercase tracking-wider">
+            Razorpay link
+          </span>
+        )}
       </div>
       {form.transaction_id && (
         <span

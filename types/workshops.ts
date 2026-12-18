@@ -28,6 +28,7 @@ export interface AdminWorkshop {
   poster_url: string | null;
   meeting_link: string | null;
   meeting_live: boolean;
+  payment_link: string | null;
   created_at: string;
   updated_at: string;
   stats: WorkshopStats;
@@ -47,10 +48,12 @@ export interface WorkshopCreatePayload {
   status?: WorkshopStatus;
   sort_order?: number;
   poster_key?: string;
+  payment_link?: string;
 }
 
-export interface WorkshopUpdatePayload extends Partial<Omit<WorkshopCreatePayload, 'poster_key'>> {
+export interface WorkshopUpdatePayload extends Partial<Omit<WorkshopCreatePayload, 'poster_key' | 'payment_link'>> {
   poster_key?: string | null;
+  payment_link?: string | null;
   meeting_link?: string | null;
   meeting_live?: boolean;
 }

@@ -109,7 +109,7 @@ export default function CreateFormModal({ dark, events, eventsLoading, initialVa
           )}
 
           <Heading>Payment & status</Heading>
-          <FormPaymentFields draft={draft} dark={dark} onPatch={patch} />
+          <FormPaymentFields draft={draft} errors={visibleErrors} dark={dark} onPatch={patch} />
 
           <div className={`flex justify-end gap-3 pt-4 border-t ${dark ? 'border-gray-700' : 'border-gray-200'}`}>
             <button

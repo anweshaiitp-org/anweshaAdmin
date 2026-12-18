@@ -4,7 +4,7 @@ import React from 'react';
 import type { AdminWorkshop } from '@/types/workshops';
 import { formatIST } from '@/lib/festFormat';
 import { festCard, festMuted } from '../styles';
-import { LiveBadge, ModeFees, WorkshopPoster, WorkshopStatusPill } from './WorkshopBadges';
+import { LiveBadge, ModeFees, PaymentLinkTag, WorkshopPoster, WorkshopStatusPill } from './WorkshopBadges';
 import { WorkshopMeta, WorkshopStatsRow } from './WorkshopCard';
 import WorkshopMeetingPanel from './WorkshopMeetingPanel';
 import WorkshopStatusSwitch from './WorkshopStatusSwitch';
@@ -32,6 +32,7 @@ export default function WorkshopSummaryCard({ workshop, dark, onUpdated }: Works
             {workshop.summary && <p className={`text-sm ${dark ? 'text-gray-300' : 'text-gray-600'}`}>{workshop.summary}</p>}
           </div>
           <ModeFees workshop={workshop} dark={dark} />
+          <PaymentLinkTag url={workshop.payment_link} />
           <WorkshopStatsRow workshop={workshop} dark={dark} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <WorkshopStatusSwitch workshop={workshop} dark={dark} onUpdated={onUpdated} />

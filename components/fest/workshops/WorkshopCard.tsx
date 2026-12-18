@@ -6,7 +6,7 @@ import { FiCalendar, FiClock, FiEdit3, FiMapPin, FiUsers } from 'react-icons/fi'
 import type { AdminWorkshop } from '@/types/workshops';
 import { formatINR, formatIST } from '@/lib/festFormat';
 import { festCard, festGhostButton, festInner, festMuted } from '../styles';
-import { LiveBadge, ModeFees, WorkshopPoster, WorkshopStatusPill } from './WorkshopBadges';
+import { LiveBadge, ModeFees, PaymentLinkTag, WorkshopPoster, WorkshopStatusPill } from './WorkshopBadges';
 import WorkshopMeetingPanel from './WorkshopMeetingPanel';
 import WorkshopStatusSwitch from './WorkshopStatusSwitch';
 import { formatWorkshopDates } from './workshopUtils';
@@ -88,6 +88,7 @@ export default function WorkshopCard({ workshop, dark, onEdit, onUpdated }: Work
           </div>
 
           <ModeFees workshop={workshop} dark={dark} />
+          <PaymentLinkTag url={workshop.payment_link} />
           <WorkshopStatsRow workshop={workshop} dark={dark} />
 
           <div className="flex flex-wrap items-center justify-between gap-3">

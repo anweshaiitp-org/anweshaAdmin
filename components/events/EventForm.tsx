@@ -7,6 +7,7 @@ import { EventTag, SpecialEventType } from '@/types/events';
 import type { Event } from '@/types/events';
 import type { FestDayNumber } from '@/types/fest';
 import { createEvent, updateEvent, parseOrganizers } from '@/lib/eventService';
+import { PAYMENT_LINK_HINT, PAYMENT_LINK_LABEL, PAYMENT_LINK_PLACEHOLDER, paymentLinkError } from '@/lib/paymentLinks';
 import PosterUpload from './PosterUpload';
 import EventHierarchyFields from './EventHierarchyFields';
 import toast from 'react-hot-toast';
@@ -47,6 +48,7 @@ export default function EventForm({ initialData }: EventFormProps) {
     is_active: initialData?.is_active ?? false,
     is_online: initialData?.is_online ?? false,
     registration_link: initialData?.registration_link || '',
+    payment_link: initialData?.payment_link || '',
     order: initialData?.order ?? 0,
     is_special: initialData?.is_special ?? false,
     special_event_type: initialData?.special_event_type || SpecialEventType.OTHER,
@@ -91,6 +93,8 @@ export default function EventForm({ initialData }: EventFormProps) {
       errs.parent_event_id = 'A parent event cannot also be a sub-event';
     if (!formData.is_parent && initialData?.is_parent && (initialData.sub_events?.length || 0) > 0)
       errs.is_parent = 'Move or remove its sub-events before turning this into a normal event';
+    const paymentLinkProblem = paymentLinkError(formData.payment_link);
+    if (paymentLinkProblem) errs.payment_link = paymentLinkProblem;
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -115,6 +119,7 @@ export default function EventForm({ initialData }: EventFormProps) {
           ? new Date(formData.exit_enabled_at).toISOString()
           : isEditMode ? null : undefined,
         parent_event_id: formData.is_parent ? '' : formData.parent_event_id,
+        payment_link: formData.payment_link.trim(),
         fest_day: formData.fest_day ? (Number(formData.fest_day) as FestDayNumber) : null,
       };
 
@@ -465,6 +470,22 @@ export default function EventForm({ initialData }: EventFormProps) {
         <div>
           <label className={labelCls}>External Registration Link</label>
           <input className={inputCls} value={formData.registration_link} onChange={(e) => update('registration_link', e.target.value)} placeholder="https://forms.google.com/..." />
+        </div>
+        <div className="md:col-span-2">
+          <label className={labelCls}>{PAYMENT_LINK_LABEL}</label>
+          <input
+            type="url"
+            inputMode="url"
+            className={`${inputCls} ${errors.payment_link ? '!border-red-500' : ''}`}
+            value={formData.payment_link}
+            onChange={(e) => update('payment_link', e.target.value)}
+            placeholder={PAYMENT_LINK_PLACEHOLDER}
+          />
+          {errors.payment_link ? (
+            <p className={errorCls}>{errors.payment_link}</p>
+          ) : (
+            <p className={`text-[10px] mt-1 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`}>{PAYMENT_LINK_HINT}</p>
+          )}
         </div>
       </div>
 

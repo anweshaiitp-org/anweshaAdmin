@@ -17,6 +17,7 @@ import type {
   TeamRequestStatus,
   TeamRequestUpdate
 } from '@/types/fest';
+import type { PaymentRouting, PaymentRoutingUpdate } from '@/types/externalPayments';
 import type {
   AdminWorkshop,
   WorkshopCreatePayload,
@@ -77,6 +78,16 @@ export const updateFestConfig = (payload: FestConfigUpdate) =>
     method: 'PUT',
     body: JSON.stringify(payload),
     fallback: 'Failed to save fest settings'
+  });
+
+export const getPaymentRouting = () =>
+  request<{ routing: PaymentRouting }>('payment-routing', { method: 'GET', fallback: 'Failed to load payment links' });
+
+export const savePaymentRouting = (payload: PaymentRoutingUpdate) =>
+  request<{ routing: PaymentRouting }>('payment-routing', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+    fallback: 'Failed to save payment links'
   });
 
 export const fetchFestOverview = () =>

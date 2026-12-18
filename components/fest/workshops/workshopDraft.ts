@@ -1,4 +1,5 @@
 import type { AdminWorkshop, WorkshopCreatePayload, WorkshopMode, WorkshopStatus, WorkshopUpdatePayload } from '@/types/workshops';
+import { paymentLinkError } from '@/lib/paymentLinks';
 import { DEFAULT_DURATION_LABEL, DEFAULT_WORKSHOP_FEES, WORKSHOP_MODES, parseWorkshopDate } from './workshopUtils';
 
 export interface WorkshopDraft {
@@ -14,6 +15,7 @@ export interface WorkshopDraft {
   offline_fee: string;
   status: WorkshopStatus;
   sort_order: string;
+  payment_link: string;
 }
 
 export type WorkshopDraftErrors = Partial<Record<keyof WorkshopDraft, string>>;
@@ -36,7 +38,8 @@ export const emptyWorkshopDraft = (sortOrder: number): WorkshopDraft => ({
   online_fee: String(DEFAULT_WORKSHOP_FEES.ONLINE),
   offline_fee: String(DEFAULT_WORKSHOP_FEES.OFFLINE),
   status: 'DRAFT',
-  sort_order: String(sortOrder)
+  sort_order: String(sortOrder),
+  payment_link: ''
 });
 
 export const draftFromWorkshop = (workshop: AdminWorkshop): WorkshopDraft => ({
@@ -51,7 +54,8 @@ export const draftFromWorkshop = (workshop: AdminWorkshop): WorkshopDraft => ({
   online_fee: String(workshop.online_fee ?? DEFAULT_WORKSHOP_FEES.ONLINE),
   offline_fee: String(workshop.offline_fee ?? DEFAULT_WORKSHOP_FEES.OFFLINE),
   status: workshop.status,
-  sort_order: String(workshop.sort_order ?? 0)
+  sort_order: String(workshop.sort_order ?? 0),
+  payment_link: workshop.payment_link || ''
 });
 
 export const validateWorkshopDraft = (draft: WorkshopDraft): WorkshopDraftErrors => {
@@ -68,6 +72,8 @@ export const validateWorkshopDraft = (draft: WorkshopDraft): WorkshopDraftErrors
     if (!WHOLE_NUMBER.test(draft[field].trim())) errors[field] = 'Enter a whole number of 0 or more';
   });
   if (!WHOLE_NUMBER.test(draft.sort_order.trim())) errors.sort_order = 'Enter a whole number of 0 or more';
+  const linkError = paymentLinkError(draft.payment_link);
+  if (linkError) errors.payment_link = linkError;
   return errors;
 };
 
@@ -87,7 +93,8 @@ export const toCreatePayload = (draft: WorkshopDraft): WorkshopCreatePayload => 
     ...(modes.includes('ONLINE') ? { online_fee: Number(draft.online_fee.trim()) } : {}),
     ...(modes.includes('OFFLINE') ? { offline_fee: Number(draft.offline_fee.trim()) } : {}),
     status: draft.status,
-    sort_order: Number(draft.sort_order.trim())
+    sort_order: Number(draft.sort_order.trim()),
+    payment_link: optionalText(draft.payment_link)
   };
 };
 
@@ -106,5 +113,7 @@ export const toUpdatePayload = (draft: WorkshopDraft, workshop: AdminWorkshop): 
   if (next.offline_fee !== undefined && (modesChanged || next.offline_fee !== workshop.offline_fee)) payload.offline_fee = next.offline_fee;
   if (next.status !== workshop.status) payload.status = next.status;
   if (next.sort_order !== workshop.sort_order) payload.sort_order = next.sort_order;
+  const paymentLink = next.payment_link ?? '';
+  if (paymentLink !== (workshop.payment_link || '')) payload.payment_link = paymentLink || null;
   return payload;
 };

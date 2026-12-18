@@ -122,7 +122,7 @@ export default function FestFormSettings({ form, event, dark, canManage, memberC
         </Section>
 
         <Section dark={dark} title="Payment & status">
-          <FormPaymentFields draft={draft} dark={dark} onPatch={patch} />
+          <FormPaymentFields draft={draft} errors={visibleErrors} dark={dark} onPatch={patch} />
         </Section>
 
         {cleared.length > 0 && (

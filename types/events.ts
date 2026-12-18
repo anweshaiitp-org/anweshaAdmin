@@ -42,6 +42,7 @@ export interface Event {
   is_active: boolean;            // Visibility toggle
   is_online: boolean;            // Online vs Offline mode
   registration_link?: string;    // External registration link (if any)
+  payment_link?: string;
   order: number;                 // Custom sorting priority
   is_special?: boolean;          // Flag indicating special event / fest pass
   special_event_type?: SpecialEventType; // FEST, FEST_PASS, GARBA, PRONITE, etc.

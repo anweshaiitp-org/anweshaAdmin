@@ -6,6 +6,7 @@ import { FiEdit3, FiPlus, FiRefreshCw, FiX } from 'react-icons/fi';
 import type { AdminWorkshop, WorkshopMode, WorkshopUpdatePayload } from '@/types/workshops';
 import { createWorkshop, updateWorkshop, uploadWorkshopPoster } from '@/lib/festService';
 import { errorMessage } from '@/lib/festFormat';
+import { PAYMENT_LINK_HINT, PAYMENT_LINK_LABEL, PAYMENT_LINK_PLACEHOLDER } from '@/lib/paymentLinks';
 import { festChip, festInput, festLabel, festMuted, festPrimaryButton } from '../styles';
 import WorkshopPosterField, { type PosterValue } from './WorkshopPosterField';
 import {
@@ -338,6 +339,22 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
               className={festInput(dark, { invalid: Boolean(visibleErrors.sort_order) })}
             />
             <FieldError message={visibleErrors.sort_order} dark={dark} hint="Lower numbers are listed first" />
+          </div>
+
+          <Heading>Payment</Heading>
+          <div>
+            <label htmlFor={`${titleId}-payment-link`} className={festLabel}>{PAYMENT_LINK_LABEL}</label>
+            <input
+              id={`${titleId}-payment-link`}
+              type="url"
+              inputMode="url"
+              value={draft.payment_link}
+              disabled={busy}
+              onChange={(event) => patch({ payment_link: event.target.value })}
+              placeholder={PAYMENT_LINK_PLACEHOLDER}
+              className={`${festInput(dark, { invalid: Boolean(visibleErrors.payment_link) })} font-mono text-xs`}
+            />
+            <FieldError message={visibleErrors.payment_link} dark={dark} hint={PAYMENT_LINK_HINT} />
           </div>
 
           <Heading>Poster</Heading>

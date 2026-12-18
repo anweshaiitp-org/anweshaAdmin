@@ -1,6 +1,7 @@
 import type { CreateFormPayload, CustomFormDetail, UpdateFormPayload } from '@/types/forms';
 import type { FormType, PassTier } from '@/types/fest';
 import { istInputToIso, isoToIstInput } from '@/lib/festFormat';
+import { paymentLinkError } from '@/lib/paymentLinks';
 
 export interface FormDraft {
   form_type: FormType;
@@ -20,6 +21,7 @@ export interface FormDraft {
   allow_accommodation: boolean;
   allow_pay_later: boolean;
   payment_due_at: string;
+  payment_link: string;
 }
 
 export type FormDraftErrors = Partial<Record<keyof FormDraft, string>>;
@@ -45,7 +47,8 @@ export const emptyFormDraft = (type: FormType = 'EVENT'): FormDraft => ({
   require_aadhar: false,
   allow_accommodation: type === 'CONTINGENT',
   allow_pay_later: false,
-  payment_due_at: ''
+  payment_due_at: '',
+  payment_link: ''
 });
 
 export const draftFromForm = (form: CustomFormDetail): FormDraft => {
@@ -67,7 +70,8 @@ export const draftFromForm = (form: CustomFormDetail): FormDraft => {
     require_aadhar: Boolean(form.require_aadhar),
     allow_accommodation: type === 'CONTINGENT' ? form.allow_accommodation !== false : Boolean(form.allow_accommodation),
     allow_pay_later: Boolean(form.allow_pay_later),
-    payment_due_at: isoToIstInput(form.payment_due_at)
+    payment_due_at: isoToIstInput(form.payment_due_at),
+    payment_link: form.payment_link || ''
   };
 };
 
@@ -85,6 +89,10 @@ export const validateFormDraft = (draft: FormDraft, mode: 'create' | 'edit', cur
   if (isFestFormType(draft.form_type) && draft.leader_email.trim() && !EMAIL_PATTERN.test(draft.leader_email.trim())) {
     errors.leader_email = 'Enter a valid email address';
   }
+  if (isFestFormType(draft.form_type)) {
+    const linkError = paymentLinkError(draft.payment_link);
+    if (linkError) errors.payment_link = linkError;
+  }
   if (draft.expires_at && !istInputToIso(draft.expires_at)) errors.expires_at = 'Enter a valid date';
   if (draft.form_type === 'CONTINGENT' && draft.payment_due_at && !istInputToIso(draft.payment_due_at)) {
     errors.payment_due_at = 'Enter a valid date';
@@ -99,6 +107,7 @@ const festOptions = (draft: FormDraft) => {
     allowed_pass_tiers: draft.allowed_pass_tiers,
     require_aadhar: draft.require_aadhar,
     allow_accommodation: draft.allow_accommodation,
+    payment_link: draft.payment_link.trim(),
     ...(draft.form_type === 'CONTINGENT'
       ? { allow_pay_later: draft.allow_pay_later, payment_due_at: draft.allow_pay_later ? istInputToIso(draft.payment_due_at) : '' }
       : {})
