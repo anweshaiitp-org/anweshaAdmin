@@ -704,7 +704,7 @@ export default function IntegratedAdminDashboard() {
               </div>
               <div className="min-w-0 flex-1">
                 <h3 id="broadcast-title" className="text-lg sm:text-xl font-bold tracking-tight">Broadcast entry tickets</h3>
-                <p className={`text-xs mt-1 ${t.muted}`}>Only attendees with a paid registration and verified ID documents receive a ticket.</p>
+                <p className={`text-xs mt-1 ${t.muted}`}>Only attendees with an active fest pass or paid registration and verified ID documents receive a ticket.</p>
               </div>
               <button
                 type="button"
@@ -769,7 +769,7 @@ export default function IntegratedAdminDashboard() {
                   <dd className="font-bold text-right">{broadcastPreview.awaiting_verification}</dd>
                   <dt className="opacity-80">Ticket revoked (exited)</dt>
                   <dd className="font-bold text-right">{broadcastPreview.revoked}</dd>
-                  <dt className="opacity-80">No paid registration</dt>
+                  <dt className="opacity-80">No fest pass or paid registration</dt>
                   <dd className="font-bold text-right">{broadcastPreview.no_paid_registration}</dd>
                 </dl>
               ) : null}
