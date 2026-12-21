@@ -254,7 +254,7 @@ export default function ViewEventPage() {
           )}
 
           {/* Links */}
-          {(event.video || event.registration_link) && (
+          {(event.video || event.registration_link || event.payment_link) && (
             <div className={`p-6 md:p-8 rounded-2xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'}`}>
               <h3 className={`text-xs font-bold uppercase tracking-wider mb-6 flex items-center gap-2 ${isDarkMode ? 'text-gray-500' : 'text-[#2563EB]/60'}`}>
                 <FiGlobe size={14} /> External Links
@@ -274,6 +274,14 @@ export default function ViewEventPage() {
                       isDarkMode ? 'bg-gray-900/50 text-gray-300 border-gray-700 hover:bg-gray-700' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
                     }`}>
                     <FiExternalLink size={16} className="text-blue-500" /> Registration Link
+                  </a>
+                )}
+                {event.payment_link && (
+                  <a href={event.payment_link} target="_blank" rel="noopener noreferrer" title={event.payment_link}
+                    className={`flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold transition-all border ${
+                      isDarkMode ? 'bg-gray-900/50 text-gray-300 border-gray-700 hover:bg-gray-700' : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
+                    }`}>
+                    <FiExternalLink size={16} className="text-sky-500" /> Razorpay Payment Link
                   </a>
                 )}
               </div>

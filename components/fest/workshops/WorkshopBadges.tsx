@@ -1,5 +1,5 @@
 import React from 'react';
-import { FiImage } from 'react-icons/fi';
+import { FiExternalLink, FiImage } from 'react-icons/fi';
 import Image from 'next/image';
 import type { AdminWorkshop, WorkshopMode, WorkshopRegistrationStatus, WorkshopStatus } from '@/types/workshops';
 import { formatINR } from '@/lib/festFormat';
@@ -61,6 +61,23 @@ export function ModeFees({ workshop, dark }: { workshop: Pick<AdminWorkshop, 'mo
         </span>
       ))}
     </div>
+  );
+}
+
+export function PaymentLinkTag({ url }: { url: string | null }) {
+  if (!url) return null;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`Payers are sent to ${url}`}
+      className="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-500 text-xs font-semibold hover:bg-sky-500/20 transition-colors"
+    >
+      <FiExternalLink size={12} className="shrink-0" />
+      <span className="shrink-0">Razorpay link</span>
+      <span className="font-mono font-normal truncate">{url.replace(/^https:\/\//, '')}</span>
+    </a>
   );
 }
 

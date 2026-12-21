@@ -17,6 +17,7 @@ export interface CustomFormSummary {
   allow_pay_later?: boolean;
   allow_accommodation?: boolean;
   require_aadhar?: boolean;
+  payment_link?: string | null;
   is_active: boolean;
   expires_at?: string;
   created_at?: string;
@@ -43,6 +44,7 @@ export interface CustomFormDetail {
   require_aadhar?: boolean;
   allowed_pass_tiers?: PassTier[];
   allow_accommodation?: boolean;
+  payment_link?: string | null;
   is_active: boolean;
   expires_at?: string;
   created_at?: string;
@@ -62,6 +64,7 @@ export interface FestFormOptions {
   allow_accommodation?: boolean;
   allow_pay_later?: boolean;
   payment_due_at?: string;
+  payment_link?: string | null;
 }
 
 export interface CreateFormPayload extends FestFormOptions {

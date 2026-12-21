@@ -3,11 +3,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { sidebarItems } from "../lib/navConfig";
+import { sidebarItems, type SidebarBadge } from "../lib/navConfig";
 import { FiChevronRight, FiChevronLeft, FiX } from "react-icons/fi";
 import { useAuth } from "@/context/AuthContext"; // 1. Import the global brain
 import { useFestAccess } from "@/hooks/useFestAccess";
 import { useNewTeamRequestCount } from "@/hooks/useNewTeamRequestCount";
+import { useSubmittedPaymentCount } from "@/hooks/useSubmittedPaymentCount";
+import { PAYMENT_ADMIN_ROLES } from "@/lib/paymentLinks";
 
 // 2. Remove isDarkMode from the interface
 interface AdminSidebarProps {
@@ -22,16 +24,17 @@ export default function AdminSidebar({ isSidebarOpen, toggleSidebar }: AdminSide
   
   // 4. Extract isDarkMode and user directly from the AuthContext
   const { isDarkMode, user } = useAuth();
-  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+  const role = user?.role || '';
   const { canView: canViewFest } = useFestAccess();
+  const canVerifyPayments = PAYMENT_ADMIN_ROLES.includes(role);
   const newTeamRequests = useNewTeamRequestCount(canViewFest);
+  const submittedPayments = useSubmittedPaymentCount(canVerifyPayments);
+  const badgeCounts: Record<SidebarBadge, number> = {
+    newTeamRequests,
+    submittedPayments
+  };
 
-  const visibleSidebarItems = sidebarItems.filter((item) => {
-    if (item.path === '/admin/roles') {
-      return isSuperAdmin;
-    }
-    return true;
-  });
+  const visibleSidebarItems = sidebarItems.filter((item) => !item.roles || item.roles.includes(role));
 
   return (
     <aside
@@ -68,7 +71,7 @@ export default function AdminSidebar({ isSidebarOpen, toggleSidebar }: AdminSide
           {visibleSidebarItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.path;
-            const badge = item.badge === "newTeamRequests" ? newTeamRequests : 0;
+            const badge = item.badge ? badgeCounts[item.badge] : 0;
             const badgeLabel = badge > 99 ? "99+" : String(badge);
 
             return (
