@@ -21,7 +21,8 @@ import {
   FiKey,
   FiBookOpen,
   FiLink,
-  FiCheckSquare
+  FiCheckSquare,
+  FiStar
 } from "react-icons/fi";
 import { PAYMENT_ADMIN_ROLES } from "./paymentLinks";
 
@@ -54,6 +55,7 @@ export const sidebarItems: SidebarItem[] = [
   { name: "Broadcast", icon: FiRadio, path: "/admin/broadcast/list" },
   { name: "Pass Lookup", icon: FiTag, path: "/admin/fest/passes" },
   { name: "Campus Ambassador", icon: FiAward, path: "/admin/ca" },
+  { name: "Social Icon", icon: FiStar, path: "/admin/social-icon" },
   { name: "Gate Attendees", icon: FiUsers, path: "/admin/gate/attendees" },
   { name: "Scanner", icon: FiMaximize, path: "/admin/scanner" },
   { name: "System Logs", icon: FiActivity, path: "/admin/logs" },
