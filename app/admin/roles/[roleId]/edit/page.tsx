@@ -124,6 +124,7 @@ export default function EditRolePage({
       'Registrations & Gate': [],
       'Broadcast': [],
       'Campus Ambassador': [],
+      'Social Icon': [],
       'Roles & System': []
     };
 
@@ -146,6 +147,8 @@ export default function EditRolePage({
         cats['Broadcast'].push(p);
       } else if (p.startsWith('ca:')) {
         cats['Campus Ambassador'].push(p);
+      } else if (p.startsWith('si:')) {
+        cats['Social Icon'].push(p);
       } else {
         cats['Roles & System'].push(p);
       }
