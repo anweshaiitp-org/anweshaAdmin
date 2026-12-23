@@ -74,7 +74,7 @@ export async function GET(
               (c.anwesha_id && c.anwesha_id.toUpperCase() === decodedUserId.toUpperCase()) ||
               c.user_id === decodedUserId ||
               c.id === decodedUserId
-          ) || candidates[0];
+          );
 
           const resolvedUserId = candidate?.user_id || candidate?.id;
           if (resolvedUserId && resolvedUserId !== decodedUserId) {

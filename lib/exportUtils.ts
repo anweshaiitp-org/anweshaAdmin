@@ -1,3 +1,4 @@
+import { csvQuoted } from '@/lib/csvCell';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
@@ -40,11 +41,7 @@ export const downloadExcel = (
 };
 
 export const downloadCSV = (filename: string, headers: string[], rows: (string | number | boolean | null | undefined)[][]) => {
-  const escapeCell = (val: any) => {
-    if (val === null || val === undefined) return '""';
-    const str = String(val).replace(/"/g, '""');
-    return `"${str}"`;
-  };
+  const escapeCell = csvQuoted;
 
   const csvContent = [
     headers.map(escapeCell).join(','),

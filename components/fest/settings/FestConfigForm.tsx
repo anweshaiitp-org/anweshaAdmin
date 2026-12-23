@@ -118,6 +118,15 @@ export default function FestConfigForm({ config, dark, canManage, onSaved }: Fes
             checked={draft.event_day_entry}
             onChange={(checked) => patch({ event_day_entry: checked })}
           />
+          <ToggleSwitch
+            label="Accept only the changing QR at the gate"
+            description="Turn on only after the website shows the QR that changes every 30 seconds. The QR sent by email then stops working."
+            badge={draft.live_qr_required ? 'Changing QR only' : 'Both accepted'}
+            isDark={dark}
+            disabled={disabled}
+            checked={draft.live_qr_required}
+            onChange={(checked) => patch({ live_qr_required: checked })}
+          />
         </div>
         {warnings.length > 0 && (
           <ul className="mt-4 space-y-1.5">

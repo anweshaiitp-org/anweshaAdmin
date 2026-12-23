@@ -1,3 +1,4 @@
+import { csvText } from '@/lib/csvCell';
 import type { AdminFestOrder, FestOrder } from '@/types/fest';
 
 const IST_OFFSET_MINUTES = 330;
@@ -95,7 +96,7 @@ export const needsFulfilmentAttention = (order: AdminFestOrder) =>
 export const shortId = (id?: string | null, size = 8) => (id ? (id.length > size + 2 ? `${id.slice(0, size)}…` : id) : '—');
 
 const escapeCsv = (value: unknown) => {
-  const text = value === null || value === undefined ? '' : String(value);
+  const text = csvText(value);
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 

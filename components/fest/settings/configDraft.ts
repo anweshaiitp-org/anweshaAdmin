@@ -17,6 +17,7 @@ export interface ConfigDraft {
   accommodation_on_sale: boolean;
   require_aadhar_for_passes: boolean;
   event_day_entry: boolean;
+  live_qr_required: boolean;
   checkout_hold_minutes: string;
   test_enabled: boolean;
   test_day: FestDayNumber;
@@ -47,6 +48,7 @@ export const toDraft = (config: FestConfig): ConfigDraft => ({
   accommodation_on_sale: config.accommodation_on_sale,
   require_aadhar_for_passes: config.require_aadhar_for_passes,
   event_day_entry: config.event_day_entry,
+  live_qr_required: Boolean(config.live_qr_required),
   checkout_hold_minutes: String(config.checkout_hold_minutes ?? 30),
   test_enabled: Boolean(config.test_window),
   test_day: config.test_window?.day || 1,
@@ -117,6 +119,7 @@ export const toPayload = (draft: ConfigDraft): FestConfigUpdate => {
     accommodation_on_sale: draft.accommodation_on_sale,
     require_aadhar_for_passes: draft.require_aadhar_for_passes,
     event_day_entry: draft.event_day_entry,
+    live_qr_required: draft.live_qr_required,
     checkout_hold_minutes: Number(draft.checkout_hold_minutes),
     test_window: draft.test_enabled
       ? { day: draft.test_day, opens_at: istInputToIso(draft.test_opens), closes_at: istInputToIso(draft.test_closes) }

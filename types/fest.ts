@@ -36,6 +36,7 @@ export interface FestConfig {
   accommodation_on_sale: boolean;
   require_aadhar_for_passes: boolean;
   event_day_entry: boolean;
+  live_qr_required?: boolean;
   checkout_hold_minutes: number;
   test_window?: FestTestWindow;
   updated_at?: string;
@@ -50,6 +51,7 @@ export interface FestConfigUpdate {
   accommodation_on_sale?: boolean;
   require_aadhar_for_passes?: boolean;
   event_day_entry?: boolean;
+  live_qr_required?: boolean;
   checkout_hold_minutes?: number;
   test_window?: FestTestWindow | null;
 }

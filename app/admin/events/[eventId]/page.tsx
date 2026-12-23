@@ -1,5 +1,6 @@
 'use client';
 
+import { safeHtml } from '@/lib/safeHtml';
 import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -226,7 +227,7 @@ export default function ViewEventPage() {
                     ? 'prose-invert prose-p:text-gray-300 prose-headings:text-white prose-strong:text-white prose-blockquote:text-gray-300 prose-blockquote:border-gray-600 prose-a:text-blue-400' 
                     : 'prose-p:text-gray-700 prose-headings:text-gray-900 prose-strong:text-gray-900 prose-blockquote:text-gray-700 prose-a:text-blue-600'
                 }`}
-                dangerouslySetInnerHTML={{ __html: event.description }}
+                dangerouslySetInnerHTML={{ __html: safeHtml(event.description) }}
               />
             </div>
           )}

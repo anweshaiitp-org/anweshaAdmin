@@ -1,5 +1,6 @@
 "use client";
 
+import { safeReturnPath } from "@/lib/safePath";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { FiMail, FiLock, FiLoader, FiMoon, FiSun } from "react-icons/fi";
@@ -9,7 +10,7 @@ import { Suspense } from "react";
 
 function LoginContent() {
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const callbackUrl = safeReturnPath(searchParams.get("callbackUrl"), "/");
   
   // 1. Extract theme properties alongside login
   const { login, isDarkMode, toggleTheme } = useAuth();

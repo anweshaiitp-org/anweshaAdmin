@@ -1,6 +1,6 @@
+import { csvQuoted } from '@/lib/csvCell';
 import toast from 'react-hot-toast';
 import type { FestAccommodationRequest } from '@/types/accommodation';
-import { fmtDate } from './styles';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -21,24 +21,22 @@ export function exportToCSV(list: FestAccommodationRequest[]) {
       'Source',
       'Order ID',
       'Payment Status',
-      'Allotted At',
-      'Email Notified At'
+      'Allotted At'
     ];
     const rows = list.map((r) => [
-      `"${r.anwesha_id}"`,
-      `"${r.full_name.replace(/"/g, '""')}"`,
-      `"${r.email_id}"`,
-      `"${r.phone_number || ''}"`,
-      `"${(r.college_name || '').replace(/"/g, '""')}"`,
-      `"${r.gender || ''}"`,
-      `"${r.accommodation_variant === 'PRO' ? 'Pro (Premium)' : 'Basic'}"`,
-      `"${r.room_number || r.room_id || 'N/A'}"`,
-      `"${(r.room_address || '').replace(/"/g, '""')}"`,
-      `"${r.source}"`,
-      `"${r.order_id || ''}"`,
-      `"${r.accommodation_status}"`,
-      `"${r.room_allotted_at ? new Date(r.room_allotted_at).toLocaleString() : 'N/A'}"`,
-      `"${r.room_notified_at ? new Date(r.room_notified_at).toLocaleString() : 'Not Yet'}"`
+      csvQuoted(r.anwesha_id),
+      csvQuoted(r.full_name),
+      csvQuoted(r.email_id),
+      csvQuoted(r.phone_number || ''),
+      csvQuoted((r.college_name || '')),
+      csvQuoted(r.gender || ''),
+      csvQuoted(r.accommodation_variant === 'PRO' ? 'Pro (Premium)' : 'Basic'),
+      csvQuoted(r.room_number || r.room_id || 'N/A'),
+      csvQuoted((r.room_address || '')),
+      csvQuoted(r.source),
+      csvQuoted(r.order_id || ''),
+      csvQuoted(r.accommodation_status),
+      csvQuoted(r.room_allotted_at ? new Date(r.room_allotted_at).toLocaleString() : 'N/A')
     ]);
     const csv = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -73,7 +71,7 @@ export async function exportToPDF(list: FestAccommodationRequest[]) {
 
     autoTable(doc, {
       startY: 34,
-      head: [['#', 'Anwesha ID', 'Name', 'Email / Phone', 'College', 'Type', 'Gender', 'Room', 'Hostel', 'Notified']],
+      head: [['#', 'Anwesha ID', 'Name', 'Email / Phone', 'College', 'Type', 'Gender', 'Room', 'Hostel']],
       body: list.map((r, i) => [
         i + 1,
         r.anwesha_id,
@@ -83,8 +81,7 @@ export async function exportToPDF(list: FestAccommodationRequest[]) {
         r.accommodation_variant === 'PRO' ? 'Pro' : 'Basic',
         r.gender || '-',
         r.room_number || r.room_id || '-',
-        r.room_address || '-',
-        r.room_notified_at ? fmtDate(r.room_notified_at) : 'Pending'
+        r.room_address || '-'
       ]),
       theme: 'grid',
       styles: { fontSize: 8, cellPadding: 2 },

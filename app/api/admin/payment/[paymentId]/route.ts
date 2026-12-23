@@ -59,7 +59,7 @@ export async function GET(
         if (listRes.ok) {
           const listData = await listRes.json().catch(() => null);
           if (listData?.payments && listData.payments.length > 0) {
-            matchedPayment = listData.payments[0];
+            matchedPayment = listData.payments.find((p: any) => p.merch_txn_id === paymentId) ?? null;
           }
         }
 

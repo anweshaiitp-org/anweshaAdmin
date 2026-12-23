@@ -56,7 +56,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         try {
           data = await response.json();
-          console.log(data);
         } catch (error) {
           console.error("Invalid backend response:", error);
           throw new LoginError("UNKNOWN_ERROR");

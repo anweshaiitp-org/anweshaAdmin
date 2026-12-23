@@ -6,7 +6,6 @@ import {
   FiCheckCircle,
   FiClock,
   FiHome,
-  FiMail,
   FiRefreshCw,
   FiUserCheck,
   FiXCircle
@@ -157,13 +156,6 @@ export default function UserAccommodationSection({
                   <FiClock size={14} /> Pending Allotment
                 </p>
               )}
-            </div>
-            <div>
-              <p className="text-gray-500 uppercase font-bold">Email Notification</p>
-              <p className="text-sm font-bold mt-0.5 flex items-center gap-1">
-                <FiMail size={14} />
-                {record.room_notified_at ? `Sent (${new Date(record.room_notified_at).toLocaleDateString()})` : 'Not sent yet'}
-              </p>
             </div>
           </div>
 

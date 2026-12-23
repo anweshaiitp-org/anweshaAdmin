@@ -134,19 +134,6 @@ export interface AutoAllotResult {
   }>;
 }
 
-export interface BroadcastAllottedPayload {
-  only_unnotified?: boolean;
-  custom_note?: string;
-}
-
-export interface BroadcastAllottedResult {
-  success: boolean;
-  message: string;
-  sent_count: number;
-  failed_count: number;
-  total_allotted: number;
-}
-
 export interface CreateRoomPayload {
   room_number?: string;
   room_count?: number;

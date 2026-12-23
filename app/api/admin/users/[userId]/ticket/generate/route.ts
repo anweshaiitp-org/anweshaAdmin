@@ -17,7 +17,7 @@ export async function POST(
        const baseUrl = process.env.BACKEND_URL ;
         const adminBase = `${baseUrl}/admin/users`;
         
-        const response = await fetch(`${adminBase}/${userId}/ticket/generate`, {
+        const response = await fetch(`${adminBase}/${encodeURIComponent(userId)}/ticket/generate`, {
             method: 'POST',
             headers: {
                 'Authorization': `Bearer ${token}`,

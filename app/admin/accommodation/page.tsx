@@ -26,7 +26,6 @@ const RoomsTab = dynamic(() => import('@/components/accomodation/RoomsTab'), { l
 
 const ManualAllotModal = dynamic(() => import('@/components/accomodation/modals/ManualAllotModal'));
 const AutoAllotModal = dynamic(() => import('@/components/accomodation/modals/AutoAllotModal'));
-const BroadcastAllottedModal = dynamic(() => import('@/components/accomodation/modals/BroadcastAllottedModal'));
 const RoomFormModal = dynamic(() => import('@/components/accomodation/modals/RoomFormModal'));
 const ConfigModal = dynamic(() => import('@/components/accomodation/modals/ConfigModal'));
 const FestBedAvailability = dynamic(() => import('@/components/accomodation/FestBedAvailability'), { loading: Spinner });
@@ -49,7 +48,6 @@ export default function AccommodationAdminPage() {
 
   const [manualAllotTarget, setManualAllotTarget] = useState<FestAccommodationRequest | null>(null);
   const [autoAllotOpen, setAutoAllotOpen] = useState(false);
-  const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [roomModal, setRoomModal] = useState<{ open: boolean; room: Room | null }>({ open: false, room: null });
   const [configOpen, setConfigOpen] = useState(false);
   const [bedsVersion, setBedsVersion] = useState(0);
@@ -69,7 +67,6 @@ export default function AccommodationAdminPage() {
 
   const openSettings = useCallback(() => setConfigOpen(true), []);
   const openAutoAllot = useCallback(() => setAutoAllotOpen(true), []);
-  const openBroadcast = useCallback(() => setBroadcastOpen(true), []);
   const openCreateRoom = useCallback(() => setRoomModal({ open: true, room: null }), []);
   const openEditRoom = useCallback((room: Room) => setRoomModal({ open: true, room }), []);
 
@@ -95,9 +92,7 @@ export default function AccommodationAdminPage() {
         onRefresh={refresh}
         onOpenSettings={openSettings}
         onOpenAutoAllot={openAutoAllot}
-        onOpenBroadcast={openBroadcast}
         unallottedCount={unallottedCount}
-        allottedCount={allottedCount}
       />
 
       <AccommodationTabs
@@ -119,7 +114,6 @@ export default function AccommodationAdminPage() {
                 stats={stats}
                 isDarkMode={isDarkMode}
                 onOpenAutoAllot={openAutoAllot}
-                onOpenBroadcast={openBroadcast}
               />
               <FestBedAvailability key={bedsVersion} isDarkMode={isDarkMode} />
             </div>
@@ -138,7 +132,6 @@ export default function AccommodationAdminPage() {
               isDarkMode={isDarkMode}
               onEditAllotment={setManualAllotTarget}
               onUnallot={handleUnallot}
-              onOpenBroadcast={openBroadcast}
             />
           )}
           {activeTab === 'rooms' && (
@@ -167,14 +160,6 @@ export default function AccommodationAdminPage() {
           rooms={rooms}
           isDarkMode={isDarkMode}
           onClose={() => setAutoAllotOpen(false)}
-          onDone={refetch}
-        />
-      )}
-      {broadcastOpen && (
-        <BroadcastAllottedModal
-          requests={requests}
-          isDarkMode={isDarkMode}
-          onClose={() => setBroadcastOpen(false)}
           onDone={refetch}
         />
       )}

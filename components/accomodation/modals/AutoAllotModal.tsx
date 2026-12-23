@@ -67,7 +67,7 @@ export default function AutoAllotModal({ requests, rooms, isDarkMode, onClose, o
         <h3 className="text-xl font-black">Auto Allot Rooms</h3>
       </div>
       <p className="text-xs text-gray-500 mb-4">
-        Automatically assigns available active rooms matching each user&apos;s opted room type (Basic / Pro) and gender (Male / Female). No email is sent until you broadcast.
+        Automatically assigns available active rooms matching each user&apos;s opted room type (Basic / Pro) and gender (Male / Female). Room numbers are not emailed; the help desk gives them out.
       </p>
 
       <form onSubmit={submit} className="space-y-4">

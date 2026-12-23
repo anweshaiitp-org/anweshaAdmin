@@ -1,7 +1,8 @@
 import React from 'react';
 import ToggleSwitch from '@/components/forms/ToggleSwitch';
 import { PAYMENT_LINK_HINT, PAYMENT_LINK_LABEL, PAYMENT_LINK_PLACEHOLDER } from '@/lib/paymentLinks';
-import { isFestFormType, type FormDraft, type FormDraftErrors } from './formDraft';
+import type { PaymentMode } from '@/types/forms';
+import type { FormDraft, FormDraftErrors } from './formDraft';
 import { formError, formHint, formInput, formLabel } from './formStyles';
 
 interface FormPaymentFieldsProps {
@@ -11,24 +12,94 @@ interface FormPaymentFieldsProps {
   onPatch: (patch: Partial<FormDraft>) => void;
 }
 
-const PREPAID_HINTS: Record<FormDraft['form_type'], string> = {
-  EVENT: 'Submissions are registered as paid without online payment.',
-  GROUP: 'Paid offline in advance. Leader checkouts settle immediately without online payment.',
-  CONTINGENT: 'Paid offline in advance. Leader checkouts settle immediately without online payment.'
-};
+const MODES: Array<{ value: PaymentMode; label: string; hint: string }> = [
+  { value: 'ATOMPAY', label: 'AtomPay', hint: 'The leader pays the total online at checkout.' },
+  { value: 'LINK', label: 'Custom link', hint: 'The leader pays on your link and enters the payment ID. You confirm it.' },
+  { value: 'DIRECT', label: 'Paid directly', hint: 'They already paid the team. Bookings use up that amount and stop when it is spent.' }
+];
 
-export default function FormPaymentFields({ draft, errors, dark, onPatch }: FormPaymentFieldsProps) {
+function PaymentLinkInput({ draft, errors, dark, onPatch }: FormPaymentFieldsProps) {
+  return (
+    <div>
+      <label className={formLabel}>{PAYMENT_LINK_LABEL}</label>
+      <input
+        type="url"
+        inputMode="url"
+        value={draft.payment_link}
+        onChange={(event) => onPatch({ payment_link: event.target.value })}
+        placeholder={PAYMENT_LINK_PLACEHOLDER}
+        className={`${formInput(dark, Boolean(errors.payment_link))} font-mono text-xs`}
+      />
+      {errors.payment_link ? <p className={formError}>{errors.payment_link}</p> : <p className={formHint(dark)}>{PAYMENT_LINK_HINT}</p>}
+    </div>
+  );
+}
+
+function GroupPayment(props: FormPaymentFieldsProps) {
+  const { draft, errors, dark, onPatch } = props;
+  return (
+    <fieldset className="space-y-3">
+      <legend className={formLabel}>How does this group pay?</legend>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        {MODES.map((mode) => {
+          const selected = draft.payment_mode === mode.value;
+          return (
+            <label
+              key={mode.value}
+              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold ${
+                selected ? 'border-amber-500 text-amber-500' : dark ? 'border-gray-700 text-gray-300' : 'border-gray-200 text-gray-700'
+              }`}
+            >
+              <input
+                type="radio"
+                name="payment_mode"
+                value={mode.value}
+                checked={selected}
+                onChange={() => onPatch({ payment_mode: mode.value })}
+                className="accent-amber-500"
+              />
+              {mode.label}
+            </label>
+          );
+        })}
+      </div>
+      <p className={formHint(dark)}>{MODES.find((mode) => mode.value === draft.payment_mode)?.hint}</p>
+      {draft.payment_mode === 'LINK' && <PaymentLinkInput {...props} />}
+      {draft.payment_mode === 'DIRECT' && (
+        <div className="max-w-sm">
+          <label className={formLabel}>Amount paid (₹) *</label>
+          <input
+            type="number"
+            min={1}
+            value={draft.prepaid_amount}
+            onChange={(event) => onPatch({ prepaid_amount: event.target.value })}
+            className={formInput(dark, Boolean(errors.prepaid_amount))}
+          />
+          {errors.prepaid_amount && <p className={formError}>{errors.prepaid_amount}</p>}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+export default function FormPaymentFields(props: FormPaymentFieldsProps) {
+  const { draft, dark, onPatch } = props;
+  const type = draft.form_type;
+  const showReference = type === 'EVENT' || (type === 'GROUP' && draft.payment_mode === 'DIRECT');
   return (
     <div className="space-y-3">
+      {type === 'GROUP' && <GroupPayment {...props} />}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <ToggleSwitch
-          label="Prepaid"
-          description={PREPAID_HINTS[draft.form_type]}
-          isDark={dark}
-          size="sm"
-          checked={draft.is_prepaid}
-          onChange={(checked) => onPatch({ is_prepaid: checked })}
-        />
+        {type === 'EVENT' && (
+          <ToggleSwitch
+            label="Prepaid"
+            description="Submissions are registered as paid without online payment."
+            isDark={dark}
+            size="sm"
+            checked={draft.is_prepaid}
+            onChange={(checked) => onPatch({ is_prepaid: checked })}
+          />
+        )}
         <ToggleSwitch
           label="Active"
           description="When off, the link shows a closed message."
@@ -38,30 +109,19 @@ export default function FormPaymentFields({ draft, errors, dark, onPatch }: Form
           onChange={(checked) => onPatch({ is_active: checked })}
         />
       </div>
-      <div>
-        <label className={formLabel}>Transaction ID {draft.is_prepaid ? '' : '(optional)'}</label>
-        <input
-          value={draft.transaction_id}
-          onChange={(event) => onPatch({ transaction_id: event.target.value })}
-          placeholder="e.g. TXN-2027-99120 or UPI reference"
-          className={formInput(dark)}
-        />
-        <p className={formHint(dark)}>Reference for the offline or sponsor payment. Must be unique across all forms.</p>
-      </div>
-      {isFestFormType(draft.form_type) && (
+      {showReference && (
         <div>
-          <label className={formLabel}>{PAYMENT_LINK_LABEL}</label>
+          <label className={formLabel}>Transaction ID (optional)</label>
           <input
-            type="url"
-            inputMode="url"
-            value={draft.payment_link}
-            onChange={(event) => onPatch({ payment_link: event.target.value })}
-            placeholder={PAYMENT_LINK_PLACEHOLDER}
-            className={`${formInput(dark, Boolean(errors.payment_link))} font-mono text-xs`}
+            value={draft.transaction_id}
+            onChange={(event) => onPatch({ transaction_id: event.target.value })}
+            placeholder="e.g. TXN-2027-99120 or UPI reference"
+            className={formInput(dark)}
           />
-          {errors.payment_link ? <p className={formError}>{errors.payment_link}</p> : <p className={formHint(dark)}>{PAYMENT_LINK_HINT}</p>}
+          <p className={formHint(dark)}>Reference for the offline or sponsor payment. Must be unique across all forms.</p>
         </div>
       )}
+      {type === 'CONTINGENT' && <PaymentLinkInput {...props} />}
     </div>
   );
 }

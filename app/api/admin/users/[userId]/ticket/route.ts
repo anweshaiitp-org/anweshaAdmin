@@ -13,12 +13,10 @@ export async function GET(
         const session = await auth();
         const token = (session as any)?.accessToken;
 
-        console.log("Token:", token);
-
         const baseUrl = process.env.BACKEND_URL;
         const adminBase = `${baseUrl}/admin/users`;
 
-        const response = await fetch(`${adminBase}/${userId}/ticket`, {
+        const response = await fetch(`${adminBase}/${encodeURIComponent(userId)}/ticket`, {
             method: 'GET',
             headers: {
                 'Authorization': `Bearer ${token}`,

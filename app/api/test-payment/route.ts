@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(req: NextRequest) {
+  // A developer tool: it must never run on the live portal
+  if (process.env.NODE_ENV === 'production') return NextResponse.json({ success: false }, { status: 404 });
   const API_BASE_URL = process.env.BACKEND_URL;
 
   try {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
-
     const authHeader = req.headers.get('authorization');
     if (!authHeader) {
       throw new Error("No authorization token provided. Are you logged in?");

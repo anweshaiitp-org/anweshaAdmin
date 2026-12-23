@@ -107,7 +107,7 @@ export default function ManualAllotModal({ request, rooms, isDarkMode, onClose, 
         </div>
 
         <p className="text-[11px] text-gray-500">
-          Note: Email is not sent automatically on allotment. Use &ldquo;Inform Allotted Users&rdquo; when ready to broadcast.
+          Note: Room numbers are not emailed. The help desk gives them out.
         </p>
 
         <div className="flex items-center justify-between gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">

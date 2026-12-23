@@ -82,7 +82,7 @@ export const teamRequestDraft = (request: TeamRequest, events: Event[]): Partial
     leader_email: request.leader_email,
     max_capacity: String(request.expected_members)
   };
-  if (request.request_type === 'CONTINGENT') return { ...base, allow_accommodation: request.needs_accommodation };
+  if (request.request_type === 'CONTINGENT') return { ...base, request_id: request.request_id };
   const event = findRequestEvent(request, events);
   return { ...base, event_id: event?.id || '', total_amount: String(event?.registration_fee ?? 0) };
 };
