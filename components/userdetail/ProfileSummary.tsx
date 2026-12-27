@@ -3,7 +3,7 @@
 import React from 'react';
 import { 
     FiMail, FiShield, FiUser, FiEye, 
-    FiLoader, FiHash, FiPrinter, FiMaximize, FiBookOpen 
+    FiLoader, FiHash, FiBookOpen 
 } from 'react-icons/fi';
 import IdCardStatusBadge from '@/components/common/IdCardStatusBadge';
 
@@ -13,8 +13,6 @@ interface ProfileSummaryProps {
     photoUrl: string;        // thumbnail only
     fetchingPhoto: boolean;  // true while secure URL is being fetched
     onViewPhoto: () => void; // triggers photo fetch/modal
-    onGenerateTicket?: () => void; // action for button 1
-    onViewTicket?: () => void;     // action for button 2
 }
 
 export default function ProfileSummary({ 
@@ -22,9 +20,7 @@ export default function ProfileSummary({
     profile, 
     photoUrl, 
     fetchingPhoto, 
-    onViewPhoto,
-    onGenerateTicket,
-    onViewTicket
+    onViewPhoto
 }: ProfileSummaryProps) {
     return (
         <div className={`rounded-3xl border shadow-sm p-6 md:p-8 flex flex-col md:flex-row items-center md:items-center gap-6 md:gap-8 transition-all ${
@@ -117,28 +113,6 @@ export default function ProfileSummary({
                     <IdCardStatusBadge status={profile?.id_card_status} size="md" className="py-1.5" />
                 </div>
             </div>
-
-            {/* Action Buttons (Right Aligned) */}
-            <div className="flex flex-col sm:flex-row md:flex-col gap-3 w-full md:w-auto mt-2 md:mt-0 flex-shrink-0">
-                <button 
-                    onClick={onGenerateTicket}
-                    className="w-full md:w-48 px-5 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-lg shadow-blue-500/20 active:scale-95"
-                >
-                    <FiPrinter size={16} /> Generate Ticket
-                </button>
-                
-                <button 
-                    onClick={onViewTicket}
-                    className={`w-full md:w-48 px-5 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-95 ${
-                        isDark 
-                            ? 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700' 
-                            : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-sm'
-                    }`}
-                >
-                    <FiMaximize size={16} /> View Ticket
-                </button>
-            </div>
-
         </div>
     );
 }

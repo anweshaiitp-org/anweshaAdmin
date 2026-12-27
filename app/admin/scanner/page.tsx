@@ -31,6 +31,8 @@ import {
   MapPin,
   ArrowUpRight,
   ArrowDownLeft,
+  CalendarDays,
+  ClipboardList,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -40,12 +42,6 @@ import toast from "react-hot-toast";
 type GateType = "MAIN_GATE" | "FEST_ARENA";
 type ActionType = "ENTRY" | "EXIT";
 type ResultKind = "success" | "denied" | "warning";
-
-interface FestPassInfo {
-  status: string;
-  pass_type?: string | null;
-  amount_paid?: number | null;
-}
 
 interface UserInfo {
   name: string;
@@ -66,7 +62,12 @@ interface ScanResponse {
   message: string;
   reason?: string;
   user?: UserInfo;
-  festPass?: FestPassInfo | null;
+  pass?: { label?: string | null; status?: string | null; accommodation?: { label: string } | null } | null;
+  accommodation?: boolean;
+  events?: { event_id: string; name: string; day: number | null; team?: string | null; today: boolean; closed: boolean }[];
+  registered_from?: string[];
+  valid_days?: number[];
+  entered_at?: string | null;
   gate_status?: string;
   gate_id?: string;
   action?: string;
@@ -244,7 +245,9 @@ function ResultSheet({
     ? "warning"
     : "denied";
 
-  const fp = result?.festPass;
+  const pass = result?.pass?.label ? result.pass : null;
+  const events = result?.events || [];
+  const hasStay = result?.accommodation ?? result?.user?.has_accommodation;
 
   /* Theme per result kind — strong visual differentiation */
   const theme = {
@@ -323,7 +326,7 @@ function ResultSheet({
                 {t.label}
               </p>
               {result?.message && (
-                <p className="text-[13px] text-slate-400 mt-1 leading-snug line-clamp-2">
+                <p className="text-[13px] text-slate-400 mt-1 leading-snug">
                   {result.message}
                 </p>
               )}
@@ -380,8 +383,8 @@ function ResultSheet({
                   label="Accommodation"
                   accent="text-emerald-400/60"
                   value={
-                    <StatusBadge variant={result.user.has_accommodation ? "emerald" : "default"}>
-                      {result.user.has_accommodation ? "✓ Booked" : "✕ Not Booked"}
+                    <StatusBadge variant={hasStay ? "emerald" : "default"}>
+                      {hasStay ? `✓ ${result.pass?.accommodation?.label || "Booked"}` : "✕ No stay"}
                     </StatusBadge>
                   }
                 />
@@ -392,28 +395,51 @@ function ResultSheet({
                   label="Fest Pass"
                   accent="text-rose-400/60"
                   value={
-                    fp ? (
-                      <span className="flex items-center gap-2">
-                        <StatusBadge
-                          variant={
-                            fp.status === "ACTIVE"
-                              ? "emerald"
-                              : fp.status === "PENDING"
-                              ? "amber"
-                              : "rose"
-                          }
-                        >
-                          {fp.status}
-                        </StatusBadge>
-                        {fp.amount_paid && (
-                          <span className="text-slate-400 text-xs font-mono">₹{fp.amount_paid}</span>
-                        )}
-                      </span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <StatusBadge variant={!pass ? "default" : pass.status === "ACTIVE" ? "emerald" : pass.status === "PAYMENT_DUE" ? "amber" : "rose"}>
+                        {pass ? pass.label : "No fest pass"}
+                      </StatusBadge>
+                      {pass?.status === "PAYMENT_DUE" && <span className="text-amber-400 text-xs">Pays later</span>}
+                      {!!result.valid_days?.length && (
+                        <span className="text-slate-400 text-xs">Ticket for {result.valid_days.map((d) => `Day ${d}`).join(", ")}</span>
+                      )}
+                    </span>
+                  }
+                />
+
+                <InfoRow
+                  icon={<CalendarDays size={14} />}
+                  label={`Events (${events.length})`}
+                  accent="text-cyan-400/60"
+                  value={
+                    events.length ? (
+                      <ul className="space-y-1.5">
+                        {events.map((e) => (
+                          <li key={e.event_id} className="flex flex-wrap items-center gap-2">
+                            <span className={e.closed ? "line-through text-slate-500" : e.today ? "text-white font-semibold" : ""}>{e.name}</span>
+                            {e.team && <span className="text-slate-500 text-xs">{e.team}</span>}
+                            {e.closed ? (
+                              <StatusBadge variant="rose">Exited</StatusBadge>
+                            ) : e.today ? (
+                              <StatusBadge variant="emerald">Today</StatusBadge>
+                            ) : (
+                              <span className="text-slate-500 text-xs">{e.day ? `Day ${e.day}` : "No day set"}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
                     ) : (
-                      <StatusBadge variant="default">No FestPass</StatusBadge>
+                      "No events"
                     )
                   }
                 />
+
+                {!!result.registered_from?.length && (
+                  <InfoRow icon={<ClipboardList size={14} />} label="Registered from" value={result.registered_from.join(", ")} accent="text-violet-400/60" />
+                )}
+                {result.entered_at && (
+                  <InfoRow icon={<Clock size={14} />} label="Entered at" value={fmtTime(result.entered_at)} accent="text-amber-400/60" />
+                )}
               </div>
             </>
           ) : (

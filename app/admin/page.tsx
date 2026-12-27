@@ -6,15 +6,15 @@ import { useAuth } from '@/context/AuthContext';
 import { fetchSpecialEvents, fetchEvents } from '@/lib/eventService';
 import { fetchAllRegistrations, fetchDashboardStats } from '@/lib/registrationService';
 import { fetchPaymentList } from '@/lib/paymentService';
-import { fetchUserDashboard, batchBroadcastTickets, type TicketBroadcastMode, type TicketBroadcastSummary } from '@/lib/userService';
+import { fetchUserDashboard } from '@/lib/userService';
 import type { Event } from '@/types/events';
 import type { GlobalRegistrationItem } from '@/types/registration';
 import type { PaymentRecord } from '@/types/payment';
 import toast from 'react-hot-toast';
 import {
-  FiUsers, FiDollarSign, FiSend, FiStar, FiCheckCircle, FiAlertTriangle, FiRefreshCw,
+  FiUsers, FiDollarSign, FiSend, FiStar, FiCheckCircle, FiRefreshCw,
   FiShield, FiServer, FiMail, FiCpu, FiTerminal, FiArrowRight, FiClock, FiLayers,
-  FiPlus, FiCreditCard, FiAward, FiX, FiDownload, FiUserPlus,
+  FiPlus, FiCreditCard, FiAward, FiDownload, FiUserPlus,
 } from 'react-icons/fi';
 import PaymentDetailsModal from '@/components/payment/PaymentDetailsModal';
 import ExportDropdown from '@/components/common/ExportDropdown';
@@ -107,14 +107,6 @@ export default function IntegratedAdminDashboard() {
   const [recentPayments, setRecentPayments] = useState<PaymentRecord[]>([]);
   const [servicesHealth, setServicesHealth] = useState<ServiceHealth[]>(INITIAL_SERVICES);
 
-  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
-  const [isBroadcasting, setIsBroadcasting] = useState(false);
-  const [broadcastConfirmed, setBroadcastConfirmed] = useState(false);
-  const [broadcastMode, setBroadcastMode] = useState<TicketBroadcastMode>('PENDING');
-  const [broadcastPreview, setBroadcastPreview] = useState<TicketBroadcastSummary | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState('');
-
   // Payment Details Modal
   const [selectedPayment, setSelectedPayment] = useState<PaymentRecord | null>(null);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -189,70 +181,12 @@ export default function IntegratedAdminDashboard() {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  /* Close modal on Escape */
-  useEffect(() => {
-    if (!showBroadcastModal) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !isBroadcasting && setShowBroadcastModal(false);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [showBroadcastModal, isBroadcasting]);
-
-  const loadBroadcastPreview = async (mode: TicketBroadcastMode) => {
-    setPreviewLoading(true);
-    setPreviewError('');
-    setBroadcastPreview(null);
-    try {
-      const res = await batchBroadcastTickets({ mode, dryRun: true });
-      setBroadcastPreview(res.summary || null);
-    } catch (err: any) {
-      setPreviewError(err.message || 'Could not load the preview.');
-    } finally {
-      setPreviewLoading(false);
-    }
-  };
-
-  const openBroadcast = () => {
-    setBroadcastConfirmed(false);
-    setBroadcastMode('PENDING');
-    setShowBroadcastModal(true);
-    loadBroadcastPreview('PENDING');
-  };
-
-  const changeBroadcastMode = (mode: TicketBroadcastMode) => {
-    if (mode === broadcastMode) return;
-    setBroadcastMode(mode);
-    setBroadcastConfirmed(false);
-    loadBroadcastPreview(mode);
-  };
-
-  const handleExecuteBroadcast = async () => {
-    if (!broadcastConfirmed) {
-      toast.error('Tick the confirmation box to continue.');
-      return;
-    }
-    setIsBroadcasting(true);
-    try {
-      const res = await batchBroadcastTickets({ mode: broadcastMode });
-      if (res.success) {
-        toast.success(res.message || 'Ticket broadcast queued.');
-        setShowBroadcastModal(false);
-        setBroadcastConfirmed(false);
-      } else {
-        toast.error(res.message || 'Broadcast failed.');
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'Could not start the broadcast.');
-    } finally {
-      setIsBroadcasting(false);
-    }
-  };
-
   /* ---- Quick actions ---- */
   const quickActions = [
     { label: 'Gate attendees', sub: 'Inside & outside roster', icon: FiUsers, tone: 'emerald', href: '/admin/gate/attendees' },
     { label: 'Manual registration', sub: 'Spot & bulk import', icon: FiUserPlus, tone: 'blue', href: '/admin/manual-entry' },
     { label: 'ID Card Export', sub: 'DOCX & PDF dossier', icon: FiDownload, tone: 'sky', href: '/admin/registration/export' },
-    { label: 'Broadcast tickets', sub: 'All attendees', icon: FiSend, tone: 'indigo', onClick: openBroadcast },
+    ...(user?.role === 'SUPER_ADMIN' ? [{ label: 'Send tickets', sub: 'By event, pass or day', icon: FiSend, tone: 'indigo' as const, href: '/admin/tickets' }] : []),
     { label: 'Create special pass', sub: 'Fest / Garba', icon: FiStar, tone: 'sky', href: '/admin/events/create' },
     { label: 'Gate QR scanner', sub: 'Entry validation', icon: FiCpu, tone: 'blue', href: '/admin/scanner' },
     { label: 'CloudWatch logs', sub: 'Live log stream', icon: FiTerminal, tone: 'indigo', href: '/admin/logs' },
@@ -329,12 +263,12 @@ export default function IntegratedAdminDashboard() {
               <FiRefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
               {refreshing ? 'Refreshing…' : 'Refresh data'}
             </button>
-            <button
-              onClick={openBroadcast}
+            {user?.role === 'SUPER_ADMIN' && <Link
+              href="/admin/tickets"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 hover:bg-white shadow-md shadow-gray-950/20 transition-colors active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
-              <FiSend size={14} /> Broadcast all tickets
-            </button>
+              <FiSend size={14} /> Send tickets
+            </Link>}
           </div>
         </div>
 
@@ -368,11 +302,7 @@ export default function IntegratedAdminDashboard() {
                 </div>
               </>
             );
-            return 'href' in a ? (
-              <Link key={a.label} href={a.href} className={actionCls}>{body}</Link>
-            ) : (
-              <button key={a.label} type="button" onClick={a.onClick} className={actionCls}>{body}</button>
-            );
+            return <Link key={a.label} href={a.href} className={actionCls}>{body}</Link>;
           })}
         </div>
       </section>
@@ -683,135 +613,6 @@ export default function IntegratedAdminDashboard() {
           ))}
         </div>
       </section>
-
-      {/* ========================= BROADCAST MODAL ========================= */}
-      {showBroadcastModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-gray-950/70 backdrop-blur-sm"
-          onMouseDown={(e) => e.target === e.currentTarget && !isBroadcasting && setShowBroadcastModal(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="broadcast-title"
-            className={`w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border p-5 sm:p-8 space-y-5 shadow-2xl ${
-              dark ? 'bg-gray-900 border-gray-700 text-white' : 'bg-[#f3f6fb] border-gray-300/60 text-gray-800'
-            }`}
-          >
-            <div className="flex items-start gap-4">
-              <div className="p-3 rounded-2xl bg-blue-500/10 text-blue-500 shrink-0">
-                <FiAlertTriangle size={26} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 id="broadcast-title" className="text-lg sm:text-xl font-bold tracking-tight">Broadcast entry tickets</h3>
-                <p className={`text-xs mt-1 ${t.muted}`}>Only attendees with an active fest pass or paid registration and verified ID documents receive a ticket.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowBroadcastModal(false)}
-                disabled={isBroadcasting}
-                aria-label="Close"
-                className={`shrink-0 p-1.5 rounded-lg transition-colors ${t.muted} ${dark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}
-              >
-                <FiX size={18} />
-              </button>
-            </div>
-
-            <div role="radiogroup" aria-label="Who should receive tickets" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {([
-                { mode: 'PENDING', title: 'New tickets only', sub: 'Skips everyone who already received a ticket.' },
-                { mode: 'FORCE', title: 'Force resend', sub: 'Sends again to everyone eligible, already sent or not.' },
-              ] as const).map((option) => {
-                const active = broadcastMode === option.mode;
-                return (
-                  <button
-                    key={option.mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    disabled={isBroadcasting}
-                    onClick={() => changeBroadcastMode(option.mode)}
-                    className={`text-left p-3.5 rounded-xl border transition-colors ${
-                      active
-                        ? option.mode === 'FORCE'
-                          ? dark ? 'bg-amber-950/40 border-amber-500' : 'bg-amber-50 border-amber-400'
-                          : dark ? 'bg-blue-950/40 border-blue-500' : 'bg-blue-50 border-blue-400'
-                        : dark ? 'bg-gray-800 border-gray-700 hover:border-gray-600' : 'bg-white/60 border-gray-300/70 hover:border-gray-400'
-                    }`}
-                  >
-                    <span className="block text-sm font-bold">{option.title}</span>
-                    <span className={`block text-[11px] mt-0.5 ${t.muted}`}>{option.sub}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className={`p-4 rounded-2xl border text-xs leading-relaxed ${dark ? 'bg-blue-950/30 border-blue-900/50 text-blue-200' : 'bg-blue-100/60 border-blue-200/80 text-blue-900'}`}>
-              <p className="font-semibold flex items-center gap-1.5 mb-3"><FiShield size={14} /> Preview</p>
-              {previewLoading ? (
-                <p className="flex items-center gap-2"><FiRefreshCw size={13} className="animate-spin" /> Counting eligible attendees…</p>
-              ) : previewError ? (
-                <div className="space-y-2">
-                  <p className="text-red-500">{previewError}</p>
-                  <button type="button" className="underline font-semibold" onClick={() => loadBroadcastPreview(broadcastMode)}>Try again</button>
-                </div>
-              ) : broadcastPreview ? (
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
-                  <dt className="opacity-80">Will receive a ticket</dt>
-                  <dd className="font-bold text-right">{broadcastPreview.to_send ?? 0}</dd>
-                  {broadcastMode === 'PENDING' && (
-                    <>
-                      <dt className="opacity-80">Already sent (skipped)</dt>
-                      <dd className="font-bold text-right">{broadcastPreview.already_sent}</dd>
-                    </>
-                  )}
-                  <dt className="opacity-80">Waiting for ID verification</dt>
-                  <dd className="font-bold text-right">{broadcastPreview.awaiting_verification}</dd>
-                  <dt className="opacity-80">Ticket revoked (exited)</dt>
-                  <dd className="font-bold text-right">{broadcastPreview.revoked}</dd>
-                  <dt className="opacity-80">No fest pass or paid registration</dt>
-                  <dd className="font-bold text-right">{broadcastPreview.no_paid_registration}</dd>
-                </dl>
-              ) : null}
-            </div>
-
-            <label className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer select-none transition-colors ${
-              broadcastConfirmed ? (dark ? 'bg-blue-950/40 border-blue-600' : 'bg-blue-50 border-blue-400') : dark ? 'bg-gray-800 border-gray-700' : 'bg-white/60 border-gray-300/70'
-            }`}>
-              <input
-                type="checkbox"
-                checked={broadcastConfirmed}
-                onChange={(e) => setBroadcastConfirmed(e.target.checked)}
-                className="mt-0.5 w-4 h-4 shrink-0 accent-blue-600 rounded"
-              />
-              <span className="text-xs font-medium">
-                {broadcastMode === 'FORCE'
-                  ? 'I understand this re-sends tickets to everyone eligible, including people who already received one.'
-                  : 'I understand this emails tickets to everyone listed above who has not received one yet.'}
-              </span>
-            </label>
-
-            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setShowBroadcastModal(false)}
-                disabled={isBroadcasting}
-                className={`px-5 py-2.5 rounded-xl text-xs font-semibold border transition-colors ${t.ghostBtn}`}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteBroadcast}
-                disabled={!broadcastConfirmed || isBroadcasting || previewLoading || !broadcastPreview || !broadcastPreview.to_send}
-                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/30 transition-colors active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isBroadcasting ? (<><FiRefreshCw size={14} className="animate-spin" /> Sending…</>) : (<><FiSend size={14} /> {broadcastPreview?.to_send ? `Send ${broadcastPreview.to_send} ticket${broadcastPreview.to_send === 1 ? '' : 's'}` : 'Nothing to send'}</>)}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* PAYMENT DETAILS MODAL */}
       <PaymentDetailsModal

@@ -17,6 +17,8 @@ export interface ConfigDraft {
   accommodation_on_sale: boolean;
   require_aadhar_for_passes: boolean;
   event_day_entry: boolean;
+  tickets_on_dashboard: boolean;
+  allow_reentry: boolean;
   checkout_hold_minutes: string;
   test_enabled: boolean;
   test_day: FestDayNumber;
@@ -47,6 +49,8 @@ export const toDraft = (config: FestConfig): ConfigDraft => ({
   accommodation_on_sale: config.accommodation_on_sale,
   require_aadhar_for_passes: config.require_aadhar_for_passes,
   event_day_entry: config.event_day_entry,
+  tickets_on_dashboard: config.tickets_on_dashboard === true,
+  allow_reentry: config.allow_reentry !== false,
   checkout_hold_minutes: String(config.checkout_hold_minutes ?? 30),
   test_enabled: Boolean(config.test_window),
   test_day: config.test_window?.day || 1,
@@ -117,6 +121,8 @@ export const toPayload = (draft: ConfigDraft): FestConfigUpdate => {
     accommodation_on_sale: draft.accommodation_on_sale,
     require_aadhar_for_passes: draft.require_aadhar_for_passes,
     event_day_entry: draft.event_day_entry,
+    tickets_on_dashboard: draft.tickets_on_dashboard,
+    allow_reentry: draft.allow_reentry,
     checkout_hold_minutes: Number(draft.checkout_hold_minutes),
     test_window: draft.test_enabled
       ? { day: draft.test_day, opens_at: istInputToIso(draft.test_opens), closes_at: istInputToIso(draft.test_closes) }
@@ -131,6 +137,9 @@ export const draftWarnings = (draft: ConfigDraft): string[] => {
   }
   if (draft.passes_on_sale && !draft.days.some((day) => day.opens && day.closes)) {
     warnings.push('Passes are on sale but no fest day windows are set, so the gate cannot admit anyone.');
+  }
+  if (draft.tickets_on_dashboard && draft.days.some((day) => !day.opens || !day.closes)) {
+    warnings.push('Tickets are shown on the dashboard but not every fest day has its times set. The gate refuses everyone on a day without times.');
   }
   if (draft.accommodation_on_sale && ACCOMMODATION_VARIANTS.some((variant) => Number(draft.accommodation_prices[variant]) === 0)) {
     warnings.push('Accommodation is on sale but at least one variant price is ₹0.');

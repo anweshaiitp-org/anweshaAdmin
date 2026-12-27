@@ -1,3 +1,4 @@
+import type { AccommodationVariant } from '@/types/fest';
 import type {
   UserProfile,
   EditProfilePayload,
@@ -463,75 +464,14 @@ export async function fetchUserDashboard(): Promise<any> {
 }
 
 
-// 1. Triggers the backend to generate the ticket and email it to the user
-export async function generateAndEmailTicket(userId: string) {
-    const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/ticket/generate`, {
-        method: 'POST',
-        headers: getAuthHeaders()
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to generate ticket');
-    return data;
-}
-
-// 2. Fetches the ticket details and the encrypted QR token instantly for viewing
-export async function fetchUserTicketDetails(userId: string) {
-    const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/ticket`, {
-        method: 'GET',
-        headers: getAuthHeaders()
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.message || 'Failed to fetch ticket details');
-    return data;
-}
-
-export async function restoreUserTicket(userId: string): Promise<{ success: boolean; message: string }> {
-    const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/ticket/restore`, {
-        method: 'POST',
-        headers: getAuthHeaders()
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || 'Failed to restore ticket');
-    return data;
-}
-
-// 3. Batch Broadcast Tickets to all registered attendees
-export type TicketBroadcastMode = 'PENDING' | 'FORCE';
-
-export interface TicketBroadcastSummary {
-  mode: TicketBroadcastMode;
-  dry_run: boolean;
-  total_users: number;
-  to_send?: number;
-  sent: number;
-  already_sent: number;
-  awaiting_verification: number;
-  revoked: number;
-  no_paid_registration: number;
-  missing_signature: number;
-  failed: number;
-}
-
-export async function batchBroadcastTickets(
-  options: { mode?: TicketBroadcastMode; dryRun?: boolean } = {}
-): Promise<{ success: boolean; message: string; summary?: TicketBroadcastSummary }> {
-  const res = await fetch('/api/admin/tickets/broadcast', {
-    method: 'POST',
-    headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mode: options.mode || 'PENDING', dry_run: Boolean(options.dryRun) }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Failed to broadcast tickets');
-  return data;
-}
-
-// 4. Submit Manual / Bulk Entry
+// Submit Manual / Bulk Entry
 export async function submitManualEntry(payload: {
   records?: any[];
   users?: any[];
   event_id?: string;
   amount_paid?: number;
   accommodation?: boolean;
+  accommodation_variant?: AccommodationVariant;
   sendVerificationLink?: boolean;
   send_verification_link?: boolean;
   send_document_verification_mail?: boolean;

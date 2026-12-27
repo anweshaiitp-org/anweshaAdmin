@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { use, useState } from 'react';
 import { FiActivity, FiSearch, FiSettings, FiShoppingBag, FiSliders } from 'react-icons/fi';
 import { useAuth } from '@/context/AuthContext';
 import Unauthorized from '@/app/unauthorised/page';
@@ -19,10 +19,11 @@ type Tab = 'overview' | 'settings';
 const loadConfig = async () => (await fetchFestConfig()).config;
 const loadOverview = () => fetchFestOverview();
 
-export default function FestSettingsPage() {
+export default function FestSettingsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  const params = use(searchParams);
   const { isDarkMode: dark } = useAuth();
   const { canView, canManage, isLoading } = useFestAccess();
-  const [tab, setTab] = useState<Tab>('overview');
+  const [tab, setTab] = useState<Tab>(params.tab === 'settings' ? 'settings' : 'overview');
 
   const config = useFestResource(loadConfig, canView, 'Failed to load fest settings');
   const overview = useFestResource(loadOverview, canView, 'Failed to load fest overview');

@@ -79,6 +79,20 @@ export default function ExitUserModal({ isDark, userId, userName, onClose }: Exi
         }
     };
 
+    const handleUndo = async () => {
+        if (!pass) return;
+        setSubmitting(true);
+        try {
+            const res = await exitAttendee(userId, pass.event_id, true);
+            toast.success(res.message);
+            onClose(true);
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Failed to undo the exit');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
     const rows: Array<[string, string]> = pass
         ? [
               ['Name', pass.name],
@@ -155,19 +169,30 @@ export default function ExitUserModal({ isDark, userId, userName, onClose }: Exi
                             </select>
                         </div>
                         <p className={`text-sm ${mutedText}`}>
-                            This marks {userName} as outside at the gate and revokes their QR, so it can&apos;t be used to enter again. It works before the event&apos;s exit time too.
+                            This closes only this event for {userName}. Their pass, stay and other events keep working, with the same QR.
                         </p>
                     </div>
                 )}
 
                 <div className={`flex justify-end gap-3 mt-8 pt-6 border-t ${isDark ? 'border-slate-700' : 'border-slate-100'}`}>
                     {pass ? (
-                        <button
-                            onClick={() => onClose(true)}
-                            className="px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 transition-all active:scale-95"
-                        >
-                            Done
-                        </button>
+                        <>
+                            <button
+                                onClick={handleUndo}
+                                disabled={submitting}
+                                className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all disabled:opacity-50 ${
+                                    isDark ? 'bg-slate-900 text-slate-300 hover:bg-slate-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                }`}
+                            >
+                                Undo exit
+                            </button>
+                            <button
+                                onClick={() => onClose(true)}
+                                className="px-6 py-2.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 transition-all active:scale-95"
+                            >
+                                Done
+                            </button>
+                        </>
                     ) : (
                         <>
                             <button

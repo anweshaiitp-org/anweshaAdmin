@@ -1,3 +1,5 @@
+import type { TicketEmailStatus } from '@/types/tickets';
+
 export interface User {
   id: string;
   anwesha_id?: string;
@@ -23,6 +25,9 @@ export interface User {
   mainGate_status?: 'INSIDE' | 'OUTSIDE';
   festArena_status?: 'INSIDE' | 'OUTSIDE';
   ticket_revoked_at?: string;
+  ticket_email_status?: TicketEmailStatus;
+  registered_from?: string[];
+  has_accommodation?: boolean;
   accomadation_selected?: boolean;
   accommodation_selected?: boolean;
   created_at: string;

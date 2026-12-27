@@ -52,6 +52,8 @@ export interface Event {
   parent_event_id?: string | null;
   fest_day?: FestDayNumber | null;
   require_aadhar?: boolean;
+  /** Set for events of an earlier edition: they are kept but not on the new tickets. */
+  edition?: string | null;
   sub_events?: SubEventSummary[];
   created_at: number;            // Epoch timestamp
   updated_at: number;            // Epoch timestamp

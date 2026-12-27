@@ -9,13 +9,10 @@ import {
     deleteUser,
     verifyIdCard,
     requestIdCard,
-    fetchDocumentUrl,
-    generateAndEmailTicket,
-    fetchUserTicketDetails,
-    restoreUserTicket
+    fetchDocumentUrl
 } from '@/lib/userService';
 import toast from 'react-hot-toast';
-import { FiArrowLeft, FiLoader, FiAlertCircle, FiX, FiSlash, FiLogOut } from 'react-icons/fi';
+import { FiArrowLeft, FiLoader, FiAlertCircle, FiLogOut } from 'react-icons/fi';
 import ExitUserModal from '@/components/users/ExitUserModal';
 
 import ProfileSummary from '@/components/userdetail/ProfileSummary';
@@ -28,7 +25,7 @@ import DangerZoneSection from '@/components/userdetail/Dangerzonesection';
 import UpdateConfirmModal from '@/components/userdetail/Updateconfirmmodal';
 import RejectIdModal from '@/components/userdetail/Rejectidmodal';
 import EnlargedPhotoModal from '@/components/userdetail/Enlargedphotomodal';
-import TicketSVG from '@/components/TicketView'; 
+import TicketSection from '@/components/userdetail/TicketSection';
 
 export default function UserDetailPage() {
     const { isDarkMode, user: authUser } = useAuth();
@@ -56,11 +53,6 @@ export default function UserDetailPage() {
     const [processingIdAction, setProcessingIdAction] = useState(false);
     const [fetchingDoc, setFetchingDoc] = useState(false);
 
-    // Ticket States
-    const [isGeneratingTicket, setIsGeneratingTicket] = useState(false);
-    const [ticketData, setTicketData] = useState<any>(null);
-    const [isTicketModalOpen, setIsTicketModalOpen] = useState(false);
-    const [isRestoringTicket, setIsRestoringTicket] = useState(false);
     const [isExitModalOpen, setIsExitModalOpen] = useState(false);
  
     const loadUserData = async () => {
@@ -274,49 +266,6 @@ export default function UserDetailPage() {
         }
     };
 
-    // --- Ticket handlers ---
-    const handleGenerateTicket = async () => {
-        setIsGeneratingTicket(true);
-        const toastId = toast.loading('Generating & emailing ticket...');
-        try {
-            await generateAndEmailTicket(userId);
-            toast.success('Ticket sent successfully!', { id: toastId });
-        } catch (error: any) {
-            toast.error(error.message, { id: toastId });
-        } finally {
-            setIsGeneratingTicket(false);
-        }
-    };
-
-    const handleViewTicket = async () => {
-        const toastId = toast.loading('Fetching secure ticket...');
-        try {
-            const res = await fetchUserTicketDetails(userId);
-            setTicketData(res.data);
-            setIsTicketModalOpen(true);
-            toast.dismiss(toastId);
-        } catch (error: any) {
-            toast.error(error.message, { id: toastId });
-        }
-    };
-
-    const handleRestoreTicket = async () => {
-        const name = userData?.profile?.full_name || 'this attendee';
-        if (!window.confirm(`Restore the QR for ${name}? They will be able to enter through the gate again.`)) return;
-
-        setIsRestoringTicket(true);
-        const toastId = toast.loading('Restoring QR...');
-        try {
-            await restoreUserTicket(userId);
-            toast.success('QR restored. The attendee can enter again.', { id: toastId });
-            await loadUserData();
-        } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Failed to restore QR', { id: toastId });
-        } finally {
-            setIsRestoringTicket(false);
-        }
-    };
- 
     if (loading) {
         return (
             <div className="w-full flex items-center justify-center min-h-[60vh]">
@@ -344,7 +293,8 @@ export default function UserDetailPage() {
     const { profile, festPass, registrations, transactions } = userData;
     const canManageRoles = authUser?.role === 'SUPER_ADMIN';
     const canVerifyIds = ['SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(authUser?.role || '');
-    const canRestoreTicket = ['SUPER_ADMIN', 'ADMIN'].includes(authUser?.role || '');
+    const canManageTicket = ['SUPER_ADMIN', 'ADMIN'].includes(authUser?.role || '');
+    const canViewTicket = ['SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(authUser?.role || '');
     const canExitUser = ['SUPER_ADMIN', 'ADMIN', 'MODERATOR', 'VOLUNTEER'].includes(authUser?.role || '');
     const isInside = profile.mainGate_status === 'INSIDE' || profile.festArena_status === 'INSIDE';
  
@@ -382,43 +332,11 @@ export default function UserDetailPage() {
                             isDarkMode ? 'border-rose-800/60 text-rose-400 hover:bg-rose-900/30' : 'border-rose-200 text-rose-600 hover:bg-rose-50'
                         }`}
                     >
-                        <FiLogOut size={16} /> Exit
+                        <FiLogOut size={16} /> Exit event
                     </button>
                 )}
             </div>
  
-            {profile.ticket_revoked_at && (
-                <div className={`flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-2xl border ${
-                    isDarkMode ? 'bg-rose-950/30 border-rose-800/60' : 'bg-rose-50 border-rose-200'
-                }`}>
-                    <div className="flex items-start gap-3">
-                        <FiSlash size={22} className="text-rose-500 mt-0.5 shrink-0" />
-                        <div>
-                            <p className={`text-sm font-bold ${isDarkMode ? 'text-rose-300' : 'text-rose-700'}`}>QR revoked after exit</p>
-                            <p className={`text-xs mt-1 ${isDarkMode ? 'text-rose-200/70' : 'text-rose-600/80'}`}>
-                                Exited{profile.ticket_revoked_event_id ? <> from <span className="font-mono">{profile.ticket_revoked_event_id}</span></> : null} on{' '}
-                                {new Date(profile.ticket_revoked_at).toLocaleString('en-IN', {
-                                    timeZone: 'Asia/Kolkata',
-                                    day: 'numeric',
-                                    month: 'short',
-                                    hour: 'numeric',
-                                    minute: '2-digit'
-                                })}. Gate scanners deny re-entry until the QR is restored.
-                            </p>
-                        </div>
-                    </div>
-                    {canRestoreTicket && (
-                        <button
-                            onClick={handleRestoreTicket}
-                            disabled={isRestoringTicket}
-                            className="px-5 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                        >
-                            {isRestoringTicket ? 'Restoring…' : 'Restore QR'}
-                        </button>
-                    )}
-                </div>
-            )}
-
             {/* Profile summary strip */}
             <ProfileSummary
                 isDark={isDarkMode}
@@ -426,9 +344,17 @@ export default function UserDetailPage() {
                 photoUrl={photoUrl}
                 fetchingPhoto={fetchingDoc}
                 onViewPhoto={() => handleViewDocument('profile')}
-                onGenerateTicket={handleGenerateTicket}
-                onViewTicket={handleViewTicket}
             />
+
+            {canViewTicket && (
+                <TicketSection
+                    isDark={isDarkMode}
+                    userId={userId}
+                    userName={profile.full_name}
+                    canManage={canManageTicket}
+                    onChanged={loadUserData}
+                />
+            )}
  
             {/* Row 1: Personal Info */}
             <PersonalInfoSection
@@ -518,37 +444,6 @@ export default function UserDetailPage() {
                         if (exited) loadUserData();
                     }}
                 />
-            )}
-
-            {/* Ticket SVG Modal */}
-            {isTicketModalOpen && ticketData && (
-                <div className="fixed inset-0 z-[150] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn" onClick={() => setIsTicketModalOpen(false)}>
-                    <div className="relative w-full max-w-5xl flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
-                        <button onClick={() => setIsTicketModalOpen(false)} className="absolute -top-16 right-0 text-white bg-white/10 hover:bg-white/20 p-3 rounded-full transition-colors">
-                            <FiX size={28} />
-                        </button>
-                        
-                        <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-                            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/20 text-blue-200 border border-blue-400/30">
-                                Ticket Type: {ticketData.ticketType}
-                            </span>
-                            {(ticketData.hasFestPass || ticketData.passLabel) && (
-                                <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                                    {ticketData.passLabel || 'Fest Pass'}
-                                </span>
-                            )}
-                        </div>
-
-                        <TicketSVG 
-                            name={ticketData.name}
-                            anweshaId={ticketData.anweshaId}
-                            qrToken={ticketData.qrToken}
-                            scheme={ticketData.ticketType.includes('ACC') ? 'garbha_stay' : 'garbha'}
-                        />
-                        
-                        <p className="mt-6 text-white/50 text-sm font-medium">This is a live preview generated from the secure backend.</p>
-                    </div>
-                </div>
             )}
         </div>
     );

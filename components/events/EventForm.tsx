@@ -57,6 +57,7 @@ export default function EventForm({ initialData }: EventFormProps) {
     parent_event_id: initialData?.parent_event_id || '',
     fest_day: initialData?.fest_day ? String(initialData.fest_day) : '',
     require_aadhar: initialData?.require_aadhar ?? false,
+    edition: initialData?.edition || '',
   });
 
   const [posterFile, setPosterFile] = useState<File | null>(null);
@@ -120,6 +121,7 @@ export default function EventForm({ initialData }: EventFormProps) {
           : isEditMode ? null : undefined,
         parent_event_id: formData.is_parent ? '' : formData.parent_event_id,
         payment_link: formData.payment_link.trim(),
+        edition: formData.edition.trim().toUpperCase() || (isEditMode ? '' : undefined),
         fest_day: formData.fest_day ? (Number(formData.fest_day) as FestDayNumber) : null,
       };
 
@@ -425,6 +427,7 @@ export default function EventForm({ initialData }: EventFormProps) {
         parentEventId={formData.parent_event_id}
         festDay={formData.fest_day}
         requireAadhar={formData.require_aadhar}
+        edition={formData.edition}
         errors={errors}
         isDarkMode={isDarkMode}
         inputCls={inputCls}

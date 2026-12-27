@@ -71,6 +71,8 @@ export default function UserTable({
             <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>User</th>
             <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Role</th>
             <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>College</th>
+            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Registered From</th>
+            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Stay</th>
             <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>ID Card</th>
             <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Gate</th>
           </tr>
@@ -141,6 +143,18 @@ export default function UserTable({
               </td>
 
               <td className="p-4">
+                <span className={`text-sm font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                  {user.registered_from?.join(', ') || '-'}
+                </span>
+              </td>
+
+              <td className="p-4">
+                <span className={`text-sm font-medium ${user.has_accommodation ? 'text-emerald-500' : isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
+                  {user.has_accommodation === undefined ? '-' : user.has_accommodation ? 'Yes' : 'No'}
+                </span>
+              </td>
+
+              <td className="p-4">
                 <span className={`px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg border border-transparent ${
                   user.id_card_status === 'VERIFIED' || user.id_card_status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400' :
                   user.id_card_status === 'REQUESTED' || user.id_card_status === 'UPLOADED' || user.id_card_status === 'PENDING' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400' :
@@ -154,7 +168,7 @@ export default function UserTable({
               <td className="p-4" onClick={(e) => e.stopPropagation()}>
                 {user.ticket_revoked_at ? (
                   <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400">
-                    Exited
+                    Ticket revoked
                   </span>
                 ) : isInside(user) ? (
                   <div className="flex items-center gap-2">

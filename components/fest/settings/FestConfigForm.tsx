@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiAlertTriangle, FiCalendar, FiCheck, FiClock, FiDollarSign, FiEye, FiRefreshCw, FiRotateCcw } from 'react-icons/fi';
+import { FiAlertTriangle, FiCalendar, FiCheck, FiClock, FiDollarSign, FiEye, FiRefreshCw, FiRotateCcw, FiTag } from 'react-icons/fi';
 import type { FestConfig } from '@/types/fest';
 import { updateFestConfig } from '@/lib/festService';
 import { errorMessage, formatIST } from '@/lib/festFormat';
@@ -128,6 +128,29 @@ export default function FestConfigForm({ config, dark, canManage, onSaved }: Fes
             ))}
           </ul>
         )}
+      </Card>
+
+      <Card dark={dark} icon={FiTag} title="Tickets" subtitle="What attendees see, and how the gate treats people who go out.">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <ToggleSwitch
+            label="Show tickets on the dashboard"
+            description="On: everyone with a ticket sees it on their dashboard, even if the email failed. Off: they see “Ticket is not active yet”. Links in emails work either way."
+            badge={draft.tickets_on_dashboard ? 'Shown' : 'Not active'}
+            isDark={dark}
+            disabled={disabled}
+            checked={draft.tickets_on_dashboard}
+            onChange={(checked) => patch({ tickets_on_dashboard: checked })}
+          />
+          <ToggleSwitch
+            label="Allow re-entry"
+            description="On: people can go out and come in again on the same day. Off: after an exit scan they must wait for their next valid day."
+            badge={draft.allow_reentry ? 'Allowed' : 'Once a day'}
+            isDark={dark}
+            disabled={disabled}
+            checked={draft.allow_reentry}
+            onChange={(checked) => patch({ allow_reentry: checked })}
+          />
+        </div>
       </Card>
 
       <Card dark={dark} icon={FiCalendar} title="Fest days" subtitle="Gate windows for each day. Pass validity follows these windows.">

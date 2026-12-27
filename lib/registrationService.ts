@@ -221,12 +221,13 @@ export async function fetchEventRegistrationsExport(
 
 export async function exitAttendee(
   userId: string,
-  eventId: string
+  eventId: string,
+  undo = false
 ): Promise<ExitAttendeeResponse> {
   const res = await fetch(`${BASE}/exit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ user_id: userId, event_id: eventId }),
+    body: JSON.stringify({ user_id: userId, event_id: eventId, undo }),
   });
 
   if (!res.ok) {
