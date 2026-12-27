@@ -8,8 +8,6 @@ import type {
   UnallotRoomPayload,
   AutoAllotPayload,
   AutoAllotResult,
-  BroadcastAllottedPayload,
-  BroadcastAllottedResult,
   CreateRoomPayload,
   CreateRoomResult,
   UpdateRoomPayload
@@ -148,21 +146,6 @@ export async function autoAllotRooms(payload: AutoAllotPayload = {}): Promise<Au
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.message || 'Failed to auto-allot rooms');
-  }
-  return data;
-}
-
-export async function broadcastAllottedUsers(
-  payload: BroadcastAllottedPayload = {}
-): Promise<BroadcastAllottedResult> {
-  const res = await fetch(`${BASE}/broadcast`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.message || 'Failed to broadcast room allotments');
   }
   return data;
 }

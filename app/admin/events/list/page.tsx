@@ -1,5 +1,6 @@
 'use client';
 
+import { csvQuoted } from '@/lib/csvCell';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
@@ -153,12 +154,12 @@ export default function EventListPage() {
     const headers = ['ID', 'Name', 'Organizers', 'Venue', 'Prize', 'Status', 'Start Time'];
     const rows = events.map(e => [
       e.id,
-      `"${(e.name || '').replace(/"/g, '""')}"`,
+      csvQuoted(e.name),
       // Format Organizers with newlines
-      `"${parseOrganizers(e.organizer).map(([n, m]) => `${n}: ${m}`).join('\n')}"`,
+      csvQuoted(parseOrganizers(e.organizer).map(([n, m]) => `${n}: ${m}`).join('\n')),
       // Combined Venue/Online
-      `"${e.is_online ? 'Online' : (e.venue || 'TBA').replace(/"/g, '""')}"`,
-      `"${(e.prize || '').replace(/"/g, '""')}"`,
+      csvQuoted(e.is_online ? 'Online' : e.venue || 'TBA'),
+      csvQuoted(e.prize),
       e.is_active ? 'Active' : 'Inactive',
       e.start_time ? new Date(e.start_time).toLocaleString() : ''
     ]);

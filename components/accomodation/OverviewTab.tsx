@@ -1,5 +1,5 @@
 import React from 'react';
-import { FiCheckCircle, FiClock, FiHome, FiMail, FiUsers, FiZap } from 'react-icons/fi';
+import { FiCheckCircle, FiClock, FiHome, FiUsers, FiZap } from 'react-icons/fi';
 import type { AccommodationBreakdownItem, AccommodationStats } from '@/types/accommodation';
 import { cardCls } from './utils/styles';
 
@@ -7,7 +7,6 @@ interface Props {
   stats: AccommodationStats | null;
   isDarkMode: boolean;
   onOpenAutoAllot: () => void;
-  onOpenBroadcast: () => void;
 }
 
 function Kpi({ dark, label, icon, tint, value, sub, subCls = 'text-gray-500', valueCls = '' }: any) {
@@ -97,16 +96,15 @@ function BreakdownCard({ dark, item }: { dark: boolean; item: AccommodationBreak
   );
 }
 
-function OverviewTab({ stats, isDarkMode: d, onOpenAutoAllot, onOpenBroadcast }: Props) {
+function OverviewTab({ stats, isDarkMode: d, onOpenAutoAllot }: Props) {
   if (!stats) return null;
   const unallottedCount = stats.requests.unallotted_count ?? stats.requests.by_status?.REQUESTED ?? 0;
   const allottedCount = stats.requests.allotted_count ?? stats.rooms.current_occupancy;
-  const notifiedCount = stats.requests.notified_count ?? 0;
   const breakdown = stats.breakdown || [];
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Kpi dark={d} label="Total Room Beds" tint="bg-teal-50 dark:bg-teal-950/50 text-teal-600" icon={<FiHome size={20} />}
           value={stats.rooms.total_capacity} sub={`${stats.rooms.active_rooms} Active Rooms`} />
         <Kpi dark={d} label="Allotted Beds" tint="bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600" icon={<FiCheckCircle size={20} />}
@@ -116,8 +114,6 @@ function OverviewTab({ stats, isDarkMode: d, onOpenAutoAllot, onOpenBroadcast }:
           value={unallottedCount} valueCls="text-amber-600 dark:text-amber-400" sub="Awaiting Room Allotment" />
         <Kpi dark={d} label="Net Available" tint="bg-blue-50 dark:bg-blue-950/50 text-blue-600" icon={<FiUsers size={20} />}
           value={stats.rooms.available_capacity} sub="After pending requests" />
-        <Kpi dark={d} label="Emails Sent" tint="bg-violet-50 dark:bg-violet-950/50 text-violet-600" icon={<FiMail size={20} />}
-          value={`${notifiedCount}/${allottedCount}`} sub={`${stats.requests.unnotified_count ?? Math.max(0, allottedCount - notifiedCount)} pending email`} />
       </div>
 
       {breakdown.length > 0 && (
@@ -134,13 +130,6 @@ function OverviewTab({ stats, isDarkMode: d, onOpenAutoAllot, onOpenBroadcast }:
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white transition-all"
               >
                 <FiZap size={14} /> Auto Allot Pending
-              </button>
-              <button
-                onClick={onOpenBroadcast}
-                disabled={allottedCount === 0}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white transition-all"
-              >
-                <FiMail size={14} /> Inform Allotted Users
               </button>
             </div>
           </div>

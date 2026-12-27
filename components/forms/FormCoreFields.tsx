@@ -25,7 +25,7 @@ function EventPicker({ draft, errors, dark, events = [], eventsLoading, onPatch 
   };
   return (
     <div>
-      <label className={formLabel}>Event *</label>
+      <label className={formLabel}>{draft.form_type === 'GROUP' ? 'Event (optional)' : 'Event *'}</label>
       <select value={draft.event_id} onChange={(event) => choose(event.target.value)} className={formInput(dark, Boolean(errors.event_id))}>
         <option value="">{eventsLoading ? 'Loading events…' : '-- Choose an event --'}</option>
         {events.map((event) => (
@@ -37,7 +37,11 @@ function EventPicker({ draft, errors, dark, events = [], eventsLoading, onPatch 
       {errors.event_id ? (
         <p className={formError}>{errors.event_id}</p>
       ) : (
-        <p className={formHint(dark)}>Parent events are hidden. Pick the specific sub-event.</p>
+        <p className={formHint(dark)}>
+          {draft.form_type === 'GROUP'
+            ? 'Leave empty to let the leader choose any pass or event for each member.'
+            : 'Parent events are hidden. Pick the specific sub-event.'}
+        </p>
       )}
     </div>
   );
@@ -103,7 +107,7 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {type !== 'CONTINGENT' ? (
+        {type === 'EVENT' || (type === 'GROUP' && draft.event_id) ? (
           <div>
             <label className={formLabel}>{feeLabel}</label>
             <input
@@ -117,7 +121,9 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
           </div>
         ) : (
           <div className={`p-3 rounded-xl border text-[11px] leading-relaxed ${dark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-500'}`}>
-            Contingents pay only for passes and beds. Event registrations are free and the leader can enter members into any event.
+            {type === 'GROUP'
+              ? 'The leader picks passes, events and stay for each member and pays the normal prices.'
+              : 'Contingents pay only for passes and beds. Event registrations are free and the leader can enter members into any event.'}
           </div>
         )}
         <div>

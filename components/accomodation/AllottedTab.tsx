@@ -1,22 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { FiCheck, FiDownload, FiEdit2, FiMail, FiSearch, FiXCircle } from 'react-icons/fi';
+import { FiDownload, FiEdit2, FiSearch, FiXCircle } from 'react-icons/fi';
 import type { FestAccommodationRequest } from '@/types/accommodation';
 import { exportToCSV, exportToPDF } from './utils/exportAllotted';
-import { cardCls, fmtDate } from './utils/styles';
+import { cardCls } from './utils/styles';
 
 interface Props {
   requests: FestAccommodationRequest[];
   isDarkMode: boolean;
   onEditAllotment: (req: FestAccommodationRequest) => void;
   onUnallot: (req: FestAccommodationRequest) => void;
-  onOpenBroadcast: () => void;
 }
 
-function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot, onOpenBroadcast }: Props) {
+function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot }: Props) {
   const [search, setSearch] = useState('');
   const [variant, setVariant] = useState<'ALL' | 'BASIC' | 'PRO'>('ALL');
   const [gender, setGender] = useState<'ALL' | 'MALE' | 'FEMALE'>('ALL');
-  const [notifyFilter, setNotifyFilter] = useState<'ALL' | 'NOTIFIED' | 'UNNOTIFIED'>('ALL');
 
   const allotted = useMemo(() => requests.filter((r) => r.allotted), [requests]);
 
@@ -25,8 +23,6 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot, onOp
     return allotted.filter((r) => {
       if (variant !== 'ALL' && r.accommodation_variant !== variant) return false;
       if (gender !== 'ALL' && r.gender !== gender) return false;
-      if (notifyFilter === 'NOTIFIED' && !r.room_notified_at) return false;
-      if (notifyFilter === 'UNNOTIFIED' && r.room_notified_at) return false;
       if (!q) return true;
       return (
         r.full_name.toLowerCase().includes(q) ||
@@ -37,7 +33,7 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot, onOp
         (r.college_name || '').toLowerCase().includes(q)
       );
     });
-  }, [allotted, variant, gender, notifyFilter, search]);
+  }, [allotted, variant, gender, search]);
 
   return (
     <div className="space-y-4">
@@ -45,17 +41,10 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot, onOp
         <div>
           <h3 className="text-lg font-black">Allotted Students Directory</h3>
           <p className="text-xs text-gray-500 mt-0.5">
-            Edit room assignments, export CSV/PDF reports, or broadcast room details via email to allotted users only.
+            Edit room assignments or export CSV/PDF reports.
           </p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            onClick={onOpenBroadcast}
-            disabled={allotted.length === 0}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white transition-all shadow-md"
-          >
-            <FiMail size={16} /> Inform Allotted Users
-          </button>
           <button onClick={() => exportToCSV(filtered)} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-all shadow-md">
             <FiDownload size={16} /> Export CSV
           </button>
@@ -96,15 +85,6 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot, onOp
               {g}
             </button>
           ))}
-          {(['ALL', 'UNNOTIFIED', 'NOTIFIED'] as const).map((n) => (
-            <button
-              key={n}
-              onClick={() => setNotifyFilter(n)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${notifyFilter === n ? 'bg-violet-600 text-white' : d ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700'}`}
-            >
-              {n === 'ALL' ? 'All Emails' : n === 'NOTIFIED' ? 'Emailed' : 'Not Emailed'}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -113,7 +93,7 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot, onOp
           <table className="w-full text-left text-sm">
             <thead className={`border-b text-xs font-extrabold uppercase tracking-wider ${d ? 'bg-gray-900/50 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-100 text-gray-500'}`}>
               <tr>
-                {['Participant', 'Contact & College', 'Type & Gender', 'Allotted Room', 'Payment', 'Email Status'].map((h) => (
+                {['Participant', 'Contact & College', 'Type & Gender', 'Allotted Room', 'Payment'].map((h) => (
                   <th key={h} className="p-4">{h}</th>
                 ))}
                 <th className="p-4 text-right">Actions</th>
@@ -122,7 +102,7 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot, onOp
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-12 text-center text-gray-500 font-medium">
+                  <td colSpan={6} className="p-12 text-center text-gray-500 font-medium">
                     No allotted accommodations match your filters.
                   </td>
                 </tr>
@@ -158,17 +138,6 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot, onOp
                       <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${req.accommodation_status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
                         {req.accommodation_status === 'ACTIVE' ? 'PAID' : 'PAY LATER'}
                       </span>
-                    </td>
-                    <td className="p-4 text-xs">
-                      {req.room_notified_at ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">
-                          <FiCheck size={12} /> Sent {fmtDate(req.room_notified_at)}
-                        </span>
-                      ) : (
-                        <span className="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 font-bold">
-                          Not Sent
-                        </span>
-                      )}
                     </td>
                     <td className="p-4 text-right">
                       <div className="inline-flex items-center gap-2">

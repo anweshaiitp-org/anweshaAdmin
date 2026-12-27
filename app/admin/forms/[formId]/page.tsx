@@ -44,7 +44,7 @@ import ShareFormModal, { getPublicFormUrl } from '@/components/forms/ShareFormMo
 import ToggleSwitch from '@/components/forms/ToggleSwitch';
 import FestFormDetail from '@/components/forms/fest/FestFormDetail';
 import { isFestFormType } from '@/components/forms/formDraft';
-import { istInputToIso, isoToIstInput } from '@/lib/festFormat';
+import { downloadCsv, istInputToIso, isoToIstInput } from '@/lib/festFormat';
 import type { Event } from '@/types/events';
 
 interface ParsedApplicantRow {
@@ -239,28 +239,14 @@ export default function FormDetailPage({
       return;
     }
     const headers = ['Registration ID', 'Anwesha ID', 'Name', 'Email', 'Phone', 'College', 'College ID / Roll No', 'DOB', 'Aadhar No', 'Payment Status', 'Registration Status', 'Date'];
-    const rows = registrations.map((r) => [
-      `"${r.registration_id}"`,
-      `"${r.anwesha_id}"`,
-      `"${r.full_name}"`,
-      `"${r.email_id}"`,
-      `"${r.phone_number}"`,
-      `"${r.college_name}"`,
-      `"${r.college_id_number || ''}"`,
-      `"${r.dob || ''}"`,
-      `"${r.aadhar_id_number || ''}"`,
-      `"${r.payment_status}"`,
-      `"${r.registration_status}"`,
-      `"${r.date_of_registration}"`
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `form-${formId}-registrations.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(
+      `form-${formId}-registrations.csv`,
+      headers,
+      registrations.map((r) => [
+        r.registration_id, r.anwesha_id, r.full_name, r.email_id, r.phone_number, r.college_name, r.college_id_number, r.dob,
+        r.aadhar_id_number, r.payment_status, r.registration_status, r.date_of_registration
+      ])
+    );
   };
 
   // Submit Applications

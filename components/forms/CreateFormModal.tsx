@@ -48,8 +48,14 @@ export default function CreateFormModal({ dark, events, eventsLoading, initialVa
       event_id: type === 'CONTINGENT' ? '' : current.event_id
     }));
 
+  const needsRequest = draft.form_type === 'CONTINGENT' && !draft.request_id;
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (needsRequest) {
+      toast.error('Create contingent forms from the request the college sent on the website');
+      return;
+    }
     setShowErrors(true);
     if (Object.keys(errors).length) {
       toast.error('Fix the highlighted fields');
@@ -88,6 +94,11 @@ export default function CreateFormModal({ dark, events, eventsLoading, initialVa
             <Heading>Form type</Heading>
             <p className={`text-[11px] mb-2 ${dark ? 'text-gray-400' : 'text-gray-500'}`}>The type cannot be changed after the form is created.</p>
             <FormTypeSelector value={draft.form_type} dark={dark} onChange={changeType} />
+            {needsRequest && (
+              <p className="mt-2 text-xs font-semibold text-amber-500">
+                A contingent starts with a request from the website. Open it under Fest → Requests and create the form there.
+              </p>
+            )}
           </div>
 
           <Heading>Details</Heading>
@@ -122,7 +133,7 @@ export default function CreateFormModal({ dark, events, eventsLoading, initialVa
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || needsRequest}
               className="inline-flex items-center gap-2 px-5 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-semibold rounded-xl text-sm shadow cursor-pointer"
             >
               {submitting && <FiRefreshCw className="animate-spin" size={14} />}

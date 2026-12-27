@@ -39,6 +39,7 @@ export interface FestConfig {
   event_day_entry: boolean;
   tickets_on_dashboard?: boolean;
   allow_reentry?: boolean;
+  live_qr_required?: boolean;
   checkout_hold_minutes: number;
   test_window?: FestTestWindow;
   updated_at?: string;
@@ -55,6 +56,7 @@ export interface FestConfigUpdate {
   event_day_entry?: boolean;
   tickets_on_dashboard?: boolean;
   allow_reentry?: boolean;
+  live_qr_required?: boolean;
   checkout_hold_minutes?: number;
   test_window?: FestTestWindow | null;
 }
