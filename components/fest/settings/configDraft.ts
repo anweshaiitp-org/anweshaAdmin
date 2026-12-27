@@ -19,7 +19,6 @@ export interface ConfigDraft {
   event_day_entry: boolean;
   tickets_on_dashboard: boolean;
   allow_reentry: boolean;
-  live_qr_required: boolean;
   checkout_hold_minutes: string;
   test_enabled: boolean;
   test_day: FestDayNumber;
@@ -52,7 +51,6 @@ export const toDraft = (config: FestConfig): ConfigDraft => ({
   event_day_entry: config.event_day_entry,
   tickets_on_dashboard: config.tickets_on_dashboard === true,
   allow_reentry: config.allow_reentry !== false,
-  live_qr_required: Boolean(config.live_qr_required),
   checkout_hold_minutes: String(config.checkout_hold_minutes ?? 30),
   test_enabled: Boolean(config.test_window),
   test_day: config.test_window?.day || 1,
@@ -125,7 +123,6 @@ export const toPayload = (draft: ConfigDraft): FestConfigUpdate => {
     event_day_entry: draft.event_day_entry,
     tickets_on_dashboard: draft.tickets_on_dashboard,
     allow_reentry: draft.allow_reentry,
-    live_qr_required: draft.live_qr_required,
     checkout_hold_minutes: Number(draft.checkout_hold_minutes),
     test_window: draft.test_enabled
       ? { day: draft.test_day, opens_at: istInputToIso(draft.test_opens), closes_at: istInputToIso(draft.test_closes) }
