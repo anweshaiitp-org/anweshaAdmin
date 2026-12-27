@@ -1,3 +1,4 @@
+import type { RegistrationSource } from '@/types/tickets';
 import type { WorkshopMode } from '@/types/workshops';
 
 export type PassTier = 'ONE_DAY' | 'TWO_DAY' | 'THREE_DAY';
@@ -36,7 +37,8 @@ export interface FestConfig {
   accommodation_on_sale: boolean;
   require_aadhar_for_passes: boolean;
   event_day_entry: boolean;
-  live_qr_required?: boolean;
+  tickets_on_dashboard?: boolean;
+  allow_reentry?: boolean;
   checkout_hold_minutes: number;
   test_window?: FestTestWindow;
   updated_at?: string;
@@ -51,7 +53,8 @@ export interface FestConfigUpdate {
   accommodation_on_sale?: boolean;
   require_aadhar_for_passes?: boolean;
   event_day_entry?: boolean;
-  live_qr_required?: boolean;
+  tickets_on_dashboard?: boolean;
+  allow_reentry?: boolean;
   checkout_hold_minutes?: number;
   test_window?: FestTestWindow | null;
 }
@@ -201,7 +204,7 @@ export interface AccommodationEntitlement {
 export interface EntitlementView {
   user_id: string;
   anwesha_id: string;
-  source: OrderChannel;
+  source: OrderChannel | RegistrationSource;
   form_id?: string;
   pass: PassEntitlement | null;
   accommodation: AccommodationEntitlement | null;

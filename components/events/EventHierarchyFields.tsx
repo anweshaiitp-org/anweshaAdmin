@@ -6,7 +6,7 @@ import type { Event } from '@/types/events';
 import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
 import { FEST_DAYS } from '@/lib/festConstants';
 
-type HierarchyField = 'is_parent' | 'parent_event_id' | 'fest_day' | 'require_aadhar';
+type HierarchyField = 'is_parent' | 'parent_event_id' | 'fest_day' | 'require_aadhar' | 'edition';
 
 interface EventHierarchyFieldsProps {
   eventId?: string;
@@ -15,6 +15,7 @@ interface EventHierarchyFieldsProps {
   parentEventId: string;
   festDay: string;
   requireAadhar: boolean;
+  edition: string;
   errors: Record<string, string>;
   isDarkMode: boolean;
   inputCls: string;
@@ -39,6 +40,7 @@ export default function EventHierarchyFields({
   parentEventId,
   festDay,
   requireAadhar,
+  edition,
   errors,
   isDarkMode,
   inputCls,
@@ -142,6 +144,19 @@ export default function EventHierarchyFields({
             <span className={`text-sm font-semibold ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>Require Aadhaar</span>
           </label>
           <p className={`text-[11px] ${muted}`}>Participants must upload Aadhaar before registering.</p>
+        </div>
+
+        <div>
+          <label htmlFor="event-edition" className={labelCls}>Earlier edition</label>
+          <input
+            id="event-edition"
+            value={edition}
+            placeholder="e.g. GARBA_2026"
+            maxLength={40}
+            onChange={(event) => onChange('edition', event.target.value)}
+            className={inputCls}
+          />
+          <p className={`text-[11px] mt-1 ${muted}`}>Leave empty for this fest. An event of an earlier edition stays saved but gives no ticket.</p>
         </div>
       </div>
     </div>

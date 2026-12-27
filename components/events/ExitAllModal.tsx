@@ -104,7 +104,7 @@ export default function ExitAllModal({ isDark, eventId, eventName, onClose }: Ex
               {stat('Confirmed', preview.confirmed, isDark ? 'text-gray-200' : 'text-gray-700')}
             </div>
             <p className={`text-sm ${mutedText}`}>
-              Everyone inside is marked as outside at the gate and their QR is revoked, so they can&apos;t enter again until an admin restores it. People who were never scanned in are left alone.
+              This closes only this event for everyone who is inside today. Their passes, stay and other events keep working, with the same QR.
             </p>
           </div>
         ) : null}

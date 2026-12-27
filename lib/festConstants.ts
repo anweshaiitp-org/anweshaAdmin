@@ -14,6 +14,7 @@ import type {
   TeamRequestStatus,
   TeamRequestType
 } from '@/types/fest';
+import type { RegistrationSource } from '@/types/tickets';
 
 export const FEST_ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
 export const FEST_VIEW_ROLES = ['SUPER_ADMIN', 'ADMIN', 'ACCOMMODATION_ADMIN'];
@@ -108,11 +109,14 @@ export const PAYMENT_METHOD_LABELS: Record<OrderPaymentMethod, string> = {
   ZERO_AMOUNT: 'Free'
 };
 
-export const CHANNEL_LABELS: Record<OrderChannel, string> = {
+export const CHANNEL_LABELS: Record<OrderChannel | RegistrationSource, string> = {
   WEBSITE: 'Website',
   GROUP: 'Group',
   CONTINGENT: 'Contingent',
-  WORKSHOP: 'Workshop'
+  WORKSHOP: 'Workshop',
+  ONSPOT: 'Manual entry',
+  CUSTOM_FORM: 'Form',
+  GUEST: 'Guest checkout'
 };
 
 export const DISCOUNT_TYPE_LABELS: Record<CouponDiscountType, string> = {

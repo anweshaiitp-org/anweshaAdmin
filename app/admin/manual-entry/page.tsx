@@ -5,6 +5,8 @@ import { useAuth } from '@/context/AuthContext';
 import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
 import { submitManualEntry } from '@/lib/userService';
 import type { Event } from '@/types/events';
+import type { AccommodationVariant } from '@/types/fest';
+import { ACCOMMODATION_LABELS, ACCOMMODATION_VARIANTS } from '@/lib/festConstants';
 import toast, { Toaster } from 'react-hot-toast';
 import Link from 'next/link';
 import {
@@ -31,7 +33,18 @@ interface ParsedRow {
   phone: string;
   aadhar?: string;
   college?: string;
+  gender?: string;
 }
+
+const EMPTY_ROW: ParsedRow = { name: '', email: '', phone: '', aadhar: '', college: '', gender: '' };
+
+/** Understands M, Male, F, Female in any case. */
+const readGender = (value?: string): 'MALE' | 'FEMALE' | undefined => {
+  const text = (value || '').trim().toUpperCase();
+  if (text === 'M' || text === 'MALE') return 'MALE';
+  if (text === 'F' || text === 'FEMALE') return 'FEMALE';
+  return undefined;
+};
 
 export default function ManualBulkEntryPage() {
   const { isDarkMode: dark } = useAuth();
@@ -47,6 +60,7 @@ export default function ManualBulkEntryPage() {
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [amountPaid, setAmountPaid] = useState<number>(0);
   const [accommodation, setAccommodation] = useState<boolean>(false);
+  const [stayVariant, setStayVariant] = useState<AccommodationVariant>('BASIC');
   const [defaultCollege, setDefaultCollege] = useState<string>('');
   const [sendVerificationLink, setSendVerificationLink] = useState<boolean>(true);
 
@@ -55,7 +69,7 @@ export default function ManualBulkEntryPage() {
 
   // Manual Mode State (List of rows)
   const [manualRows, setManualRows] = useState<ParsedRow[]>([
-    { name: '', email: '', phone: '', aadhar: '', college: '' }
+    EMPTY_ROW
   ]);
 
   // Loading & Submitting
@@ -144,7 +158,8 @@ export default function ManualBulkEntryPage() {
           email: parts[1] || '',
           phone: parts[2] || '',
           aadhar: parts[3] || '',
-          college: parts[4] || ''
+          college: parts[4] || '',
+          gender: parts[5] || ''
         });
       }
     }
@@ -155,7 +170,7 @@ export default function ManualBulkEntryPage() {
   const addManualRow = () => {
     setManualRows((prev) => [
       ...prev,
-      { name: '', email: '', phone: '', aadhar: '', college: '' }
+      EMPTY_ROW
     ]);
   };
 
@@ -193,9 +208,9 @@ export default function ManualBulkEntryPage() {
 
   // Load Sample Template
   const loadSampleData = () => {
-    const sample = `Aarav Sharma\taarav.sharma@example.com\t9876543210\t123456789012\tIIT Patna
-Priya Verma\tpriya.v@example.com\t9812345678\t987654321098\tNIT Patna
-Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
+    const sample = `Aarav Sharma\taarav.sharma@example.com\t9876543210\t123456789012\tIIT Patna\tM
+Priya Verma\tpriya.v@example.com\t9812345678\t987654321098\tNIT Patna\tF
+Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra\tM`;
     setPastedText(sample);
     setInputMode('paste');
     toast('Loaded sample attendee data');
@@ -218,6 +233,14 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
       return;
     }
 
+    if (accommodation) {
+      const unclear = rowsToProcess.filter((r) => !readGender(r.gender)).map((r) => r.name || r.email);
+      if (unclear.length) {
+        toast.error(`A bed needs the gender (Male or Female). Missing for: ${unclear.slice(0, 5).join(', ')}${unclear.length > 5 ? ` and ${unclear.length - 5} more` : ''}`);
+        return;
+      }
+    }
+
     // Format records for backend
     const records = rowsToProcess.map((r) => ({
       name: r.name.trim(),
@@ -227,7 +250,9 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
       college_name: r.college?.trim() || defaultCollege.trim() || undefined,
       event_id: selectedEventId.trim() || undefined,
       amount_paid: amountPaid,
-      accommodation: accommodation
+      gender: readGender(r.gender),
+      accommodation: accommodation,
+      accommodation_variant: accommodation ? stayVariant : undefined
     }));
 
     setIsSubmitting(true);
@@ -240,6 +265,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
         event_id: selectedEventId.trim() || undefined,
         amount_paid: amountPaid,
         accommodation: accommodation,
+        accommodation_variant: accommodation ? stayVariant : undefined,
         sendVerificationLink: sendVerificationLink
       });
 
@@ -256,7 +282,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
           );
           // Clear inputs on full success
           if (inputMode === 'paste') setPastedText('');
-          else setManualRows([{ name: '', email: '', phone: '', aadhar: '', college: '' }]);
+          else setManualRows([EMPTY_ROW]);
         } else if (created.length > 0) {
           toast(
             `Partial Success: ${created.length} registered, ${failed.length} failed.`,
@@ -290,6 +316,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
         event_id: selectedEventId.trim() || undefined,
         amount_paid: amountPaid,
         accommodation: accommodation,
+        accommodation_variant: accommodation ? stayVariant : undefined,
         sendVerificationLink: sendVerificationLink
       });
 
@@ -510,6 +537,20 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
               />
               <span className="text-xs font-semibold">Includes Accommodation</span>
             </label>
+            {accommodation && (
+              <select
+                aria-label="Stay type"
+                value={stayVariant}
+                onChange={(e) => setStayVariant(e.target.value as AccommodationVariant)}
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium outline-none ${
+                  dark ? 'bg-gray-800/80 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'
+                }`}
+              >
+                {ACCOMMODATION_VARIANTS.map((variant) => (
+                  <option key={variant} value={variant}>{ACCOMMODATION_LABELS[variant]} stay</option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
       </section>
@@ -559,7 +600,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
               Paste TSV or CSV Data
             </label>
             <span className={`text-xs ${dark ? 'text-gray-400' : 'text-gray-500'}`}>
-              Expected Columns: <span className="font-mono text-blue-500">Name | Email | Phone | Aadhar (opt) | College (opt)</span>
+              Expected Columns: <span className="font-mono text-blue-500">Name | Email | Phone | Aadhar (opt) | College (opt) | Gender (M/F, needed for a stay)</span>
             </span>
           </div>
 
@@ -567,7 +608,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
             rows={8}
             value={pastedText}
             onChange={(e) => setPastedText(e.target.value)}
-            placeholder={`Paste rows from Excel or Google Sheets here...\nExample:\nAnanya Sen\tananya@gmail.com\t9876543210\t123456789012\tIIT Patna`}
+            placeholder={`Paste rows from Excel or Google Sheets here...\nExample:\nAnanya Sen\tananya@gmail.com\t9876543210\t123456789012\tIIT Patna\tF`}
             className={`w-full p-4 rounded-2xl border font-mono text-xs outline-none transition-all resize-y ${
               dark
                 ? 'bg-gray-950/60 border-gray-700 text-gray-200 placeholder-gray-600 focus:border-blue-500'
@@ -601,6 +642,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
                       <th className="px-3 py-2 border-b dark:border-gray-700">Phone</th>
                       <th className="px-3 py-2 border-b dark:border-gray-700">Aadhar / Doc</th>
                       <th className="px-3 py-2 border-b dark:border-gray-700">College</th>
+                      <th className="px-3 py-2 border-b dark:border-gray-700">Gender</th>
                     </tr>
                   </thead>
                   <tbody className={`divide-y ${dark ? 'divide-gray-800 text-gray-300' : 'divide-gray-100 text-gray-700'}`}>
@@ -612,6 +654,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
                         <td className="px-3 py-1.5 font-mono">{row.phone || '—'}</td>
                         <td className="px-3 py-1.5 font-mono text-gray-400">{row.aadhar || '—'}</td>
                         <td className="px-3 py-1.5">{row.college || defaultCollege || 'Not Specified'}</td>
+                        <td className={`px-3 py-1.5 ${accommodation && !readGender(row.gender) ? 'text-rose-500 font-semibold' : ''}`}>{readGender(row.gender) || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -652,6 +695,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
                   <th className="px-3 py-2.5 border-b dark:border-gray-700 min-w-[130px]">Phone Number *</th>
                   <th className="px-3 py-2.5 border-b dark:border-gray-700 min-w-[130px]">Aadhar / ID</th>
                   <th className="px-3 py-2.5 border-b dark:border-gray-700 min-w-[140px]">College</th>
+                  <th className="px-3 py-2.5 border-b dark:border-gray-700 min-w-[100px]">Gender{accommodation ? ' *' : ''}</th>
                   <th className="px-3 py-2.5 border-b dark:border-gray-700 w-12 text-center"></th>
                 </tr>
               </thead>
@@ -724,6 +768,22 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
                         }`}
                       />
                     </td>
+                    <td className="px-2 py-1.5">
+                      <select
+                        aria-label="Gender"
+                        value={row.gender || ''}
+                        onChange={(e) => updateManualRow(idx, 'gender', e.target.value)}
+                        className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${
+                          dark
+                            ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500'
+                            : 'bg-white border-gray-200 text-gray-900 focus:border-blue-500'
+                        }`}
+                      >
+                        <option value="">—</option>
+                        <option value="MALE">Male</option>
+                        <option value="FEMALE">Female</option>
+                      </select>
+                    </td>
                     <td className="px-2 py-1.5 text-center">
                       <button
                         type="button"
@@ -790,7 +850,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra`;
               <FiCheckCircle size={22} />
               <div>
                 <h3 className="text-base font-bold">Successfully Registered ({successList.length})</h3>
-                <p className="text-xs opacity-80">New accounts are emailed their login details. Everyone with a paid registration gets an email to upload their college ID and Aadhaar; tickets go out from Broadcast tickets after the ID is verified.</p>
+                <p className="text-xs opacity-80">New accounts are emailed their login details. Everyone with a paid registration gets an email to upload their college ID and Aadhaar; the ticket is emailed when the ID is approved.</p>
               </div>
             </div>
           </div>
