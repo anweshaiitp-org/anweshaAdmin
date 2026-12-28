@@ -12,12 +12,6 @@ interface DayWindowsEditorProps {
   onChange: (day: DayDraft) => void;
 }
 
-const DAY_HINTS: Record<number, string> = {
-  1: '3-Day passes',
-  2: '2-Day and 3-Day passes',
-  3: 'All passes'
-};
-
 function WindowSummary({ day, dark }: { day: DayDraft; dark: boolean }) {
   if (!day.opens || !day.closes) {
     return <span className={`text-[11px] ${festMuted(dark)}`}>Not configured</span>;
@@ -48,7 +42,6 @@ export default function DayWindowsEditor({ days, errors, dark, disabled, onChang
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <p className="text-sm font-bold">Day {day.day}</p>
-                <p className={`text-[11px] ${festMuted(dark)}`}>Valid for {DAY_HINTS[day.day]}</p>
               </div>
               <WindowSummary day={day} dark={dark} />
             </div>

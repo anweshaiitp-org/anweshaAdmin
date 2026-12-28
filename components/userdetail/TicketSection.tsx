@@ -137,7 +137,7 @@ export default function TicketSection({ isDark, userId, userName, canManage, onC
         {([
           ['Pass', data.pass?.label || 'No fest pass'],
           ['Valid on', data.valid_days.length ? data.valid_days.map((day) => `Day ${day}`).join(', ') : 'No day'],
-          ['Accommodation', data.stay ? `Yes, ${data.stay.label}` : data.accommodation ? 'Yes' : 'No'],
+          ['Accommodation', data.accommodation ? 'Yes' : 'No'],
           ['Registered from', data.registered_from.join(', ') || '—']
         ] as const).map(([label, value]) => (
           <div key={label}>
@@ -196,7 +196,7 @@ export default function TicketSection({ isDark, userId, userName, canManage, onC
               tier={data.pass?.tier}
               validDays={data.valid_days}
               events={data.events}
-              stayVariant={data.stay?.variant}
+              stay={data.accommodation}
               registeredFrom={data.registered_from}
               payLater={data.pass?.pay_later}
             />

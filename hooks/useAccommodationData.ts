@@ -21,9 +21,7 @@ export function useAccommodationData(enabled: boolean) {
     total: 0,
     unallotted: 0,
     allotted: 0,
-    notified: 0,
-    basic: 0,
-    pro: 0
+    notified: 0
   });
   const [rooms, setRooms] = useState<Room[]>([]);
   const [config, setConfig] = useState<AccommodationConfig | null>(null);

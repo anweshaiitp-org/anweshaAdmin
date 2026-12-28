@@ -4,7 +4,7 @@ import React, { useCallback } from 'react';
 import Link from 'next/link';
 import { FiAlertTriangle, FiExternalLink, FiRefreshCw } from 'react-icons/fi';
 import type { AdminFestOrder, FestOrderDetail } from '@/types/fest';
-import { ACCOMMODATION_LABELS, CHANNEL_LABELS, GENDER_LABELS, PASS_TIER_LABELS, PAYMENT_METHOD_LABELS } from '@/lib/festConstants';
+import { ACCOMMODATION_LABEL, CHANNEL_LABELS, GENDER_LABELS, PASS_LABEL, PAYMENT_METHOD_LABELS } from '@/lib/festConstants';
 import { fetchFestOrder } from '@/lib/festService';
 import { formatINR, formatIST, isOrderOverdue } from '@/lib/festFormat';
 import { useFestResource } from '@/hooks/useFestResource';
@@ -95,8 +95,6 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
                 <p className="font-medium">{item.label}</p>
                 <p className={`text-[11px] ${festMuted(dark)}`}>
                   {[
-                    item.pass_tier && PASS_TIER_LABELS[item.pass_tier],
-                    item.accommodation_variant && `${ACCOMMODATION_LABELS[item.accommodation_variant]} bed`,
                     item.gender && GENDER_LABELS[item.gender],
                     item.workshop_mode && `${WORKSHOP_MODE_LABELS[item.workshop_mode]} mode`,
                     memberName(item.member_id)
@@ -126,7 +124,7 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
               <div key={`${allocation.room_number}-${index}`} className={`p-3 text-xs ${festInner(dark)}`}>
                 <p className="text-sm font-bold">Room {allocation.room_number}</p>
                 <p className={festMuted(dark)}>
-                  {ACCOMMODATION_LABELS[allocation.variant]} · {GENDER_LABELS[allocation.gender]} · {allocation.beneficiary_ids.length} bed{allocation.beneficiary_ids.length === 1 ? '' : 's'}
+                  {GENDER_LABELS[allocation.gender]} · {allocation.beneficiary_ids.length} bed{allocation.beneficiary_ids.length === 1 ? '' : 's'}
                 </p>
                 <p className="mt-1">{allocation.beneficiary_ids.map((id) => memberName(id) || id).join(', ')}</p>
               </div>
@@ -143,8 +141,9 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
                 <div className="min-w-0">
                   <p className="font-medium truncate">{member.full_name}</p>
                   <p className={`text-[11px] truncate ${festMuted(dark)}`}>
-                    {member.email_id} · {PASS_TIER_LABELS[member.pass_tier]}
-                    {member.accommodation_variant ? ` · ${ACCOMMODATION_LABELS[member.accommodation_variant]} bed` : ''}
+                    {member.email_id}
+                    {member.pass_tier ? ` · ${PASS_LABEL}` : ''}
+                    {member.accommodation ? ` · ${ACCOMMODATION_LABEL}` : ''}
                     {member.anwesha_id ? ` · ${member.anwesha_id}` : ''}
                   </p>
                 </div>

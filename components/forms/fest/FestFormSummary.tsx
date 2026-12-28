@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { FiAlertTriangle, FiCheckCircle, FiClock, FiDollarSign, FiShoppingCart, FiUsers } from 'react-icons/fi';
 import type { AdminFestFormDetail } from '@/types/fest';
-import { ACCOMMODATION_LABELS, GENDER_LABELS, MEMBER_STATUS_LABELS, MEMBER_STATUSES } from '@/lib/festConstants';
+import { GENDER_LABELS, MEMBER_STATUS_LABELS, MEMBER_STATUSES } from '@/lib/festConstants';
 import { formatINR, formatIST } from '@/lib/festFormat';
 import StatTile from '@/components/fest/StatTile';
 import { festCard, festDivide, festMuted, festTableHead } from '@/components/fest/styles';
@@ -52,7 +52,7 @@ export default function FestFormSummary({ detail, dark, onShowOverdue }: FestFor
 
       <section className={`overflow-hidden ${festCard(dark)}`}>
         <div className="p-5 pb-3">
-          <h3 className="text-sm font-bold">Beds by variant and gender</h3>
+          <h3 className="text-sm font-bold">Beds by gender</h3>
           <p className={`text-xs ${festMuted(dark)}`}>Booked beds are confirmed; payment due beds belong to pay-later orders; requested beds are on draft or in-checkout members.</p>
         </div>
         {!hasBeds ? (
@@ -62,7 +62,6 @@ export default function FestFormSummary({ detail, dark, onShowOverdue }: FestFor
             <table className="w-full text-left text-sm">
               <thead className={festTableHead(dark)}>
                 <tr>
-                  <th className="py-2.5 px-5">Variant</th>
                   <th className="py-2.5 px-5">Gender</th>
                   <th className="py-2.5 px-5 text-right">Booked</th>
                   <th className="py-2.5 px-5 text-right">Payment due</th>
@@ -72,9 +71,8 @@ export default function FestFormSummary({ detail, dark, onShowOverdue }: FestFor
               </thead>
               <tbody className={festDivide(dark)}>
                 {beds.map((row) => (
-                  <tr key={`${row.variant}-${row.gender}`}>
-                    <td className="py-2.5 px-5 font-semibold">{ACCOMMODATION_LABELS[row.variant]}</td>
-                    <td className="py-2.5 px-5">{GENDER_LABELS[row.gender]}</td>
+                  <tr key={row.gender}>
+                    <td className="py-2.5 px-5 font-semibold">{GENDER_LABELS[row.gender]}</td>
                     <td className="py-2.5 px-5 text-right tabular-nums text-emerald-500 font-semibold">{row.booked}</td>
                     <td className="py-2.5 px-5 text-right tabular-nums text-amber-500 font-semibold">{row.due}</td>
                     <td className="py-2.5 px-5 text-right tabular-nums">{row.pending}</td>

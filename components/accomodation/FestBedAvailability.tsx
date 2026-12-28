@@ -33,7 +33,7 @@ export default function FestBedAvailability({ isDarkMode: d }: Props) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-black">Fest bed availability</h3>
-          <p className="text-xs text-gray-500">Live beds by variant and gender across active rooms. Accommodation covers all three days.</p>
+          <p className="text-xs text-gray-500">Live beds by gender across active rooms. Accommodation covers all three days.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {data?.config && (
@@ -43,7 +43,7 @@ export default function FestBedAvailability({ isDarkMode: d }: Props) {
           )}
           {data?.config && (
             <span className="text-xs text-gray-500">
-              Basic {formatINR(data.config.accommodation_prices.BASIC)} · Pro {formatINR(data.config.accommodation_prices.PRO)}
+              {formatINR(data.config.accommodation_price)} per person
             </span>
           )}
           <Link href="/admin/fest" className="inline-flex items-center gap-1 text-xs font-bold text-teal-600 hover:underline">

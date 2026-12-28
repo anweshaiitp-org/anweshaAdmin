@@ -21,7 +21,6 @@ const getAuthHeaders = () => ({
 
 export async function fetchAccommodationRequests(params?: {
   allotted?: 'true' | 'false' | 'all';
-  variant?: string;
   gender?: string;
   search?: string;
 }): Promise<{
@@ -31,7 +30,6 @@ export async function fetchAccommodationRequests(params?: {
 }> {
   const sp = new URLSearchParams();
   if (params?.allotted) sp.set('allotted', params.allotted);
-  if (params?.variant && params.variant !== 'ALL') sp.set('variant', params.variant);
   if (params?.gender && params.gender !== 'ALL') sp.set('gender', params.gender);
   if (params?.search) sp.set('search', params.search);
 

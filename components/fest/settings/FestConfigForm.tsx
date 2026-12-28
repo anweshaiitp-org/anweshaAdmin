@@ -93,7 +93,7 @@ export default function FestConfigForm({ config, dark, canManage, onSaved }: Fes
           />
           <ToggleSwitch
             label="Accommodation booking open"
-            description="Show Basic and Pro beds on the website. Beds are always booked with a pass."
+            description="Sell accommodation on the website. It is always booked with a pass."
             badge={draft.accommodation_on_sale ? 'Open' : 'Closed'}
             isDark={dark}
             disabled={disabled}
@@ -159,13 +159,13 @@ export default function FestConfigForm({ config, dark, canManage, onSaved }: Fes
 
       <Card dark={dark} icon={FiDollarSign} title="Pricing" subtitle="Prices in INR. Changes apply to new checkouts only.">
         <PricingEditor
-          passPrices={draft.pass_prices}
-          stayPrices={draft.accommodation_prices}
+          passPrice={draft.pass_price}
+          stayPrice={draft.accommodation_price}
           errors={visibleErrors}
           dark={dark}
           disabled={disabled}
-          onPassChange={(tier, value) => patch({ pass_prices: { ...draft.pass_prices, [tier]: value } })}
-          onStayChange={(variant, value) => patch({ accommodation_prices: { ...draft.accommodation_prices, [variant]: value } })}
+          onPassChange={(value) => patch({ pass_price: value })}
+          onStayChange={(value) => patch({ accommodation_price: value })}
         />
       </Card>
 

@@ -68,7 +68,6 @@ export default function UserAccommodationSection({
       .filter(
         (r) =>
           r.status === 'ACTIVE' &&
-          (r.variant || 'BASIC') === record.accommodation_variant &&
           (!record.gender || r.gender === record.gender)
       )
       .sort((a, b) => a.room_number.localeCompare(b.room_number, undefined, { numeric: true }));
@@ -136,9 +135,9 @@ export default function UserAccommodationSection({
         <div className="space-y-4">
           <div className={`p-4 rounded-2xl border grid grid-cols-2 md:grid-cols-4 gap-4 text-xs ${isDark ? 'bg-slate-900/50 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
             <div>
-              <p className="text-gray-500 uppercase font-bold">Opted Type</p>
+              <p className="text-gray-500 uppercase font-bold">Gender</p>
               <p className="text-sm font-black mt-0.5">
-                {record.accommodation_variant === 'PRO' ? 'Pro (Premium)' : 'Basic'} · {record.gender || 'N/A'}
+                {record.gender || 'N/A'}
               </p>
             </div>
             <div>

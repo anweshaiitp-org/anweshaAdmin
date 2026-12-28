@@ -22,35 +22,7 @@ function Kpi({ dark, label, icon, tint, value, sub, subCls = 'text-gray-500', va
   );
 }
 
-function GenderCard({ dark, title, dot, bar, data }: any) {
-  const pct = data.capacity > 0 ? Math.min(100, (data.occupancy / data.capacity) * 100) : 0;
-  return (
-    <div className={`p-6 rounded-3xl border ${cardCls(dark)}`}>
-      <h3 className="text-lg font-black mb-4 flex items-center gap-2">
-        <span className={`w-3 h-3 rounded-full ${dot}`} />
-        {title}
-      </h3>
-      <div className="space-y-4">
-        <div>
-          <div className="flex justify-between text-sm font-bold mb-1">
-            <span>Allotted Occupancy</span>
-            <span>{data.occupancy} / {data.capacity} Beds</span>
-          </div>
-          <div className="w-full bg-gray-200 dark:bg-gray-700 h-3.5 rounded-full overflow-hidden">
-            <div className={`${bar} h-full rounded-full transition-all duration-500`} style={{ width: `${pct}%` }} />
-          </div>
-        </div>
-        <div className="flex justify-between text-xs text-gray-500 font-semibold pt-2 border-t border-gray-100 dark:border-gray-700">
-          <span>Remaining Available (after requests): <strong>{data.available} beds</strong></span>
-          <span>Allotted: <strong>{pct.toFixed(1)}%</strong></span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function BreakdownCard({ dark, item }: { dark: boolean; item: AccommodationBreakdownItem }) {
-  const isPro = item.variant === 'PRO';
   const isMale = item.gender === 'MALE';
   const pctAllotted = item.capacity > 0 ? Math.min(100, (item.allotted / item.capacity) * 100) : 0;
   const pctPending = item.capacity > 0 ? Math.min(100 - pctAllotted, (item.unallotted_requests / item.capacity) * 100) : 0;
@@ -58,14 +30,9 @@ function BreakdownCard({ dark, item }: { dark: boolean; item: AccommodationBreak
   return (
     <div className={`p-5 rounded-3xl border ${cardCls(dark)}`}>
       <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <span className={`px-2.5 py-0.5 rounded-full text-xs font-black ${isPro ? 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
-            {isPro ? 'Pro (Premium)' : 'Basic'}
-          </span>
-          <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${isMale ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' : 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300'}`}>
-            {item.gender}
-          </span>
-        </div>
+        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${isMale ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' : 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300'}`}>
+          {item.gender}
+        </span>
         <span className="text-xs font-bold text-gray-500">{item.rooms} active room{item.rooms === 1 ? '' : 's'}</span>
       </div>
 
@@ -120,7 +87,7 @@ function OverviewTab({ stats, isDarkMode: d, onOpenAutoAllot }: Props) {
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-black">Capacity &amp; Requests by Room Type &amp; Gender</h2>
+              <h2 className="text-lg font-black">Capacity &amp; Requests by Gender</h2>
               <p className="text-xs text-gray-500">Sum of active room beds compared against allotted beds and unallotted user requests.</p>
             </div>
             <div className="flex items-center gap-2">
@@ -136,16 +103,11 @@ function OverviewTab({ stats, isDarkMode: d, onOpenAutoAllot }: Props) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {breakdown.map((item) => (
-              <BreakdownCard key={`${item.variant}#${item.gender}`} dark={d} item={item} />
+              <BreakdownCard key={item.gender} dark={d} item={item} />
             ))}
           </div>
         </div>
       )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <GenderCard dark={d} title="Male Accommodation" dot="bg-blue-500" bar="bg-blue-600" data={stats.rooms.male} />
-        <GenderCard dark={d} title="Female Accommodation" dot="bg-pink-500" bar="bg-pink-600" data={stats.rooms.female} />
-      </div>
     </div>
   );
 }

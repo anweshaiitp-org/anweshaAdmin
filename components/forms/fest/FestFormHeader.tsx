@@ -6,7 +6,6 @@ import toast from 'react-hot-toast';
 import { FiArrowLeft, FiCheck, FiCopy, FiExternalLink, FiShare2, FiUser } from 'react-icons/fi';
 import type { CustomFormDetail } from '@/types/forms';
 import type { Event } from '@/types/events';
-import { PASS_TIER_LABELS } from '@/lib/festConstants';
 import { formatINR, formatIST, isPast } from '@/lib/festFormat';
 import { FormTypePill, StatusPill } from '@/components/fest/StatusPill';
 import { getPublicFormUrl } from '@/components/forms/ShareFormModal';
@@ -35,7 +34,6 @@ export default function FestFormHeader({ form, event, dark, canManage, onToggleA
   const capacity = Number(form.max_capacity) || 1;
   const uses = Number(form.current_uses) || 0;
   const pct = Math.min(100, Math.round((uses / capacity) * 100));
-  const tiers = form.allowed_pass_tiers?.length ? form.allowed_pass_tiers.map((tier) => PASS_TIER_LABELS[tier]).join(', ') : 'All passes';
 
   const copy = () => {
     void navigator.clipboard.writeText(url);
@@ -110,7 +108,6 @@ export default function FestFormHeader({ form, event, dark, canManage, onToggleA
               {form.form_type === 'GROUP' && <Fact dark={dark} label="Event" value={<span className="text-amber-500">{event?.name || form.event_id}</span>} />}
               {form.form_type === 'GROUP' && <Fact dark={dark} label="Event fee / member" value={formatINR(form.total_amount)} />}
               <Fact dark={dark} label="Target college" value={form.target_college || 'All colleges'} />
-              <Fact dark={dark} label="Passes allowed" value={tiers} />
               <Fact dark={dark} label="Accommodation" value={(form.form_type === 'CONTINGENT' ? form.allow_accommodation !== false : Boolean(form.allow_accommodation)) ? 'Allowed' : 'Not offered'} />
               {form.allow_pay_later && <Fact dark={dark} label="Payment due" value={formatIST(form.payment_due_at, 'No due date')} />}
               <Fact dark={dark} label="Expires" value={formatIST(form.expires_at, 'Never')} />

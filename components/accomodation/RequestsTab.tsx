@@ -11,11 +11,8 @@ interface Props {
   onOpenAutoAllot: () => void;
 }
 
-const variantLabel = (variant: string) => (variant === 'PRO' ? 'Pro (Premium)' : 'Basic');
-
 function RequestsTab({ requests, isDarkMode: d, onManualAllot, onOpenAutoAllot }: Props) {
   const [search, setSearch] = useState('');
-  const [variant, setVariant] = useState<'ALL' | 'BASIC' | 'PRO'>('ALL');
   const [gender, setGender] = useState<'ALL' | 'MALE' | 'FEMALE'>('ALL');
 
   const unallotted = useMemo(() => requests.filter((r) => !r.allotted), [requests]);
@@ -23,7 +20,6 @@ function RequestsTab({ requests, isDarkMode: d, onManualAllot, onOpenAutoAllot }
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
     return unallotted.filter((r) => {
-      if (variant !== 'ALL' && r.accommodation_variant !== variant) return false;
       if (gender !== 'ALL' && r.gender !== gender) return false;
       if (!q) return true;
       return (
@@ -35,7 +31,7 @@ function RequestsTab({ requests, isDarkMode: d, onManualAllot, onOpenAutoAllot }
         (r.form_id || '').toLowerCase().includes(q)
       );
     });
-  }, [unallotted, variant, gender, search]);
+  }, [unallotted, gender, search]);
 
   return (
     <div className="space-y-4">
@@ -50,18 +46,6 @@ function RequestsTab({ requests, isDarkMode: d, onManualAllot, onOpenAutoAllot }
               placeholder="Search name, Anwesha ID, email, college..."
               className={`w-full pl-10 pr-4 py-2.5 rounded-xl text-sm border focus:outline-none focus:ring-2 focus:ring-teal-500 ${d ? 'bg-gray-900 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'}`}
             />
-          </div>
-
-          <div className="flex items-center gap-1">
-            {(['ALL', 'BASIC', 'PRO'] as const).map((v) => (
-              <button
-                key={v}
-                onClick={() => setVariant(v)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${variant === v ? 'bg-teal-600 text-white' : d ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700'}`}
-              >
-                {v === 'ALL' ? 'All Rooms' : variantLabel(v)}
-              </button>
-            ))}
           </div>
 
           <div className="flex items-center gap-1">
@@ -92,7 +76,7 @@ function RequestsTab({ requests, isDarkMode: d, onManualAllot, onOpenAutoAllot }
           <table className="w-full text-left text-sm">
             <thead className={`border-b text-xs font-extrabold uppercase tracking-wider ${d ? 'bg-gray-900/50 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-100 text-gray-500'}`}>
               <tr>
-                {['Participant', 'Contact & College', 'Opted Room', 'Gender', 'Source', 'Payment Status', 'Requested On'].map((h) => (
+                {['Participant', 'Contact & College', 'Gender', 'Source', 'Payment Status', 'Requested On'].map((h) => (
                   <th key={h} className="p-4">{h}</th>
                 ))}
                 <th className="p-4 text-right">Action</th>
@@ -101,7 +85,7 @@ function RequestsTab({ requests, isDarkMode: d, onManualAllot, onOpenAutoAllot }
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-12 text-center text-gray-500 font-medium">
+                  <td colSpan={7} className="p-12 text-center text-gray-500 font-medium">
                     {unallotted.length === 0
                       ? 'All opted users have been allotted rooms!'
                       : 'No accommodation requests match your filters.'}
@@ -118,11 +102,6 @@ function RequestsTab({ requests, isDarkMode: d, onManualAllot, onOpenAutoAllot }
                       <div className="font-medium">{req.email_id}</div>
                       {req.phone_number && <div className="text-gray-500">{req.phone_number}</div>}
                       {req.college_name && <div className="text-gray-500 truncate max-w-[220px]">{req.college_name}</div>}
-                    </td>
-                    <td className="p-4">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${req.accommodation_variant === 'PRO' ? 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
-                        {variantLabel(req.accommodation_variant)}
-                      </span>
                     </td>
                     <td className="p-4">
                       <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${req.gender === 'MALE' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' : 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300'}`}>

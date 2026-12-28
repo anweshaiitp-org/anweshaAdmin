@@ -14,7 +14,7 @@ interface FestTicketProps {
     tier?: PassTier
     validDays?: FestDayNumber[]
     events?: TicketEvent[]
-    stayVariant?: 'BASIC' | 'PRO'
+    stay?: boolean
     team?: { kind: 'GROUP' | 'CONTINGENT'; label?: string; leader?: boolean } | null
     registeredFrom?: string[]
     payLater?: boolean
@@ -27,20 +27,13 @@ const SERIF = "'DM Serif Display', Georgia, 'Times New Roman', serif"
 const SANS = "'Manrope', 'Poppins', 'Segoe UI', Arial, sans-serif"
 const MONO = "'JetBrains Mono', 'Courier New', monospace"
 
-const TIERS = {
-    ONE_DAY: { name: 'Blaze', title: 'DAY 3', tagline: 'One-Day Pass', code: '1D', c0: '#6b2508', c1: '#e0701b', c2: '#f6a54a', trim: '#ffd29a' },
-    TWO_DAY: { name: 'Aurora', title: 'DAY 2–3', tagline: 'Two-Day Pass', code: '2D', c0: '#063b40', c1: '#149a98', c2: '#5fe0d8', trim: '#a8f1ec' },
-    THREE_DAY: { name: 'Royal', title: 'ALL 3 DAYS', tagline: 'All-Access Pass', code: '3D', c0: '#1a1048', c1: '#5b3fd0', c2: '#9b86ff', trim: '#e7c165' },
-}
+const PASS = { name: 'Royal', title: 'ALL 3 DAYS', tagline: 'All-Access Pass', code: '3D', c0: '#1a1048', c1: '#5b3fd0', c2: '#9b86ff', trim: '#e7c165' }
 
 const EVENTS_ONLY = { name: 'Events', title: 'EVENTS', tagline: 'For the events listed below', code: 'EV', c0: '#4a0d33', c1: '#b32673', c2: '#f07ab6', trim: '#ffc2dd' }
 
-const DEFAULT_DAYS: Record<PassTier, FestDayNumber[]> = { ONE_DAY: [3], TWO_DAY: [2, 3], THREE_DAY: [1, 2, 3] }
+const ALL_DAYS: FestDayNumber[] = [1, 2, 3]
 
-const STAYS = {
-    BASIC: { title: 'STAY · BASIC', detail: 'Shared hall · All 3 days', stops: ['#9aa5b5', '#eef2f7', '#b9c3d0', '#f7f9fc'], ink: '#1f2733' },
-    PRO: { title: 'STAY · PRO', detail: 'Two-bed room · All 3 days', stops: ['#b9862a', '#fbe7a1', '#d4a23e', '#fff3c4'], ink: '#3a2706' },
-}
+const STAY = { title: 'ACCOMMODATION', detail: 'All 3 days', stops: ['#b9862a', '#fbe7a1', '#d4a23e', '#fff3c4'], ink: '#3a2706' }
 
 const STARS = [[36, 54, 1.2], [234, 36, 1], [192, 102, 1.4], [90, 132, 1], [264, 156, 1.2], [24, 186, 0.9], [138, 24, 1.3], [282, 92, 0.9], [60, 98, 0.8]]
 
@@ -104,16 +97,15 @@ function BedIcon({ x, y, color }: { x: number; y: number; color: string }) {
 
 /** The one Anwesha ticket: passes, events, stay and team all on the same design. */
 const FestTicket = React.forwardRef<SVGSVGElement, FestTicketProps>(function FestTicket(
-    { name, anweshaId, college, qrToken, tier, validDays, events = [], stayVariant, team, registeredFrom = [], payLater = false, festDays = [] },
+    { name, anweshaId, college, qrToken, tier, validDays, events = [], stay = false, team, registeredFrom = [], payLater = false, festDays = [] },
     ref
 ) {
-    const t = (tier && TIERS[tier]) || EVENTS_ONLY
-    const days = validDays || (tier && DEFAULT_DAYS[tier]) || []
-    const stay = stayVariant ? STAYS[stayVariant] : null
+    const t = tier ? PASS : EVENTS_ONLY
+    const days = validDays || (tier ? ALL_DAYS : [])
     const hasTeam = Boolean(team?.kind)
     const leader = Boolean(team?.kind && team.leader)
     const reactId = React.useId().replace(/[^A-Za-z0-9]/g, '')
-    const uid = `${reactId}${tier || 'T'}${stayVariant || 'N'}${team?.kind || 'I'}${leader ? 'L' : ''}${payLater ? 'P' : ''}${String(anweshaId || '').replace(/[^A-Za-z0-9]/g, '')}`
+    const uid = `${reactId}${tier || 'T'}${stay ? 'S' : 'N'}${team?.kind || 'I'}${leader ? 'L' : ''}${payLater ? 'P' : ''}${String(anweshaId || '').replace(/[^A-Za-z0-9]/g, '')}`
 
     const offset = payLater ? 22 : 0
     const dayY = 186 + offset
@@ -132,9 +124,9 @@ const FestTicket = React.forwardRef<SVGSVGElement, FestTicketProps>(function Fes
     const collegeText = clip(college?.trim() || '—', 26)
     const teamText = clip(team?.label || '', 34)
     const dayWidth = (W - PAD * 2 - 16) / 3
-    const passCode = `${String(anweshaId || '').slice(-6)}-${t.code}${stayVariant === 'BASIC' ? 'B' : stayVariant === 'PRO' ? 'P' : ''}`
+    const passCode = `${String(anweshaId || '').slice(-6)}-${t.code}${stay ? 'A' : ''}`
     const dateFor = (day: number) => dayDateLabel(festDays.find((entry) => Number(entry.day) === day)?.opens_at)
-    const label = `${t.tagline} for ${name || 'ticket holder'}${stay ? ` with ${stay.title.toLowerCase()}` : ''}${payLater ? ', pay later' : ''}`
+    const label = `${t.tagline} for ${name || 'ticket holder'}${stay ? ' with accommodation' : ''}${payLater ? ', pay later' : ''}`
 
     return (
         <svg
@@ -176,10 +168,10 @@ const FestTicket = React.forwardRef<SVGSVGElement, FestTicketProps>(function Fes
                 </linearGradient>
                 {stay && (
                     <linearGradient id={`ft-stay-${uid}`} x1="0" y1="0" x2="1" y2="0.2">
-                        <stop offset="0%" stopColor={stay.stops[0]} />
-                        <stop offset="35%" stopColor={stay.stops[1]} />
-                        <stop offset="65%" stopColor={stay.stops[2]} />
-                        <stop offset="100%" stopColor={stay.stops[3]} />
+                        <stop offset="0%" stopColor={STAY.stops[0]} />
+                        <stop offset="35%" stopColor={STAY.stops[1]} />
+                        <stop offset="65%" stopColor={STAY.stops[2]} />
+                        <stop offset="100%" stopColor={STAY.stops[3]} />
                     </linearGradient>
                 )}
                 <mask id={`ft-mask-${uid}`}>
@@ -238,7 +230,7 @@ const FestTicket = React.forwardRef<SVGSVGElement, FestTicketProps>(function Fes
                     {t.tagline}
                 </text>
 
-                {([1, 2, 3] as FestDayNumber[]).map((day, index) => {
+                {ALL_DAYS.map((day, index) => {
                     const on = days.includes(day)
                     const x = PAD + index * (dayWidth + 8)
                     const cx = x + dayWidth / 2
@@ -274,12 +266,12 @@ const FestTicket = React.forwardRef<SVGSVGElement, FestTicketProps>(function Fes
                 {stay ? (
                     <g>
                         <rect x="0" y={stayY} width={W} height="50" fill={`url(#ft-stay-${uid})`} />
-                        <BedIcon x={PAD} y={stayY + 13} color={stay.ink} />
-                        <text x="54" y={stayY + 22} fontFamily={SANS} fontWeight="800" fontSize="11.5" letterSpacing="2" fill={stay.ink}>
-                            {stay.title}
+                        <BedIcon x={PAD} y={stayY + 13} color={STAY.ink} />
+                        <text x="54" y={stayY + 22} fontFamily={SANS} fontWeight="800" fontSize="11.5" letterSpacing="2" fill={STAY.ink}>
+                            {STAY.title}
                         </text>
-                        <text x="54" y={stayY + 38} fontFamily={SANS} fontWeight="700" fontSize="10" fill={stay.ink} opacity="0.85">
-                            {stay.detail}
+                        <text x="54" y={stayY + 38} fontFamily={SANS} fontWeight="700" fontSize="10" fill={STAY.ink} opacity="0.85">
+                            {STAY.detail}
                         </text>
                     </g>
                 ) : (

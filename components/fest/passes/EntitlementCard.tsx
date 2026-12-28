@@ -5,7 +5,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { FiExternalLink, FiHome, FiRotateCcw, FiSlash, FiTag, FiUser } from 'react-icons/fi';
 import type { EntitlementLookup, EntitlementView } from '@/types/fest';
-import { ACCOMMODATION_LABELS, CHANNEL_LABELS, GENDER_LABELS } from '@/lib/festConstants';
+import { CHANNEL_LABELS, GENDER_LABELS } from '@/lib/festConstants';
 import { restorePass, revokePass } from '@/lib/festService';
 import { errorMessage, formatIST } from '@/lib/festFormat';
 import ConfirmDialog from '../ConfirmDialog';
@@ -110,7 +110,6 @@ export default function EntitlementCard({ lookup, userId, dark, canManage, onCha
             </div>
             {stay ? (
               <>
-                <Row dark={dark} label="Variant" value={ACCOMMODATION_LABELS[stay.variant]} />
                 <Row dark={dark} label="Room" value={stay.room_number} />
                 <Row dark={dark} label="Gender" value={stay.gender ? GENDER_LABELS[stay.gender] : undefined} />
                 <Row dark={dark} label="Order" value={<OrderLink orderId={stay.order_id} onOpen={onOpenOrder} />} />

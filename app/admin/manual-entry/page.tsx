@@ -5,8 +5,6 @@ import { useAuth } from '@/context/AuthContext';
 import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
 import { submitManualEntry } from '@/lib/userService';
 import type { Event } from '@/types/events';
-import type { AccommodationVariant } from '@/types/fest';
-import { ACCOMMODATION_LABELS, ACCOMMODATION_VARIANTS } from '@/lib/festConstants';
 import toast, { Toaster } from 'react-hot-toast';
 import Link from 'next/link';
 import {
@@ -60,7 +58,6 @@ export default function ManualBulkEntryPage() {
   const [selectedEventId, setSelectedEventId] = useState<string>('');
   const [amountPaid, setAmountPaid] = useState<number>(0);
   const [accommodation, setAccommodation] = useState<boolean>(false);
-  const [stayVariant, setStayVariant] = useState<AccommodationVariant>('BASIC');
   const [defaultCollege, setDefaultCollege] = useState<string>('');
   const [sendVerificationLink, setSendVerificationLink] = useState<boolean>(true);
 
@@ -251,8 +248,7 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra\tM`;
       event_id: selectedEventId.trim() || undefined,
       amount_paid: amountPaid,
       gender: readGender(r.gender),
-      accommodation: accommodation,
-      accommodation_variant: accommodation ? stayVariant : undefined
+      accommodation: accommodation
     }));
 
     setIsSubmitting(true);
@@ -265,7 +261,6 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra\tM`;
         event_id: selectedEventId.trim() || undefined,
         amount_paid: amountPaid,
         accommodation: accommodation,
-        accommodation_variant: accommodation ? stayVariant : undefined,
         sendVerificationLink: sendVerificationLink
       });
 
@@ -316,7 +311,6 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra\tM`;
         event_id: selectedEventId.trim() || undefined,
         amount_paid: amountPaid,
         accommodation: accommodation,
-        accommodation_variant: accommodation ? stayVariant : undefined,
         sendVerificationLink: sendVerificationLink
       });
 
@@ -537,20 +531,6 @@ Rahul Singh\trahul.singh@example.com\t9123456780\t\tBIT Mesra\tM`;
               />
               <span className="text-xs font-semibold">Includes Accommodation</span>
             </label>
-            {accommodation && (
-              <select
-                aria-label="Stay type"
-                value={stayVariant}
-                onChange={(e) => setStayVariant(e.target.value as AccommodationVariant)}
-                className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium outline-none ${
-                  dark ? 'bg-gray-800/80 border-gray-700 text-white' : 'bg-gray-50 border-gray-200 text-gray-900'
-                }`}
-              >
-                {ACCOMMODATION_VARIANTS.map((variant) => (
-                  <option key={variant} value={variant}>{ACCOMMODATION_LABELS[variant]} stay</option>
-                ))}
-              </select>
-            )}
           </div>
         </div>
       </section>

@@ -5,16 +5,13 @@ import { useRouter } from 'next/navigation';
 import { FiCreditCard, FiDollarSign, FiHome, FiTag, FiTrendingUp, FiWifi } from 'react-icons/fi';
 import type { EntitlementStatus, FestOverview, StatusCounts } from '@/types/fest';
 import {
-  ACCOMMODATION_LABELS,
-  ACCOMMODATION_VARIANTS,
   BED_GENDERS,
   ENTITLEMENT_STATUS_LABELS,
   ENTITLEMENT_STATUSES,
   GENDER_LABELS,
   ORDER_STATUS_LABELS,
   ORDER_STATUSES,
-  PASS_TIER_LABELS,
-  PASS_TIERS
+  PASS_LABEL
 } from '@/lib/festConstants';
 import { formatINR } from '@/lib/festFormat';
 import BedAvailabilityGrid from '../BedAvailabilityGrid';
@@ -82,12 +79,9 @@ function Panel({ dark, title, subtitle, children }: { dark: boolean; title: stri
 
 export default function FestOverviewPanel({ overview, dark }: { overview: FestOverview; dark: boolean }) {
   const router = useRouter();
-  const passTotals = PASS_TIERS.map((tier) => sumCounts(overview.passes[tier]));
-  const passMax = Math.max(1, ...passTotals);
-  const activePasses = PASS_TIERS.reduce((sum, tier) => sum + (overview.passes[tier]?.ACTIVE || 0), 0);
-  const duePasses = PASS_TIERS.reduce((sum, tier) => sum + (overview.passes[tier]?.PAYMENT_DUE || 0), 0);
-  const stayKeys = ACCOMMODATION_VARIANTS.flatMap((variant) => BED_GENDERS.map((gender) => ({ key: `${variant}#${gender}`, label: `${ACCOMMODATION_LABELS[variant]} · ${GENDER_LABELS[gender]}` })));
-  const stayMax = Math.max(1, ...stayKeys.map(({ key }) => sumCounts(overview.accommodation[key])));
+  const activePasses = overview.passes.ACTIVE || 0;
+  const duePasses = overview.passes.PAYMENT_DUE || 0;
+  const stayMax = Math.max(1, ...BED_GENDERS.map((gender) => sumCounts(overview.accommodation[gender])));
   const freeBeds = overview.beds.reduce((sum, entry) => sum + entry.available, 0);
 
   return (
@@ -117,25 +111,23 @@ export default function FestOverviewPanel({ overview, dark }: { overview: FestOv
       </Panel>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <Panel dark={dark} title="Passes by tier" subtitle="Issued passes split by status.">
+        <Panel dark={dark} title="Passes" subtitle="Issued passes split by status.">
           <div className="space-y-4">
-            {PASS_TIERS.map((tier) => (
-              <StackedBar key={tier} label={PASS_TIER_LABELS[tier]} counts={overview.passes[tier]} max={passMax} dark={dark} />
-            ))}
+            <StackedBar label={PASS_LABEL} counts={overview.passes} max={Math.max(1, sumCounts(overview.passes))} dark={dark} />
             <Legend dark={dark} />
           </div>
         </Panel>
-        <Panel dark={dark} title="Accommodation bookings" subtitle="Beds booked through passes, by variant and gender.">
+        <Panel dark={dark} title="Accommodation bookings" subtitle="Beds booked through passes, by gender.">
           <div className="space-y-4">
-            {stayKeys.map(({ key, label }) => (
-              <StackedBar key={key} label={label} counts={overview.accommodation[key]} max={stayMax} dark={dark} />
+            {BED_GENDERS.map((gender) => (
+              <StackedBar key={gender} label={GENDER_LABELS[gender]} counts={overview.accommodation[gender]} max={stayMax} dark={dark} />
             ))}
             <Legend dark={dark} />
           </div>
         </Panel>
       </div>
 
-      <Panel dark={dark} title="Bed availability" subtitle="Live capacity of active rooms by variant and gender.">
+      <Panel dark={dark} title="Bed availability" subtitle="Live capacity of active rooms by gender.">
         <BedAvailabilityGrid beds={overview.beds} dark={dark} />
       </Panel>
     </div>

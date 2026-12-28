@@ -22,13 +22,11 @@ export default function ManualAllotModal({ request, rooms, isDarkMode, onClose, 
       rooms
         .filter((r) => {
           if (r.status !== 'ACTIVE') return false;
-          const roomVariant = r.variant || 'BASIC';
-          if (roomVariant !== request.accommodation_variant) return false;
           if (request.gender && r.gender !== request.gender) return false;
           return true;
         })
         .sort((a, b) => a.room_number.localeCompare(b.room_number, undefined, { numeric: true })),
-    [rooms, request.accommodation_variant, request.gender]
+    [rooms, request.gender]
   );
 
   const submit = async (e: React.FormEvent) => {
@@ -79,7 +77,6 @@ export default function ManualAllotModal({ request, rooms, isDarkMode, onClose, 
 
       <form onSubmit={submit} className="space-y-4">
         <div className="p-3.5 rounded-2xl bg-teal-50 dark:bg-teal-950/40 text-xs space-y-1">
-          <p><strong>Opted Room Type:</strong> {request.accommodation_variant === 'PRO' ? 'Pro (Premium)' : 'Basic'}</p>
           <p><strong>Gender:</strong> {request.gender || 'Not specified'}</p>
           {request.college_name && <p><strong>College:</strong> {request.college_name}</p>}
           {request.room_number && <p><strong>Current Room:</strong> {request.room_number} {request.room_address ? `(${request.room_address})` : ''}</p>}
@@ -101,7 +98,7 @@ export default function ManualAllotModal({ request, rooms, isDarkMode, onClose, 
           </select>
           {matchingRooms.length === 0 && (
             <p className="text-xs text-rose-500 mt-1.5 font-semibold">
-              No active {request.accommodation_variant === 'PRO' ? 'Pro' : 'Basic'} ({request.gender}) rooms found. Create or activate one first.
+              No active {request.gender} rooms found. Create or activate one first.
             </p>
           )}
         </div>

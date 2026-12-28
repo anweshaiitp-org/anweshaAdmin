@@ -1,5 +1,5 @@
 import type { CreateFormPayload, CustomFormDetail, PaymentMode, UpdateFormPayload } from '@/types/forms';
-import type { FormType, PassTier } from '@/types/fest';
+import type { FormType } from '@/types/fest';
 import { istInputToIso, isoToIstInput } from '@/lib/festFormat';
 import { paymentLinkError } from '@/lib/paymentLinks';
 
@@ -22,7 +22,6 @@ export interface FormDraft {
   /** How a group pays. */
   payment_mode: PaymentMode;
   prepaid_amount: string;
-  allowed_pass_tiers: PassTier[];
   require_aadhar: boolean;
   allow_accommodation: boolean;
   allow_pay_later: boolean;
@@ -52,7 +51,6 @@ export const emptyFormDraft = (type: FormType = 'EVENT'): FormDraft => ({
   leader_email: '',
   payment_mode: 'ATOMPAY',
   prepaid_amount: '',
-  allowed_pass_tiers: [],
   require_aadhar: false,
   allow_accommodation: type === 'CONTINGENT',
   allow_pay_later: type === 'CONTINGENT',
@@ -79,7 +77,6 @@ export const draftFromForm = (form: CustomFormDetail): FormDraft => {
     // Forms made before this choice existed
     payment_mode: form.payment_mode || (form.is_prepaid ? 'DIRECT' : form.payment_link ? 'LINK' : 'ATOMPAY'),
     prepaid_amount: form.prepaid_amount === undefined ? '' : String(form.prepaid_amount),
-    allowed_pass_tiers: form.allowed_pass_tiers || [],
     require_aadhar: Boolean(form.require_aadhar),
     allow_accommodation: type === 'CONTINGENT' || Boolean(form.allow_accommodation),
     allow_pay_later: type === 'CONTINGENT',
@@ -123,7 +120,6 @@ const festOptions = (draft: FormDraft) => {
   return {
     leader_name: draft.leader_name.trim(),
     leader_email: draft.leader_email.trim().toLowerCase(),
-    allowed_pass_tiers: draft.allowed_pass_tiers,
     require_aadhar: draft.require_aadhar,
     allow_accommodation: draft.allow_accommodation,
     payment_link: draft.form_type === 'GROUP' && draft.payment_mode !== 'LINK' ? '' : draft.payment_link.trim(),

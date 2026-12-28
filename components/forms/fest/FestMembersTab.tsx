@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FiCheck, FiDownload, FiSearch, FiUsers, FiX } from 'react-icons/fi';
 import type { AdminFestFormMember, FormMemberStatus } from '@/types/fest';
-import { ACCOMMODATION_LABELS, MEMBER_STATUS_LABELS, MEMBER_STATUSES, PASS_TIER_LABELS } from '@/lib/festConstants';
+import { ACCOMMODATION_LABEL, MEMBER_STATUS_LABELS, MEMBER_STATUSES, PASS_LABEL } from '@/lib/festConstants';
 import { downloadCsv, formatISTDate } from '@/lib/festFormat';
 import { EntitlementPill, MemberStatusPill } from '@/components/fest/StatusPill';
 import { festCard, festChip, festDivide, festGhostButton, festInput, festMuted, festRowHover, festTableHead } from '@/components/fest/styles';
@@ -34,10 +34,10 @@ const exportMembers = (formId: string, members: AdminFestFormMember[]) =>
       member.college_id_number,
       member.aadhar_number || '',
       member.aadhar_uploaded ? 'Yes' : 'No',
-      PASS_TIER_LABELS[member.pass_tier] || member.pass_tier,
+      member.pass_tier ? PASS_LABEL : '',
       member.entitlement?.pass?.status || '',
       member.entitlement?.pass?.valid_days.join(' ') || '',
-      member.accommodation_variant ? ACCOMMODATION_LABELS[member.accommodation_variant] : '',
+      member.accommodation ? 'Yes' : '',
       member.entitlement?.accommodation?.status || '',
       member.entitlement?.accommodation?.room_number || '',
       member.anwesha_id || '',
@@ -50,7 +50,6 @@ const exportMembers = (formId: string, members: AdminFestFormMember[]) =>
 function MemberRow({ member, dark, onOpenOrder }: { member: AdminFestFormMember; dark: boolean; onOpenOrder: (orderId: string) => void }) {
   const pass = member.entitlement?.pass;
   const stay = member.entitlement?.accommodation;
-  const variant = stay?.variant || member.accommodation_variant;
   return (
     <tr className={festRowHover(dark)}>
       <td className="py-3 px-4 align-top">
@@ -68,14 +67,14 @@ function MemberRow({ member, dark, onOpenOrder }: { member: AdminFestFormMember;
         <MemberStatusPill status={member.status} />
       </td>
       <td className="py-3 px-4 align-top text-xs">
-        <div className="font-semibold mb-1">{PASS_TIER_LABELS[member.pass_tier] || member.pass_tier}</div>
+        <div className="font-semibold mb-1">{member.pass_tier ? PASS_LABEL : '—'}</div>
         <EntitlementPill status={pass?.status} />
         {pass && <div className={`mt-1 ${festMuted(dark)}`}>Days {pass.valid_days.join(', ')}</div>}
       </td>
       <td className="py-3 px-4 align-top text-xs">
-        {variant ? (
+        {stay || member.accommodation ? (
           <>
-            <div className="font-semibold mb-1">{ACCOMMODATION_LABELS[variant]}</div>
+            <div className="font-semibold mb-1">{ACCOMMODATION_LABEL}</div>
             <EntitlementPill status={stay?.status} />
             {stay?.room_number && <div className="mt-1 font-semibold text-violet-500">Room {stay.room_number}</div>}
           </>

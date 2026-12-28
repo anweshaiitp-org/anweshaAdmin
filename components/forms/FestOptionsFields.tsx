@@ -1,7 +1,6 @@
 import React from 'react';
 import ToggleSwitch from '@/components/forms/ToggleSwitch';
 import type { FormDraft, FormDraftErrors } from './formDraft';
-import PassTierPicker from './PassTierPicker';
 import { formError, formHint, formInput, formLabel } from './formStyles';
 
 interface FestOptionsFieldsProps {
@@ -41,15 +40,10 @@ export default function FestOptionsFields({ draft, errors, dark, onPatch }: Fest
         )}
       </div>
 
-      {contingent ? (
+      {contingent && (
         <p className={formHint(dark)}>
           Every contingent member gets the 3-day pass with accommodation, and the contingent pays later. Their passes work at the gate before payment.
         </p>
-      ) : (
-      <div>
-        <label className={formLabel}>Allowed pass types</label>
-        <PassTierPicker value={draft.allowed_pass_tiers} dark={dark} onChange={(tiers) => onPatch({ allowed_pass_tiers: tiers })} />
-      </div>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

@@ -1,14 +1,14 @@
 import React from 'react';
 import type { Event } from '@/types/events';
 import type { TicketSendMode, TicketSendRequest, TicketTarget } from '@/types/tickets';
-import { FEST_DAYS, PASS_TIER_LABELS, PASS_TIERS } from '@/lib/festConstants';
+import { FEST_DAYS } from '@/lib/festConstants';
 import { TICKET_SOURCES } from '@/lib/ticketService';
 import { festCard, festChip, festInput, festLabel, festMuted } from '../fest/styles';
 
 const TARGETS: { value: TicketTarget; label: string }[] = [
   { value: 'ALL', label: 'Everyone' },
   { value: 'EVENT', label: 'One event' },
-  { value: 'PASS', label: 'Fest passes' },
+  { value: 'PASS', label: 'Everyone with a pass' },
   { value: 'DAY', label: 'Valid on a day' }
 ];
 
@@ -57,11 +57,6 @@ export default function TicketFiltersForm({ value, events, dark, disabled, onCha
               </option>
             ))}
           </select>
-        )}
-        {value.target === 'PASS' && (
-          <div className="flex flex-wrap gap-2 mt-3">
-            {PASS_TIERS.map((tier) => chip(tier, PASS_TIER_LABELS[tier], Boolean(value.pass_tiers?.includes(tier)), () => patch({ pass_tiers: toggled(value.pass_tiers || [], tier) })))}
-          </div>
         )}
         {value.target === 'DAY' && (
           <div className="flex flex-wrap gap-2 mt-3">

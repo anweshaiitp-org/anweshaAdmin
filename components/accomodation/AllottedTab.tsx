@@ -13,7 +13,6 @@ interface Props {
 
 function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot }: Props) {
   const [search, setSearch] = useState('');
-  const [variant, setVariant] = useState<'ALL' | 'BASIC' | 'PRO'>('ALL');
   const [gender, setGender] = useState<'ALL' | 'MALE' | 'FEMALE'>('ALL');
 
   const allotted = useMemo(() => requests.filter((r) => r.allotted), [requests]);
@@ -21,7 +20,6 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot }: Pr
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
     return allotted.filter((r) => {
-      if (variant !== 'ALL' && r.accommodation_variant !== variant) return false;
       if (gender !== 'ALL' && r.gender !== gender) return false;
       if (!q) return true;
       return (
@@ -33,7 +31,7 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot }: Pr
         (r.college_name || '').toLowerCase().includes(q)
       );
     });
-  }, [allotted, variant, gender, search]);
+  }, [allotted, gender, search]);
 
   return (
     <div className="space-y-4">
@@ -67,15 +65,6 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot }: Pr
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {(['ALL', 'BASIC', 'PRO'] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => setVariant(v)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${variant === v ? 'bg-teal-600 text-white' : d ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-700'}`}
-            >
-              {v === 'ALL' ? 'All Types' : v === 'PRO' ? 'Pro (Premium)' : 'Basic'}
-            </button>
-          ))}
           {(['ALL', 'MALE', 'FEMALE'] as const).map((g) => (
             <button
               key={g}
@@ -93,7 +82,7 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot }: Pr
           <table className="w-full text-left text-sm">
             <thead className={`border-b text-xs font-extrabold uppercase tracking-wider ${d ? 'bg-gray-900/50 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-100 text-gray-500'}`}>
               <tr>
-                {['Participant', 'Contact & College', 'Type & Gender', 'Allotted Room', 'Payment'].map((h) => (
+                {['Participant', 'Contact & College', 'Gender', 'Allotted Room', 'Payment'].map((h) => (
                   <th key={h} className="p-4">{h}</th>
                 ))}
                 <th className="p-4 text-right">Actions</th>
@@ -119,14 +108,9 @@ function AllottedTab({ requests, isDarkMode: d, onEditAllotment, onUnallot }: Pr
                       {req.college_name && <div className="text-gray-500 truncate max-w-[200px]">{req.college_name}</div>}
                     </td>
                     <td className="p-4">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${req.accommodation_variant === 'PRO' ? 'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'}`}>
-                          {req.accommodation_variant === 'PRO' ? 'Pro' : 'Basic'}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${req.gender === 'MALE' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' : 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300'}`}>
-                          {req.gender}
-                        </span>
-                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${req.gender === 'MALE' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' : 'bg-pink-100 text-pink-800 dark:bg-pink-950 dark:text-pink-300'}`}>
+                        {req.gender}
+                      </span>
                     </td>
                     <td className="p-4">
                       <span className="px-2.5 py-1 rounded-lg bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 font-black text-xs">

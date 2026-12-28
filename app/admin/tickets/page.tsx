@@ -21,9 +21,8 @@ import TicketPreviewCard from '@/components/tickets/TicketPreviewCard';
 
 const POLL_MS = 4000;
 
-const missingChoice = ({ target, event_id, pass_tiers, days }: TicketSendRequest) => {
+const missingChoice = ({ target, event_id, days }: TicketSendRequest) => {
   if (target === 'EVENT' && !event_id) return 'Choose an event to see who gets the ticket.';
-  if (target === 'PASS' && !pass_tiers?.length) return 'Choose at least one pass.';
   if (target === 'DAY' && !days?.length) return 'Choose at least one day.';
   return '';
 };

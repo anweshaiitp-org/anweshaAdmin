@@ -1,5 +1,5 @@
-import type { AccommodationVariant, FestConfig, FestConfigUpdate, FestDay, FestDayNumber, PassTier } from '@/types/fest';
-import { ACCOMMODATION_VARIANTS, FEST_DAYS, PASS_TIERS } from '@/lib/festConstants';
+import type { FestConfig, FestConfigUpdate, FestDay, FestDayNumber } from '@/types/fest';
+import { FEST_DAYS } from '@/lib/festConstants';
 import { hoursBetween, istInputToIso, isoToIstInput } from '@/lib/festFormat';
 
 export interface DayDraft {
@@ -11,8 +11,8 @@ export interface DayDraft {
 
 export interface ConfigDraft {
   days: DayDraft[];
-  pass_prices: Record<PassTier, string>;
-  accommodation_prices: Record<AccommodationVariant, string>;
+  pass_price: string;
+  accommodation_price: string;
   passes_on_sale: boolean;
   accommodation_on_sale: boolean;
   require_aadhar_for_passes: boolean;
@@ -41,10 +41,8 @@ export const toDraft = (config: FestConfig): ConfigDraft => ({
       closes: isoToIstInput(existing?.closes_at)
     };
   }),
-  pass_prices: Object.fromEntries(PASS_TIERS.map((tier) => [tier, String(config.pass_prices[tier] ?? 0)])) as Record<PassTier, string>,
-  accommodation_prices: Object.fromEntries(
-    ACCOMMODATION_VARIANTS.map((variant) => [variant, String(config.accommodation_prices[variant] ?? 0)])
-  ) as Record<AccommodationVariant, string>,
+  pass_price: String(config.pass_price ?? 0),
+  accommodation_price: String(config.accommodation_price ?? 0),
   passes_on_sale: config.passes_on_sale,
   accommodation_on_sale: config.accommodation_on_sale,
   require_aadhar_for_passes: config.require_aadhar_for_passes,
@@ -87,14 +85,10 @@ export const validateDraft = (draft: ConfigDraft): DraftErrors => {
       errors[`day-${ordered[index].day}`] = `Overlaps with Day ${ordered[index - 1].day}`;
     }
   }
-  for (const tier of PASS_TIERS) {
-    const error = priceError(draft.pass_prices[tier]);
-    if (error) errors[`pass-${tier}`] = error;
-  }
-  for (const variant of ACCOMMODATION_VARIANTS) {
-    const error = priceError(draft.accommodation_prices[variant]);
-    if (error) errors[`stay-${variant}`] = error;
-  }
+  const passError = priceError(draft.pass_price);
+  if (passError) errors.pass_price = passError;
+  const stayError = priceError(draft.accommodation_price);
+  if (stayError) errors.accommodation_price = stayError;
   const hold = Number(draft.checkout_hold_minutes);
   if (!Number.isInteger(hold) || hold < 15 || hold > 120) errors.hold = 'Whole minutes between 15 and 120';
   if (draft.test_enabled) {
@@ -115,8 +109,8 @@ export const toPayload = (draft: ConfigDraft): FestConfigUpdate => {
     }));
   return {
     days,
-    pass_prices: Object.fromEntries(PASS_TIERS.map((tier) => [tier, Number(draft.pass_prices[tier])])),
-    accommodation_prices: Object.fromEntries(ACCOMMODATION_VARIANTS.map((variant) => [variant, Number(draft.accommodation_prices[variant])])),
+    pass_price: Number(draft.pass_price),
+    accommodation_price: Number(draft.accommodation_price),
     passes_on_sale: draft.passes_on_sale,
     accommodation_on_sale: draft.accommodation_on_sale,
     require_aadhar_for_passes: draft.require_aadhar_for_passes,
@@ -132,8 +126,8 @@ export const toPayload = (draft: ConfigDraft): FestConfigUpdate => {
 
 export const draftWarnings = (draft: ConfigDraft): string[] => {
   const warnings: string[] = [];
-  if (draft.passes_on_sale && PASS_TIERS.some((tier) => Number(draft.pass_prices[tier]) === 0)) {
-    warnings.push('Passes are on sale but at least one pass price is ₹0.');
+  if (draft.passes_on_sale && Number(draft.pass_price) === 0) {
+    warnings.push('Passes are on sale but the pass price is ₹0, so nobody can buy one.');
   }
   if (draft.passes_on_sale && !draft.days.some((day) => day.opens && day.closes)) {
     warnings.push('Passes are on sale but no fest day windows are set, so the gate cannot admit anyone.');
@@ -141,8 +135,8 @@ export const draftWarnings = (draft: ConfigDraft): string[] => {
   if (draft.tickets_on_dashboard && draft.days.some((day) => !day.opens || !day.closes)) {
     warnings.push('Tickets are shown on the dashboard but not every fest day has its times set. The gate refuses everyone on a day without times.');
   }
-  if (draft.accommodation_on_sale && ACCOMMODATION_VARIANTS.some((variant) => Number(draft.accommodation_prices[variant]) === 0)) {
-    warnings.push('Accommodation is on sale but at least one variant price is ₹0.');
+  if (draft.accommodation_on_sale && Number(draft.accommodation_price) === 0) {
+    warnings.push('Accommodation is on sale but its price is ₹0, so nobody can buy it.');
   }
   if (draft.accommodation_on_sale && !draft.passes_on_sale) {
     warnings.push('Accommodation is always bought with a pass. With passes off sale, only existing pass holders can book beds.');

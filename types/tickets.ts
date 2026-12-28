@@ -9,7 +9,6 @@ export type TicketAction = 'generate' | 'revoke' | 'restore' | 'reset-qr';
 export interface TicketFilters {
   target: TicketTarget;
   event_id?: string;
-  pass_tiers?: PassTier[];
   days?: FestDayNumber[];
   sources: RegistrationSource[];
 }
@@ -75,7 +74,6 @@ export interface TicketDetails {
   college: string;
   pass: { tier: PassTier; label: string; valid_days: FestDayNumber[]; status: EntitlementStatus; pay_later: boolean } | null;
   accommodation: boolean;
-  stay: { variant: 'BASIC' | 'PRO'; label: string } | null;
   events: TicketEvent[];
   valid_days: FestDayNumber[];
   registered_from: string[];

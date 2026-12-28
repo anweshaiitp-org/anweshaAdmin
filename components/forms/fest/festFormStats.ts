@@ -1,9 +1,8 @@
-import type { AccommodationVariant, AdminFestFormDetail, AdminFestFormMember, BedGender, FormMemberStatus } from '@/types/fest';
-import { ACCOMMODATION_VARIANTS, BED_GENDERS, MEMBER_STATUSES } from '@/lib/festConstants';
+import type { AdminFestFormDetail, AdminFestFormMember, BedGender, FormMemberStatus } from '@/types/fest';
+import { BED_GENDERS, MEMBER_STATUSES } from '@/lib/festConstants';
 import { isOrderOverdue } from '@/lib/festFormat';
 
 export interface BedRow {
-  variant: AccommodationVariant;
   gender: BedGender;
   booked: number;
   due: number;
@@ -47,16 +46,13 @@ export const summarizeAmounts = (detail: AdminFestFormDetail): AmountSummary => 
 };
 
 export const summarizeBeds = (members: AdminFestFormMember[]): BedRow[] => {
-  const rows: BedRow[] = ACCOMMODATION_VARIANTS.flatMap((variant) =>
-    BED_GENDERS.map((gender) => ({ variant, gender, booked: 0, due: 0, pending: 0, rooms: [] as string[] }))
-  );
+  const rows: BedRow[] = BED_GENDERS.map((gender) => ({ gender, booked: 0, due: 0, pending: 0, rooms: [] }));
   for (const member of members) {
     if (member.status === 'CANCELLED') continue;
     const stay = member.entitlement?.accommodation;
-    const variant = stay?.variant || member.accommodation_variant;
     const gender = stay?.gender || asBedGender(member.gender);
-    if (!variant || !gender) continue;
-    const row = rows.find((entry) => entry.variant === variant && entry.gender === gender);
+    if (!(stay || member.accommodation) || !gender) continue;
+    const row = rows.find((entry) => entry.gender === gender);
     if (!row) continue;
     if (stay?.status === 'ACTIVE') row.booked += 1;
     else if (stay?.status === 'PAYMENT_DUE') row.due += 1;

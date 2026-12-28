@@ -1,4 +1,3 @@
-import type { AccommodationVariant } from '@/types/fest';
 import type {
   UserProfile,
   EditProfilePayload,
@@ -471,7 +470,6 @@ export async function submitManualEntry(payload: {
   event_id?: string;
   amount_paid?: number;
   accommodation?: boolean;
-  accommodation_variant?: AccommodationVariant;
   sendVerificationLink?: boolean;
   send_verification_link?: boolean;
   send_document_verification_mail?: boolean;

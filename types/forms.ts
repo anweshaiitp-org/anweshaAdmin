@@ -1,4 +1,4 @@
-import type { FormType, PassTier } from '@/types/fest';
+import type { FormType } from '@/types/fest';
 import type { Event } from '@/types/events';
 
 export type PaymentMode = 'ATOMPAY' | 'LINK' | 'DIRECT';
@@ -48,7 +48,6 @@ export interface CustomFormDetail {
   allow_pay_later?: boolean;
   payment_due_at?: string;
   require_aadhar?: boolean;
-  allowed_pass_tiers?: PassTier[];
   allow_accommodation?: boolean;
   payment_link?: string | null;
   is_active: boolean;
@@ -68,7 +67,6 @@ export interface FestFormOptions {
   payment_mode?: PaymentMode;
   prepaid_amount?: number | null;
   leader_email?: string;
-  allowed_pass_tiers?: PassTier[];
   require_aadhar?: boolean;
   allow_accommodation?: boolean;
   allow_pay_later?: boolean;

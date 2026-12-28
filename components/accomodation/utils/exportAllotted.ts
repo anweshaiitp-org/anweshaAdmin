@@ -15,7 +15,6 @@ export function exportToCSV(list: FestAccommodationRequest[]) {
       'Phone',
       'College',
       'Gender',
-      'Room Type',
       'Room Number',
       'Hostel Address',
       'Source',
@@ -30,7 +29,6 @@ export function exportToCSV(list: FestAccommodationRequest[]) {
       csvQuoted(r.phone_number || ''),
       csvQuoted((r.college_name || '')),
       csvQuoted(r.gender || ''),
-      csvQuoted(r.accommodation_variant === 'PRO' ? 'Pro (Premium)' : 'Basic'),
       csvQuoted(r.room_number || r.room_id || 'N/A'),
       csvQuoted((r.room_address || '')),
       csvQuoted(r.source),
@@ -71,14 +69,13 @@ export async function exportToPDF(list: FestAccommodationRequest[]) {
 
     autoTable(doc, {
       startY: 34,
-      head: [['#', 'Anwesha ID', 'Name', 'Email / Phone', 'College', 'Type', 'Gender', 'Room', 'Hostel']],
+      head: [['#', 'Anwesha ID', 'Name', 'Email / Phone', 'College', 'Gender', 'Room', 'Hostel']],
       body: list.map((r, i) => [
         i + 1,
         r.anwesha_id,
         r.full_name,
         `${r.email_id}\n${r.phone_number || ''}`,
         r.college_name || '-',
-        r.accommodation_variant === 'PRO' ? 'Pro' : 'Basic',
         r.gender || '-',
         r.room_number || r.room_id || '-',
         r.room_address || '-'

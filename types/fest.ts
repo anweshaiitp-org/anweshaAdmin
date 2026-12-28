@@ -1,8 +1,8 @@
 import type { RegistrationSource } from '@/types/tickets';
 import type { WorkshopMode } from '@/types/workshops';
 
-export type PassTier = 'ONE_DAY' | 'TWO_DAY' | 'THREE_DAY';
-export type AccommodationVariant = 'BASIC' | 'PRO';
+/** Only one pass is sold: it covers the whole fest. */
+export type PassTier = 'THREE_DAY';
 export type BedGender = 'MALE' | 'FEMALE';
 export type EntitlementStatus = 'ACTIVE' | 'PAYMENT_DUE' | 'CANCELLED' | 'REVOKED';
 export type FormType = 'EVENT' | 'GROUP' | 'CONTINGENT';
@@ -31,8 +31,8 @@ export interface FestTestWindow {
 export interface FestConfig {
   id: string;
   days: FestDay[];
-  pass_prices: Record<PassTier, number>;
-  accommodation_prices: Record<AccommodationVariant, number>;
+  pass_price: number;
+  accommodation_price: number;
   passes_on_sale: boolean;
   accommodation_on_sale: boolean;
   require_aadhar_for_passes: boolean;
@@ -47,8 +47,8 @@ export interface FestConfig {
 
 export interface FestConfigUpdate {
   days?: FestDay[];
-  pass_prices?: Partial<Record<PassTier, number>>;
-  accommodation_prices?: Partial<Record<AccommodationVariant, number>>;
+  pass_price?: number;
+  accommodation_price?: number;
   passes_on_sale?: boolean;
   accommodation_on_sale?: boolean;
   require_aadhar_for_passes?: boolean;
@@ -60,7 +60,6 @@ export interface FestConfigUpdate {
 }
 
 export interface BedAvailability {
-  variant: AccommodationVariant;
   gender: BedGender;
   capacity: number;
   occupied: number;
@@ -71,8 +70,8 @@ export interface BedAvailability {
 export type StatusCounts<S extends string> = Partial<Record<S, number>>;
 
 export interface FestOverview {
-  passes: Partial<Record<PassTier, StatusCounts<EntitlementStatus>>>;
-  accommodation: Record<string, StatusCounts<EntitlementStatus>>;
+  passes: StatusCounts<EntitlementStatus>;
+  accommodation: Partial<Record<BedGender, StatusCounts<EntitlementStatus>>>;
   beds: BedAvailability[];
   orders: StatusCounts<OrderStatus>;
   revenue: {
@@ -88,7 +87,6 @@ export interface OrderItem {
   amount: number;
   member_id?: string;
   pass_tier?: PassTier;
-  accommodation_variant?: AccommodationVariant;
   gender?: BedGender;
   event_id?: string;
   workshop_id?: string;
@@ -98,7 +96,6 @@ export interface OrderItem {
 export interface RoomAllocation {
   room_id?: string;
   room_number: string;
-  variant: AccommodationVariant;
   gender: BedGender;
   beneficiary_ids: string[];
 }
@@ -167,8 +164,8 @@ export interface FestFormMember {
   college_id_number: string;
   aadhar_number?: string;
   aadhar_uploaded: boolean;
-  pass_tier: PassTier;
-  accommodation_variant?: AccommodationVariant;
+  pass_tier?: PassTier;
+  accommodation?: boolean;
   order_id?: string;
   user_id?: string;
   anwesha_id?: string;
@@ -193,7 +190,6 @@ export interface PassEntitlement {
 }
 
 export interface AccommodationEntitlement {
-  variant: AccommodationVariant;
   label: string;
   status?: EntitlementStatus;
   room_number?: string;
@@ -243,7 +239,6 @@ export interface AdminFestForm {
   allow_pay_later: boolean;
   payment_due_at?: string;
   require_aadhar: boolean;
-  allowed_pass_tiers: PassTier[];
   allow_accommodation: boolean;
   coupons_enabled: boolean;
   expires_at?: string;

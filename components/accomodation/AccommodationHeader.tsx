@@ -25,7 +25,7 @@ function AccommodationHeader({
         <div>
           <h1 className="text-2xl md:text-3xl font-black tracking-tight">Accommodation Admin Controller</h1>
           <p className="text-sm text-teal-100 mt-0.5">
-            View Basic &amp; Pro (Premium) stay requests, and allot rooms automatically or by hand.
+            View accommodation requests, and allot rooms automatically or by hand.
           </p>
         </div>
       </div>

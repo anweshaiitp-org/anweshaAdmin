@@ -1,10 +1,9 @@
-import type { AccommodationVariant, BedGender, EntitlementStatus, OrderChannel } from '@/types/fest';
+import type { BedGender, EntitlementStatus, OrderChannel } from '@/types/fest';
 
 export interface Room {
   id: string;
   room_number: string;
   gender: BedGender;
-  variant?: AccommodationVariant;
   total_capacity: number;
   current_occupancy: number;
   status: 'ACTIVE' | 'INACTIVE';
@@ -21,7 +20,6 @@ export interface FestAccommodationRequest {
   phone_number?: string;
   college_name?: string;
   gender?: BedGender;
-  accommodation_variant: AccommodationVariant;
   accommodation_status: EntitlementStatus;
   source: OrderChannel;
   form_id?: string | null;
@@ -42,12 +40,9 @@ export interface AccommodationRequestCounts {
   unallotted: number;
   allotted: number;
   notified: number;
-  basic: number;
-  pro: number;
 }
 
 export interface AccommodationBreakdownItem {
-  variant: AccommodationVariant;
   gender: BedGender;
   rooms: number;
   capacity: number;
@@ -116,7 +111,6 @@ export interface UnallotRoomPayload {
 }
 
 export interface AutoAllotPayload {
-  variant?: AccommodationVariant;
   gender?: BedGender;
 }
 
@@ -126,7 +120,6 @@ export interface AutoAllotResult {
   allotted_count: number;
   skipped_count: number;
   breakdown: Array<{
-    variant: AccommodationVariant;
     gender: BedGender;
     requested: number;
     allotted: number;
@@ -140,7 +133,6 @@ export interface CreateRoomPayload {
   room_number_prefix?: string;
   start_number?: number;
   gender: 'MALE' | 'FEMALE';
-  variant: AccommodationVariant;
   total_capacity: number;
   address: string;
   status?: 'ACTIVE' | 'INACTIVE';
@@ -158,7 +150,6 @@ export interface UpdateRoomPayload {
   room_id: string;
   room_number?: string;
   gender?: 'MALE' | 'FEMALE';
-  variant?: AccommodationVariant;
   total_capacity?: number;
   address?: string;
   status?: 'ACTIVE' | 'INACTIVE';
