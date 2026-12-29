@@ -1,210 +1,95 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { FiRefreshCw } from 'react-icons/fi';
 import toast from 'react-hot-toast';
-import {
-  FiCheckCircle,
-  FiClock,
-  FiHome,
-  FiRefreshCw,
-  FiUserCheck,
-  FiXCircle
-} from 'react-icons/fi';
-import { SectionCard, SectionHeader, StatusBadge } from './SharedUI';
-import {
-  allotRoom,
-  fetchAccommodationRequests,
-  fetchRooms,
-  unallotRoom
-} from '@/lib/accommodationService';
+import { useAccess } from '@/context/AccessContext';
+import { allotRoom, fetchAccommodationRequests, fetchRooms, unallotRoom } from '@/lib/accommodationService';
+import { errorText, plural } from '@/lib/format';
 import type { FestAccommodationRequest, Room } from '@/types/accommodation';
+import { Status, words } from '@/components/ui/Badge';
+import Details from '@/components/ui/Details';
+import Field from '@/components/ui/Field';
+import IconButton from '@/components/ui/IconButton';
+import Section from '@/components/ui/Section';
+import { ErrorState } from '@/components/ui/States';
+import { useConfirm } from '@/components/ui/useConfirm';
+import { control, primary, secondary } from '@/components/ui/styles';
 
-interface UserAccommodationSectionProps {
-  isDark: boolean;
-  userId: string;
-  anweshaId?: string;
-  gender?: string;
-  userName?: string;
-}
-
-export default function UserAccommodationSection({
-  isDark,
-  userId,
-  anweshaId
-}: UserAccommodationSectionProps) {
-  const [loading, setLoading] = useState(true);
-  const [record, setRecord] = useState<FestAccommodationRequest | null>(null);
+export default function UserAccommodationSection({ userId, anweshaId }: { userId: string; anweshaId?: string }) {
+  const { can } = useAccess();
+  const canAllot = can(['accommodation:allot', 'accommodation:allot:manual']) && can('accommodation:rooms:read');
+  const [record, setRecord] = useState<FestAccommodationRequest | null | undefined>();
   const [rooms, setRooms] = useState<Room[]>([]);
-  const [selectedRoomId, setSelectedRoomId] = useState('');
+  const [roomId, setRoomId] = useState('');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
 
   const load = useCallback(async () => {
-    setLoading(true);
+    setError('');
     try {
-      const [reqRes, roomsRes] = await Promise.all([
-        fetchAccommodationRequests({ search: anweshaId || userId }).catch(() => ({ requests: [] })),
-        fetchRooms().catch(() => ({ rooms: [] }))
-      ]);
-      const match = (reqRes.requests || []).find(
-        (r) => r.user_id === userId || (anweshaId && r.anwesha_id === anweshaId)
-      );
-      setRecord(match || null);
-      setSelectedRoomId(match?.room_id || '');
-      setRooms(roomsRes.rooms || []);
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to load accommodation information');
-    } finally {
-      setLoading(false);
+      const [requests, list] = await Promise.all([fetchAccommodationRequests({ search: anweshaId || userId }), canAllot ? fetchRooms() : { rooms: [] }]);
+      const own = (requests.requests || []).find((item) => item.user_id === userId || (anweshaId && item.anwesha_id === anweshaId)) || null;
+      setRecord(own);
+      setRoomId(own?.room_id || '');
+      setRooms(list.rooms || []);
+    } catch (err) {
+      setError(errorText(err, 'The stay could not be loaded.'));
     }
-  }, [userId, anweshaId]);
+  }, [userId, anweshaId, canAllot]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load
+  useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    if (userId) load();
-  }, [userId, load]);
-
-  const matchingRooms = useMemo(() => {
-    if (!record) return [];
-    return rooms
-      .filter(
-        (r) =>
-          r.status === 'ACTIVE' &&
-          (!record.gender || r.gender === record.gender)
-      )
-      .sort((a, b) => a.room_number.localeCompare(b.room_number, undefined, { numeric: true }));
-  }, [rooms, record]);
-
-  const handleAllot = async () => {
-    if (!record || !selectedRoomId) return toast.error('Please select a matching room');
+  const change = async (action: () => Promise<{ message: string }>, fallback: string) => {
     setBusy(true);
-    const id = toast.loading(record.allotted ? 'Updating room...' : 'Allotting room...');
     try {
-      const res = await allotRoom({ user_id: record.user_id, room_id: selectedRoomId });
-      toast.success(res.message || 'Room allotted', { id });
+      toast.success((await action()).message || 'Saved.');
       await load();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to allot room', { id });
+    } catch (err) {
+      toast.error(errorText(err, fallback));
     } finally {
       setBusy(false);
     }
   };
-
-  const handleUnallot = async () => {
-    if (!record?.allotted) return;
-    if (!window.confirm(`Remove room ${record.room_number || ''} allotment?`)) return;
-    setBusy(true);
-    const id = toast.loading('Removing room allotment...');
-    try {
-      const res = await unallotRoom({ user_id: record.user_id });
-      toast.success(res.message || 'Unallotted', { id });
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to unallot', { id });
-    } finally {
-      setBusy(false);
+  const remove = async () => {
+    if (!record) return;
+    if (await confirm({ title: 'Take the room back?', body: <>Room <span className="font-medium text-ink">{record.room_number}</span> is freed. The person keeps their paid stay and waits for another room.</>, action: 'Take back' })) {
+      await change(() => unallotRoom({ user_id: record.user_id }), 'The room could not be taken back.');
     }
   };
+  const fitting = rooms.filter((room) => room.status === 'ACTIVE' && (!record?.gender || room.gender === record.gender)).sort((a, b) => a.room_number.localeCompare(b.room_number, undefined, { numeric: true }));
 
   return (
-    <SectionCard isDark={isDark}>
-      <SectionHeader
-        title="Accommodation Request & Allotment"
-        icon={FiHome}
-        subtitle="Fest stay request, room assignment, and email notification status"
-        action={
-          <button
-            type="button"
-            onClick={load}
-            disabled={loading}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition-all ${
-              isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-            }`}
-          >
-            <FiRefreshCw className={loading ? 'animate-spin' : ''} size={13} />
-            Refresh
-          </button>
-        }
-      />
-
-      {loading ? (
-        <div className="py-10 text-center text-sm text-gray-500">Loading accommodation details...</div>
-      ) : !record ? (
-        <div className="py-8 text-center text-sm text-gray-500">
-          This user has not opted for on-campus accommodation yet.
-        </div>
-      ) : (
-        <div className="space-y-4">
-          <div className={`p-4 rounded-2xl border grid grid-cols-2 md:grid-cols-4 gap-4 text-xs ${isDark ? 'bg-slate-900/50 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
-            <div>
-              <p className="text-gray-500 uppercase font-bold">Gender</p>
-              <p className="text-sm font-black mt-0.5">
-                {record.gender || 'N/A'}
-              </p>
-            </div>
-            <div>
-              <p className="text-gray-500 uppercase font-bold">Booking Status</p>
-              <div className="mt-1"><StatusBadge status={record.accommodation_status} /></div>
-            </div>
-            <div>
-              <p className="text-gray-500 uppercase font-bold">Allotted Room</p>
-              {record.allotted ? (
-                <p className="text-sm font-black text-emerald-500 mt-0.5 flex items-center gap-1">
-                  <FiCheckCircle size={14} /> {record.room_number} {record.room_address ? `(${record.room_address})` : ''}
-                </p>
-              ) : (
-                <p className="text-sm font-bold text-amber-500 mt-0.5 flex items-center gap-1">
-                  <FiClock size={14} /> Pending Allotment
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-            <div className="flex-1">
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
-                Assign / Change Room
-              </label>
-              <select
-                value={selectedRoomId}
-                onChange={(e) => setSelectedRoomId(e.target.value)}
-                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm ${
-                  isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                }`}
-              >
-                <option value="">-- Choose active matching room --</option>
-                {matchingRooms.map((r) => {
-                  const free = r.total_capacity - r.current_occupancy;
-                  const isCurrent = r.id === record.room_id;
-                  return (
-                    <option key={r.id} value={r.id} disabled={free <= 0 && !isCurrent}>
-                      {r.room_number} ({r.address || 'Campus'}) — {free}/{r.total_capacity} free{isCurrent ? ' (Current)' : ''}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-            <button
-              type="button"
-              onClick={handleAllot}
-              disabled={busy || !selectedRoomId || selectedRoomId === record.room_id}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white flex items-center justify-center gap-1.5"
-            >
-              <FiUserCheck size={14} />
-              {record.allotted ? 'Update Room' : 'Allot Room'}
-            </button>
-            {record.allotted && (
-              <button
-                type="button"
-                onClick={handleUnallot}
-                disabled={busy}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 disabled:opacity-50 flex items-center justify-center gap-1.5"
-              >
-                <FiXCircle size={14} />
-                Unallot
-              </button>
+    <Section title="Accommodation" action={<IconButton icon={FiRefreshCw} label="Refresh" tone="plain" onClick={() => void load()} />}>
+      {error ? <ErrorState message={error} onRetry={() => void load()} compact />
+        : record === undefined ? <div className="skeleton h-16" />
+        : record === null ? <p className="py-2 text-center text-sm text-ink-3">No stay booked.</p>
+        : (
+          <div className="space-y-5">
+            <Details items={[
+              { label: 'Booking', value: <Status value={record.accommodation_status} /> },
+              { label: 'Room', value: record.allotted ? [record.room_number, record.room_address].filter(Boolean).join(', ') : 'Not given yet' },
+              { label: 'Gender', value: words(record.gender) },
+            ]} />
+            {canAllot && (
+              <div className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
+                <Field title={record.allotted ? 'Change room' : 'Give a room'} className="min-w-56 flex-1">
+                  <select value={roomId} onChange={(event) => setRoomId(event.target.value)} className={`${control} w-full`}>
+                    <option value="">Choose a room</option>
+                    {fitting.map((room) => {
+                      const free = Math.max(0, room.total_capacity - room.current_occupancy);
+                      return <option key={room.id} value={room.id} disabled={free === 0 && room.id !== record.room_id}>{room.room_number}, {room.address || 'campus'} ({room.id === record.room_id ? 'present room' : `${plural(free, 'bed')} free`})</option>;
+                    })}
+                  </select>
+                </Field>
+                {record.allotted && <button type="button" className={secondary} onClick={() => void remove()} disabled={busy}>Take back</button>}
+                <button type="button" className={primary} disabled={busy || !roomId || roomId === record.room_id} onClick={() => void change(() => allotRoom({ user_id: record.user_id, room_id: roomId }), 'The room could not be given.')}>{record.allotted ? 'Change' : 'Give room'}</button>
+              </div>
             )}
           </div>
-        </div>
-      )}
-    </SectionCard>
+        )}
+      {confirmDialog}
+    </Section>
   );
 }

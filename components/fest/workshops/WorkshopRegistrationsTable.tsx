@@ -66,7 +66,7 @@ function RegistrationCard({ registration, dark }: { registration: WorkshopRegist
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold truncate">{orDash(registration.full_name)}</p>
-          <p className={`text-[11px] font-mono truncate ${muted}`}>{orDash(registration.anwesha_id)}</p>
+          <p className={`text-xs font-mono truncate ${muted}`}>{orDash(registration.anwesha_id)}</p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <WorkshopModePill mode={registration.mode} />
@@ -76,16 +76,16 @@ function RegistrationCard({ registration, dark }: { registration: WorkshopRegist
       <div className="text-xs space-y-0.5">
         <p className="truncate">{orDash(registration.email_id)}</p>
         <p className={`font-mono ${muted}`}>
-          {orDash(registration.phone_number)} · WhatsApp {orDash(registration.whatsapp_number)}
+          {orDash(registration.phone_number)}, WhatsApp {orDash(registration.whatsapp_number)}
         </p>
         <p className={`truncate ${muted}`}>
-          {orDash(registration.college_name)} · {orDash(registration.course)} · {orDash(registration.year_of_study)}
+          {orDash(registration.college_name)}, {orDash(registration.course)}, {orDash(registration.year_of_study)}
         </p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <span className="font-bold text-sm tabular-nums">{formatINR(registration.amount)}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-semibold text-sm tabular-nums">{formatINR(registration.amount)}</span>
         <span className={muted}>
-          <span className="font-mono">{orDash(registration.order_id)}</span> · {formatIST(registration.registered_at)}
+          <span className="font-mono">{orDash(registration.order_id)}</span>, {formatIST(registration.registered_at)}
         </span>
       </div>
     </div>

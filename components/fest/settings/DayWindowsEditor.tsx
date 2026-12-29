@@ -14,17 +14,17 @@ interface DayWindowsEditorProps {
 
 function WindowSummary({ day, dark }: { day: DayDraft; dark: boolean }) {
   if (!day.opens || !day.closes) {
-    return <span className={`text-[11px] ${festMuted(dark)}`}>Not configured</span>;
+    return <span className={`text-xs ${festMuted(dark)}`}>Not configured</span>;
   }
   const opens = istInputToIso(day.opens);
   const closes = istInputToIso(day.closes);
   const hours = hoursBetween(opens, closes);
   if (hours === null || hours <= 0) return null;
   return (
-    <span className={`text-[11px] flex items-center gap-1.5 ${festMuted(dark)}`}>
+    <span className={`text-xs flex items-center gap-1.5 ${festMuted(dark)}`}>
       {formatDuration(hours)} window
       {crossesMidnightIST(opens, closes) && (
-        <span className="inline-flex items-center gap-1 text-violet-500 font-semibold">
+        <span className="inline-flex items-center gap-1 text-accent-ink font-semibold">
           <FiMoon size={11} /> crosses midnight
         </span>
       )}
@@ -38,10 +38,10 @@ export default function DayWindowsEditor({ days, errors, dark, disabled, onChang
       {days.map((day) => {
         const error = errors[`day-${day.day}`];
         return (
-          <div key={day.day} className={`p-4 rounded-xl border ${error ? 'border-rose-500/60' : dark ? 'border-gray-700/60' : 'border-gray-200'} ${dark ? 'bg-gray-900/60' : 'bg-gray-50'}`}>
+          <div key={day.day} className={`p-4 rounded-lg border ${error ? 'border-rose-500/60' : 'border-line'} bg-surface-2`}>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
-                <p className="text-sm font-bold">Day {day.day}</p>
+                <p className="text-sm font-semibold">Day {day.day}</p>
               </div>
               <WindowSummary day={day} dark={dark} />
             </div>
@@ -83,7 +83,7 @@ export default function DayWindowsEditor({ days, errors, dark, disabled, onChang
                 <button
                   type="button"
                   onClick={() => onChange({ ...day, opens: '', closes: '' })}
-                  className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-rose-500 hover:underline"
                 >
                   Clear window
                 </button>
@@ -92,7 +92,7 @@ export default function DayWindowsEditor({ days, errors, dark, disabled, onChang
           </div>
         );
       })}
-      <p className={`text-[11px] ${festMuted(dark)}`}>
+      <p className={`text-xs ${festMuted(dark)}`}>
         Times are India Standard Time. A window may run past midnight (for example 08:00 to 02:00 next day), must be at most 36 hours and must not overlap the next day.
       </p>
     </div>

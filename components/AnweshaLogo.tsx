@@ -1,12 +1,12 @@
 import React from "react";
 
-export default function AnweshaLogo({ className }: { className?: string }) {
+export default function AnweshaLogo(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg 
       viewBox="0 0 99 99" 
       fill="none" 
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      {...props}
     >
       <path 
         fillRule="evenodd" 

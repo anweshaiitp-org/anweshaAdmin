@@ -1,184 +1,100 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
+import React, { useState } from 'react';
+import { FiSettings, FiZap } from 'react-icons/fi';
 import toast from 'react-hot-toast';
-import { useAuth } from '@/context/AuthContext';
-import Unauthorized from '@/app/unauthorised/page';
-import type { FestAccommodationRequest, Room } from '@/types/accommodation';
-import { unallotRoom } from '@/lib/accommodationService';
+import { useAccess } from '@/context/AccessContext';
 import { useAccommodationData } from '@/hooks/useAccommodationData';
-import AccommodationHeader from '@/components/accomodation/AccommodationHeader';
-import AccommodationTabs, { type TabId } from '@/components/accomodation/AccommodationTabs';
+import { useUrlState } from '@/hooks/useUrlState';
+import { unallotRoom } from '@/lib/accommodationService';
+import { errorText } from '@/lib/format';
+import type { FestAccommodationRequest, Room } from '@/types/accommodation';
+import AllottedTab from '@/components/accomodation/AllottedTab';
+import FestBedAvailability from '@/components/accomodation/FestBedAvailability';
+import OverviewTab from '@/components/accomodation/OverviewTab';
+import RequestsTab from '@/components/accomodation/RequestsTab';
+import RoomsTab from '@/components/accomodation/RoomsTab';
+import AutoAllotModal from '@/components/accomodation/modals/AutoAllotModal';
+import ConfigModal from '@/components/accomodation/modals/ConfigModal';
+import ManualAllotModal from '@/components/accomodation/modals/ManualAllotModal';
+import RoomFormModal from '@/components/accomodation/modals/RoomFormModal';
+import IconButton from '@/components/ui/IconButton';
+import PageHeader from '@/components/ui/PageHeader';
+import { ErrorState, NoAccess, TableSkeleton } from '@/components/ui/States';
+import Tabs from '@/components/ui/Tabs';
+import { useConfirm } from '@/components/ui/useConfirm';
 
-const ALLOWED_ROLES = ['SUPER_ADMIN', 'ADMIN', 'ACCOMMODATION_ADMIN'];
-
-const Spinner = () => (
-  <div className="flex items-center justify-center min-h-[40vh]">
-    <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-teal-600" />
-  </div>
-);
-
-const OverviewTab = dynamic(() => import('@/components/accomodation/OverviewTab'), { loading: Spinner });
-const RequestsTab = dynamic(() => import('@/components/accomodation/RequestsTab'), { loading: Spinner });
-const AllottedTab = dynamic(() => import('@/components/accomodation/AllottedTab'), { loading: Spinner });
-const RoomsTab = dynamic(() => import('@/components/accomodation/RoomsTab'), { loading: Spinner });
-
-const ManualAllotModal = dynamic(() => import('@/components/accomodation/modals/ManualAllotModal'));
-const AutoAllotModal = dynamic(() => import('@/components/accomodation/modals/AutoAllotModal'));
-const RoomFormModal = dynamic(() => import('@/components/accomodation/modals/RoomFormModal'));
-const ConfigModal = dynamic(() => import('@/components/accomodation/modals/ConfigModal'));
-const FestBedAvailability = dynamic(() => import('@/components/accomodation/FestBedAvailability'), { loading: Spinner });
-
-export default function AccommodationAdminPage() {
-  const { user, isDarkMode, isLoading: authLoading } = useAuth();
-  const hasAccess = !!user && ALLOWED_ROLES.includes(user.role || '');
-
-  const {
-    stats,
-    requests,
-    rooms,
-    config,
-    loading,
-    refreshing,
-    reload
-  } = useAccommodationData(hasAccess);
-
-  const [activeTab, setActiveTab] = useState<TabId>('overview');
-
-  const [manualAllotTarget, setManualAllotTarget] = useState<FestAccommodationRequest | null>(null);
-  const [autoAllotOpen, setAutoAllotOpen] = useState(false);
-  const [roomModal, setRoomModal] = useState<{ open: boolean; room: Room | null }>({ open: false, room: null });
-  const [configOpen, setConfigOpen] = useState(false);
+export default function AccommodationPage() {
+  const { can } = useAccess();
+  const { data, errors, loading, reload, may } = useAccommodationData();
+  const [tab, setTab] = useUrlState('tab', 'overview');
+  const [person, setPerson] = useState<FestAccommodationRequest | null>(null);
+  const [room, setRoom] = useState<Room | 'new' | null>(null);
+  const [open, setOpen] = useState<'auto' | 'config' | null>(null);
   const [bedsVersion, setBedsVersion] = useState(0);
+  const [confirm, confirmDialog] = useConfirm();
 
-  const allottedCount = useMemo(() => requests.filter((r) => r.allotted).length, [requests]);
-  const unallottedCount = useMemo(() => requests.filter((r) => !r.allotted).length, [requests]);
+  const requests = data.requests || [];
+  const waiting = requests.filter((item) => !item.allotted).length;
+  const mayAllot = can(['accommodation:allot', 'accommodation:allot:manual']);
+  const mayAuto = can(['accommodation:allot', 'accommodation:allot:auto']);
+  const mayRooms = can('accommodation:rooms:write');
 
-  const refresh = useCallback(() => {
-    setBedsVersion((value) => value + 1);
-    reload(true);
-  }, [reload]);
-
-  const refetch = useCallback(() => {
-    setBedsVersion((value) => value + 1);
-    reload();
-  }, [reload]);
-
-  const openSettings = useCallback(() => setConfigOpen(true), []);
-  const openAutoAllot = useCallback(() => setAutoAllotOpen(true), []);
-  const openCreateRoom = useCallback(() => setRoomModal({ open: true, room: null }), []);
-  const openEditRoom = useCallback((room: Room) => setRoomModal({ open: true, room }), []);
-
-  const handleUnallot = useCallback(async (req: FestAccommodationRequest) => {
-    if (!window.confirm(`Remove room ${req.room_number || ''} allotment from ${req.full_name} (${req.anwesha_id})?`)) return;
-    const id = toast.loading('Removing room allotment...');
+  const refresh = () => { setBedsVersion((value) => value + 1); void reload(); };
+  const done = () => { setPerson(null); setRoom(null); setOpen(null); refresh(); };
+  const takeBack = async (item: FestAccommodationRequest) => {
+    if (!(await confirm({ title: 'Take the room back?', body: <><span className="font-medium text-ink">{item.full_name}</span> leaves room {item.room_number} and waits for another one. The paid stay is kept.</>, action: 'Take back' }))) return;
     try {
-      const res = await unallotRoom({ user_id: req.user_id });
-      toast.success(res.message || 'Unallotted successfully', { id });
-      refetch();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to unallot room', { id });
+      toast.success((await unallotRoom({ user_id: item.user_id })).message || 'Room taken back.');
+      refresh();
+    } catch (err) {
+      toast.error(errorText(err, 'The room could not be taken back.'));
     }
-  }, [refetch]);
+  };
 
-  if (authLoading) return <Spinner />;
-  if (!hasAccess) return <Unauthorized />;
+  const part = tab === 'rooms' ? 'rooms' : tab === 'requests' || tab === 'allotted' ? 'requests' : 'stats';
+  const needed = { rooms: 'accommodation:rooms:read', requests: 'accommodation:requests:read', stats: 'accommodation:stats:read' }[part];
+  const body = () => {
+    if (!may[part]) return <NoAccess permission={needed} />;
+    if (errors[part] && !data[part]) return <ErrorState message={errors[part]} onRetry={refresh} />;
+    if (!data[part]) return <TableSkeleton />;
+    if (tab === 'rooms') return <RoomsTab rooms={data.rooms || []} onCreate={mayRooms ? () => setRoom('new') : undefined} onEdit={mayRooms ? setRoom : undefined} />;
+    if (tab === 'requests') return <RequestsTab requests={requests} onAllot={mayAllot && data.rooms ? setPerson : undefined} />;
+    if (tab === 'allotted') return <AllottedTab requests={requests} onEdit={mayAllot && data.rooms ? setPerson : undefined} onTakeBack={mayAllot ? (item) => void takeBack(item) : undefined} />;
+    return data.stats && <div className="space-y-5"><OverviewTab stats={data.stats} />{can('fest:read') && <FestBedAvailability key={bedsVersion} />}</div>;
+  };
 
   return (
-    <div className="w-full space-y-6 pb-12">
-      <AccommodationHeader
-        refreshing={refreshing}
+    <div className="space-y-5">
+      <PageHeader
+        title="Accommodation"
         onRefresh={refresh}
-        onOpenSettings={openSettings}
-        onOpenAutoAllot={openAutoAllot}
-        unallottedCount={unallottedCount}
+        refreshing={loading}
+        actions={
+          <>
+            {can('accommodation:config:write') && <IconButton icon={FiSettings} label={data.config ? 'Settings' : errors.config ? 'The settings could not be loaded' : 'Settings are loading'} onClick={() => setOpen('config')} disabled={!data.config} />}
+            {mayAuto && <IconButton icon={FiZap} label="Give rooms automatically" tone="primary" onClick={() => setOpen('auto')} disabled={!data.rooms || waiting === 0} showLabel />}
+          </>
+        }
       />
-
-      <AccommodationTabs
-        active={activeTab}
-        onChange={setActiveTab}
-        isDarkMode={isDarkMode}
-        pendingCount={unallottedCount}
-        allottedCount={allottedCount}
-        roomsCount={rooms.length}
+      <Tabs
+        label="Accommodation"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'overview', label: 'Overview' },
+          { value: 'requests', label: 'Waiting', count: waiting, alert: true },
+          { value: 'allotted', label: 'Have a room', count: requests.length - waiting },
+          { value: 'rooms', label: 'Rooms', count: data.rooms?.length },
+        ]}
       />
+      {body()}
 
-      {loading ? (
-        <Spinner />
-      ) : (
-        <>
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              <OverviewTab
-                stats={stats}
-                isDarkMode={isDarkMode}
-                onOpenAutoAllot={openAutoAllot}
-              />
-              <FestBedAvailability key={bedsVersion} isDarkMode={isDarkMode} />
-            </div>
-          )}
-          {activeTab === 'requests' && (
-            <RequestsTab
-              requests={requests}
-              isDarkMode={isDarkMode}
-              onManualAllot={setManualAllotTarget}
-              onOpenAutoAllot={openAutoAllot}
-            />
-          )}
-          {activeTab === 'allotted' && (
-            <AllottedTab
-              requests={requests}
-              isDarkMode={isDarkMode}
-              onEditAllotment={setManualAllotTarget}
-              onUnallot={handleUnallot}
-            />
-          )}
-          {activeTab === 'rooms' && (
-            <RoomsTab
-              rooms={rooms}
-              isDarkMode={isDarkMode}
-              onCreate={openCreateRoom}
-              onEdit={openEditRoom}
-            />
-          )}
-        </>
-      )}
-
-      {manualAllotTarget && (
-        <ManualAllotModal
-          request={manualAllotTarget}
-          rooms={rooms}
-          isDarkMode={isDarkMode}
-          onClose={() => setManualAllotTarget(null)}
-          onDone={refetch}
-        />
-      )}
-      {autoAllotOpen && (
-        <AutoAllotModal
-          requests={requests}
-          rooms={rooms}
-          isDarkMode={isDarkMode}
-          onClose={() => setAutoAllotOpen(false)}
-          onDone={refetch}
-        />
-      )}
-      {roomModal.open && (
-        <RoomFormModal
-          room={roomModal.room}
-          isDarkMode={isDarkMode}
-          onClose={() => setRoomModal({ open: false, room: null })}
-          onDone={refetch}
-        />
-      )}
-      {configOpen && (
-        <ConfigModal
-          config={config}
-          isDarkMode={isDarkMode}
-          onClose={() => setConfigOpen(false)}
-          onDone={refetch}
-        />
-      )}
+      {person && <ManualAllotModal request={person} rooms={data.rooms || []} onClose={() => setPerson(null)} onDone={done} />}
+      {open === 'auto' && <AutoAllotModal requests={requests} rooms={data.rooms || []} onClose={() => setOpen(null)} onDone={done} />}
+      {open === 'config' && data.config && <ConfigModal config={data.config} onClose={() => setOpen(null)} onDone={done} />}
+      {room && <RoomFormModal room={room === 'new' ? null : room} onClose={() => setRoom(null)} onDone={done} />}
+      {confirmDialog}
     </div>
   );
 }

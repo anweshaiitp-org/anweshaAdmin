@@ -191,7 +191,7 @@ export interface EventRegistrationsResponse {
   limit: number;
   total_registrations: number;
   total_pages: number;
-  data: SoloRegistrationRow[] | any[]; // team rows shape from Flow 2 team branch
+  data: SoloRegistrationRow[] | Record<string, unknown>[]; // teams have their own shape
 }
 
 export interface TeamDetailsResponse {

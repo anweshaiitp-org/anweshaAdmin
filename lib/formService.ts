@@ -115,7 +115,7 @@ export async function fetchFormRegistrations(formId: string): Promise<{
 
 export async function acceptFormApplications(
   formId: string,
-  records: any[]
+  records: object[]
 ): Promise<{
   success: boolean;
   message?: string;
@@ -123,8 +123,8 @@ export async function acceptFormApplications(
     totalProcessed: number;
     successful: number;
     failedCount: number;
-    createdUsers: any[];
-    failedRows: Array<{ record: any; reason: string }>;
+    createdUsers: unknown[];
+    failedRows: Array<{ record: Record<string, string | undefined>; reason: string }>;
   };
 }> {
   const res = await fetch(`${BASE}/${encodeURIComponent(formId)}/applications`, {
@@ -133,7 +133,8 @@ export async function acceptFormApplications(
     body: JSON.stringify({ records })
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok && res.status !== 207) {
+  // When every row fails the answer is an error, but it still says why for each row
+  if (!res.ok && !data.results) {
     throw new Error(data.message || 'Failed to accept form applications');
   }
   return data;

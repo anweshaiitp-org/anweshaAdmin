@@ -1,16 +1,11 @@
-'use client';
-
-import { useAuth } from '@/context/AuthContext';
 import EventForm from '@/components/events/EventForm';
+import BackLink from '@/components/ui/BackLink';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default function AddEventPage() {
-  const { isDarkMode } = useAuth();
-
   return (
-    <div className="w-full space-y-6">
-      <h1 className={`text-2xl md:text-3xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#2563EB]'}`}>
-        Create New Event
-      </h1>
+    <div className="space-y-5">
+      <PageHeader title="New event" actions={<BackLink parent="/admin/events/list" />} />
       <EventForm />
     </div>
   );

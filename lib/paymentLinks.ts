@@ -1,7 +1,5 @@
 import type { PaymentCategory } from '@/types/externalPayments';
 
-export const PAYMENT_ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
-
 export const PAYMENT_CATEGORIES: PaymentCategory[] = [
   'FEST_PASS',
   'ACCOMMODATION',

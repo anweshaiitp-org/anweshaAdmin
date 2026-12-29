@@ -32,7 +32,7 @@ export async function fetchEvents(params?: {
 
   const url = sp.toString() ? `${BASE}?${sp.toString()}` : BASE;
   const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) throw new Error('Failed to fetch events');
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Failed to fetch events');
   return res.json();
 }
 
@@ -49,7 +49,7 @@ export async function fetchSpecialEvents(params?: {
 
   const url = sp.toString() ? `${BASE}/special?${sp.toString()}` : `${BASE}/special`;
   const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) throw new Error('Failed to fetch special events');
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Failed to fetch special events');
   return res.json();
 }
 
@@ -66,7 +66,7 @@ export async function fetchAllEvents(): Promise<Event[]> {
 // ---------------------------------------------------------------------------
 export async function fetchEvent(eventId: string): Promise<EventDetailResponse> {
   const res = await fetch(`${BASE}/${encodeURIComponent(eventId)}`, { cache: 'no-store' });
-  if (!res.ok) throw new Error('Failed to fetch event');
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Failed to fetch event');
   return res.json();
 }
 
@@ -122,7 +122,7 @@ export async function deleteEvent(eventId: string): Promise<{ success: boolean }
 // ---------------------------------------------------------------------------
 export async function fetchAnalytics(): Promise<AnalyticsResponse> {
   const res = await fetch(`${BASE}/analytics`, { cache: 'no-store' });
-  if (!res.ok) throw new Error('Failed to fetch analytics');
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Failed to fetch analytics');
   return res.json();
 }
 
@@ -138,7 +138,7 @@ export async function getPosterUploadUrl(
 ): Promise<PosterUploadUrlResponse> {
   const sp = new URLSearchParams({ fileName, contentType });
   const res = await fetch(`${BASE}/${encodeURIComponent(eventId)}/poster/upload-url?${sp.toString()}`);
-  if (!res.ok) throw new Error('Failed to get upload URL');
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Failed to get upload URL');
   return res.json();
 }
 
@@ -149,7 +149,7 @@ export async function uploadPosterToS3(uploadUrl: string, file: File): Promise<v
     headers: { 'Content-Type': file.type },
     body: file,
   });
-  if (!res.ok) throw new Error('Failed to upload poster to S3');
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Failed to upload poster to S3');
 }
 
 /** Step 3: Confirm upload in backend (saves fileKey to event record) */
@@ -162,24 +162,24 @@ export async function confirmPosterUpload(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ fileKey }),
   });
-  if (!res.ok) throw new Error('Failed to confirm poster upload');
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Failed to confirm poster upload');
   return res.json();
 }
 
 /** Get poster viewing URL */
 export async function getEventPosterUrl(eventId: string): Promise<PosterViewResponse> {
   const res = await fetch(`${BASE}/${encodeURIComponent(eventId)}/poster`);
-  if (!res.ok) throw new Error('Failed to get poster URL');
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.message || 'Failed to get poster URL');
   return res.json();
 }
 
-export const parseOrganizers = (organizerInput?: any): [string, string][] => {
+export const parseOrganizers = (organizerInput?: unknown): [string, string][] => {
   if (!organizerInput) return [];
 
   // Direct array support (e.g. backend returning [["Rahul", "9876543210"], ["Priya", "Lead"]])
   if (Array.isArray(organizerInput)) {
     return organizerInput
-      .map((item: any) => {
+      .map((item: unknown) => {
         if (Array.isArray(item)) {
           return [String(item[0] || '').trim(), String(item[1] || '').trim()] as [string, string];
         }

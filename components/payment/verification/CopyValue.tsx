@@ -7,11 +7,10 @@ import { FiCheck, FiCopy } from 'react-icons/fi';
 interface CopyValueProps {
   value: string | null;
   label: string;
-  dark: boolean;
   fallback?: string;
 }
 
-export default function CopyValue({ value, label, dark, fallback = '—' }: CopyValueProps) {
+export default function CopyValue({ value, label, fallback = '—' }: CopyValueProps) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -20,7 +19,7 @@ export default function CopyValue({ value, label, dark, fallback = '—' }: Copy
     return () => window.clearTimeout(timer);
   }, [copied]);
 
-  if (!value) return <span className={dark ? 'text-gray-500' : 'text-gray-400'}>{fallback}</span>;
+  if (!value) return <span className={'text-ink-3'}>{fallback}</span>;
 
   const copy = async (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -42,7 +41,7 @@ export default function CopyValue({ value, label, dark, fallback = '—' }: Copy
         onKeyDown={(event) => event.stopPropagation()}
         title={`Copy ${label.toLowerCase()}`}
         aria-label={`Copy ${label.toLowerCase()}`}
-        className={`p-1 rounded-md shrink-0 cursor-pointer transition-colors ${dark ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-100 text-gray-500'}`}
+        className="p-1 rounded-md shrink-0 transition-colors hover:bg-surface-2 text-ink-3"
       >
         {copied ? <FiCheck size={13} className="text-emerald-500" /> : <FiCopy size={13} />}
       </button>

@@ -1,49 +1,21 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import { NextResponse, type NextRequest } from 'next/server';
+import { callBackend } from '@/lib/backendProxy';
 
-const BACKEND_URL = process.env.BACKEND_URL;
+interface Row { user_id: string; college_name?: string; collage_name?: string; college?: string; accomadation_selected?: boolean; accommodation_selected?: boolean }
 
-export async function GET(req: NextRequest) {
-  const session = await auth();
-  const token = (session as any)?.accessToken;
-  const url = `${BACKEND_URL}/admin/users${req.nextUrl.search}`;
-
-  try {
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store'
-    });
-    
-    if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        return NextResponse.json(err, { status: res.status });
-    }
-    
-    const backendData = await res.json();
-    
-    // Map backend response structure to the frontend's expected UserListResponse
-    const formattedData = {
-      success: backendData.success,
-      users: (backendData.data || []).map((u: any) => {
-        const college = u.college_name || u.collage_name || u.college || '';
-        const acc = Boolean(u.accomadation_selected ?? u.accommodation_selected);
-        return {
-          ...u,
-          id: u.user_id,
-          college_name: college,
-          collage_name: college,
-          accomadation_selected: acc,
-          accommodation_selected: acc,
-        };
-      }),
-      pagination: {
-        limit: parseInt(req.nextUrl.searchParams.get('limit') || '20', 10),
-        nextLastKey: backendData.nextKey
-      }
-    };
-    
-    return NextResponse.json(formattedData, { status: res.status });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message || 'Internal Server Error' }, { status: 500 });
-  }
+/** The user list. Older records spell the college and stay fields differently, so both spellings are filled in. */
+export async function GET(request: NextRequest) {
+  const result = await callBackend(`/admin/users${request.nextUrl.search}`);
+  if (result instanceof NextResponse) return result;
+  if (result.status !== 200) return NextResponse.json(result.data, { status: result.status });
+  const { success, data, nextKey } = result.data as { success: boolean; data?: Row[]; nextKey?: string };
+  return NextResponse.json({
+    success,
+    users: (data || []).map((user) => {
+      const college = user.college_name || user.collage_name || user.college || '';
+      const stay = Boolean(user.accomadation_selected ?? user.accommodation_selected);
+      return { ...user, id: user.user_id, college_name: college, collage_name: college, accomadation_selected: stay, accommodation_selected: stay };
+    }),
+    pagination: { limit: Number(request.nextUrl.searchParams.get('limit')) || 20, nextLastKey: nextKey },
+  });
 }

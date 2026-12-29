@@ -26,7 +26,7 @@ function FormLink({ formId }: { formId: string }) {
     <Link
       href={`/admin/forms/${encodeURIComponent(formId)}`}
       onClick={(event) => event.stopPropagation()}
-      className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-500 hover:underline"
+      className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink hover:underline"
       title={`Open form ${formId}`}
     >
       <FiExternalLink size={11} /> Form
@@ -37,10 +37,10 @@ function FormLink({ formId }: { formId: string }) {
 function SizeCell({ request, dark }: { request: TeamRequest; dark: boolean }) {
   return (
     <div className="flex items-center gap-2 text-xs">
-      <span className="font-bold text-sm tabular-nums">{request.expected_members}</span>
+      <span className="font-semibold text-sm tabular-nums">{request.expected_members}</span>
       <span className={festMuted(dark)}>members</span>
       {request.needs_accommodation && (
-        <span title="Needs accommodation" className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-500">
+        <span title="Needs accommodation" className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink">
           <FiHome size={12} /> Beds
         </span>
       )}
@@ -50,18 +50,18 @@ function SizeCell({ request, dark }: { request: TeamRequest; dark: boolean }) {
 
 function RequestRow({ request, dark, onOpen }: { request: TeamRequest; dark: boolean; onOpen: (request: TeamRequest) => void }) {
   return (
-    <tr tabIndex={0} onClick={() => onOpen(request)} onKeyDown={openOnEnter(request, onOpen)} className={`cursor-pointer transition-colors outline-none focus-visible:bg-violet-500/10 ${festRowHover(dark)}`}>
+    <tr tabIndex={0} onClick={() => onOpen(request)} onKeyDown={openOnEnter(request, onOpen)} className={`transition-colors outline-none focus-visible:bg-accent-soft ${festRowHover(dark)}`}>
       <td className="py-3 px-4 align-top">
-        <div className={`text-sm ${request.status === 'NEW' ? 'font-bold' : 'font-semibold'}`}>{request.college_name}</div>
-        <div className={`text-[11px] mt-0.5 ${festMuted(dark)}`}>
-          {request.city ? `${request.city} · ` : ''}
+        <div className={`text-sm ${request.status === 'NEW' ? 'font-semibold' : 'font-semibold'}`}>{request.college_name}</div>
+        <div className={`text-xs mt-0.5 ${festMuted(dark)}`}>
+          {request.city ? `${request.city}, ` : ''}
           <span className="font-mono">{request.request_id}</span>
         </div>
       </td>
       <td className="py-3 px-4 align-top">
         <FormTypePill type={request.request_type} />
         {request.request_type === 'GROUP' && (
-          <div className={`text-[11px] mt-1 truncate max-w-[180px] ${festMuted(dark)}`} title={request.event_name}>
+          <div className={`text-xs mt-1 truncate max-w-[180px] ${festMuted(dark)}`} title={request.event_name}>
             {request.event_name || 'Unknown event'}
           </div>
         )}
@@ -95,13 +95,13 @@ function RequestCard({ request, dark, onOpen }: { request: TeamRequest; dark: bo
       tabIndex={0}
       onClick={() => onOpen(request)}
       onKeyDown={openOnEnter(request, onOpen)}
-      className={`p-4 space-y-2 cursor-pointer transition-colors outline-none focus-visible:bg-violet-500/10 ${festRowHover(dark)}`}
+      className={`p-4 space-y-2 transition-colors outline-none focus-visible:bg-accent-soft ${festRowHover(dark)}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={`text-sm truncate ${request.status === 'NEW' ? 'font-bold' : 'font-semibold'}`}>{request.college_name}</p>
-          <p className={`text-[11px] truncate ${festMuted(dark)}`}>
-            {request.city ? `${request.city} · ` : ''}
+          <p className={`text-sm truncate ${request.status === 'NEW' ? 'font-semibold' : 'font-semibold'}`}>{request.college_name}</p>
+          <p className={`text-xs truncate ${festMuted(dark)}`}>
+            {request.city ? `${request.city}, ` : ''}
             <span className="font-mono">{request.request_id}</span>
           </p>
         </div>
@@ -109,19 +109,19 @@ function RequestCard({ request, dark, onOpen }: { request: TeamRequest; dark: bo
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <FormTypePill type={request.request_type} />
-        {request.request_type === 'GROUP' && <span className={`text-[11px] truncate ${festMuted(dark)}`}>{request.event_name || 'Unknown event'}</span>}
+        {request.request_type === 'GROUP' && <span className={`text-xs truncate ${festMuted(dark)}`}>{request.event_name || 'Unknown event'}</span>}
       </div>
       <div className="text-xs">
         <p className="font-medium">{request.leader_name}</p>
         <p className={`truncate ${festMuted(dark)}`}>
-          {request.leader_email} · <span className="font-mono">{request.leader_phone}</span>
+          {request.leader_email}, <span className="font-mono">{request.leader_phone}</span>
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SizeCell request={request} dark={dark} />
         <div className="flex items-center gap-3">
           {request.form_id && <FormLink formId={request.form_id} />}
-          <span className={`text-[11px] ${festMuted(dark)}`}>{formatIST(request.created_at)}</span>
+          <span className={`text-xs ${festMuted(dark)}`}>{formatIST(request.created_at)}</span>
         </div>
       </div>
     </div>

@@ -1,10 +1,15 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import type { AdminWorkshop, WorkshopMode, WorkshopRegistration, WorkshopRegistrationStatus } from '@/types/workshops';
 import EmptyOrders from '../orders/EmptyOrders';
 import OrdersToolbar from '../orders/OrdersToolbar';
-import { festCard, festChip, festMuted } from '../styles';
+import { usePaged, useRows } from '@/hooks/usePaged';
+import Pager from '@/components/ui/Pager';
+import RowsSelect from '@/components/ui/RowsSelect';
+import { control } from '@/components/ui/styles';
+import { useUrlState } from '@/hooks/useUrlState';
+import { festCard } from '../styles';
 import WorkshopRegistrationsTable from './WorkshopRegistrationsTable';
 import {
   REGISTRATION_STATUS_LABELS,
@@ -29,10 +34,11 @@ type StatusFilter = WorkshopRegistrationStatus | 'ALL';
 const MODE_FILTERS: ModeFilter[] = ['ALL', ...WORKSHOP_MODES];
 const STATUS_FILTERS: StatusFilter[] = ['ALL', 'CONFIRMED', 'CANCELLED'];
 
-const INITIAL_FILTERS: RegistrationFilters = { query: '', mode: 'ALL', status: 'ALL' };
-
 export default function WorkshopRegistrationsView({ workshop, registrations, dark, refreshing, onRefresh }: WorkshopRegistrationsViewProps) {
-  const [filters, setFilters] = useState<RegistrationFilters>(INITIAL_FILTERS);
+  const [query, setQuery] = useUrlState('q', '');
+  const [mode, setMode] = useUrlState('mode', 'ALL');
+  const [status, setStatus] = useUrlState('status', 'ALL');
+  const filters = useMemo(() => ({ query, mode, status }) as RegistrationFilters, [query, mode, status]);
 
   const counts = useMemo(() => {
     const mode: Record<ModeFilter, number> = { ALL: registrations.length, ONLINE: 0, OFFLINE: 0 };
@@ -45,43 +51,29 @@ export default function WorkshopRegistrationsView({ workshop, registrations, dar
   }, [registrations]);
 
   const visible = useMemo(() => filterRegistrations(registrations, filters), [registrations, filters]);
+  const [size, setSize] = useRows();
+  const list = usePaged(visible, size, { key: `${query}|${mode}|${status}` });
   const filtered = filters.query.trim() !== '' || filters.mode !== 'ALL' || filters.status !== 'ALL';
-
-  const patchFilters = (patch: Partial<RegistrationFilters>) => setFilters((current) => ({ ...current, ...patch }));
-
-  const muted = festMuted(dark);
 
   return (
     <div className="space-y-4">
       <OrdersToolbar
-        dark={dark}
-        query={filters.query}
-        onQuery={(query) => patchFilters({ query })}
-        placeholder="Search name, email, phone, college, Anwesha ID…"
+        query={query}
+        onQuery={setQuery}
+        placeholder="Name, email, phone, college or ID"
         onRefresh={onRefresh}
         refreshing={refreshing}
         canExport={visible.length > 0}
         onExport={() => exportRegistrationsCsv(workshop, visible)}
         summary={`${visible.length} of ${registrations.length} registration${registrations.length === 1 ? '' : 's'}`}
       >
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-xs font-medium ${muted}`}>Mode:</span>
-            {MODE_FILTERS.map((mode) => (
-              <button key={mode} type="button" onClick={() => patchFilters({ mode })} className={festChip(filters.mode === mode, dark)}>
-                {mode === 'ALL' ? 'All' : WORKSHOP_MODE_LABELS[mode]} ({counts.mode[mode]})
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className={`text-xs font-medium ${muted}`}>Status:</span>
-            {STATUS_FILTERS.map((status) => (
-              <button key={status} type="button" onClick={() => patchFilters({ status })} className={festChip(filters.status === status, dark)}>
-                {status === 'ALL' ? 'All' : REGISTRATION_STATUS_LABELS[status]} ({counts.status[status]})
-              </button>
-            ))}
-          </div>
-        </div>
+        <select aria-label="Mode" value={mode} onChange={(event) => setMode(event.target.value)} className={control}>
+          {MODE_FILTERS.map((item) => <option key={item} value={item}>{item === 'ALL' ? 'Online and offline' : WORKSHOP_MODE_LABELS[item]} ({counts.mode[item]})</option>)}
+        </select>
+        <select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)} className={control}>
+          {STATUS_FILTERS.map((item) => <option key={item} value={item}>{item === 'ALL' ? 'All statuses' : REGISTRATION_STATUS_LABELS[item]} ({counts.status[item]})</option>)}
+        </select>
+        <RowsSelect value={size} onChange={setSize} />
       </OrdersToolbar>
 
       <div className={`overflow-hidden ${festCard(dark)}`}>
@@ -91,9 +83,10 @@ export default function WorkshopRegistrationsView({ workshop, registrations, dar
             hint={filtered ? 'Try a different search, mode or status.' : 'Participants who register and pay on the website appear here.'}
           />
         ) : (
-          <WorkshopRegistrationsTable registrations={visible} dark={dark} />
+          <WorkshopRegistrationsTable registrations={list.shown} dark={dark} />
         )}
       </div>
+      <Pager {...list.pager} />
     </div>
   );
 }

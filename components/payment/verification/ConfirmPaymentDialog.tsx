@@ -90,9 +90,9 @@ export default function ConfirmPaymentDialog({ payment, dark, busy, onConfirm, o
           {errors.amount ? (
             <p className="text-xs font-semibold text-rose-500 mt-1">{errors.amount}</p>
           ) : overpaid ? (
-            <p className="text-xs font-medium text-amber-500 mt-1">More than the {formatINR(payment.amount)} due. The extra is recorded but not refunded automatically.</p>
+            <p className="text-xs font-medium text-amber-700 dark:text-amber-300 mt-1">More than the {formatINR(payment.amount)} due. The extra is recorded but not refunded automatically.</p>
           ) : (
-            <p className={`text-[11px] mt-1 ${muted}`}>Amount due: {formatINR(payment.amount)}</p>
+            <p className={`text-xs mt-1 ${muted}`}>Amount due: {formatINR(payment.amount)}</p>
           )}
         </div>
         <div>
@@ -110,9 +110,9 @@ export default function ConfirmPaymentDialog({ payment, dark, busy, onConfirm, o
           {errors.paymentId ? (
             <p className="text-xs font-semibold text-rose-500 mt-1">{errors.paymentId}</p>
           ) : idChanged && payment.external_payment_id ? (
-            <p className="text-xs font-medium text-amber-500 mt-1">Different from the {payment.external_payment_id} the payer submitted.</p>
+            <p className="text-xs font-medium text-amber-700 dark:text-amber-300 mt-1">Different from the {payment.external_payment_id} the payer submitted.</p>
           ) : (
-            <p className={`text-[11px] mt-1 ${muted}`}>Change it only if the dashboard shows a different ID.</p>
+            <p className={`text-xs mt-1 ${muted}`}>Change it only if the dashboard shows a different ID.</p>
           )}
         </div>
       </div>

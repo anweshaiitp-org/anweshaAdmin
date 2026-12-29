@@ -6,7 +6,7 @@ import { formError, formHint, formInput, formLabel } from './formStyles';
 interface FestOptionsFieldsProps {
   draft: FormDraft;
   errors: FormDraftErrors;
-  dark: boolean;
+  dark?: boolean;
   onPatch: (patch: Partial<FormDraft>) => void;
 }
 

@@ -1,342 +1,151 @@
 'use client';
 
-import { csvQuoted } from '@/lib/csvCell';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import { fetchEvents, fetchSpecialEvents, deleteEvent as deleteEventApi, parseOrganizers } from '@/lib/eventService';
-import type { Event } from '@/types/events';
-import { SpecialEventType } from '@/types/events';
-import EventTable from '@/components/events/EventTable';
-import EventFilters from '@/components/events/EventFilters';
-import Pagination from '@/components/events/Pagination';
-import DeleteConfirmModal from '@/components/events/DeleteConfirmModal';
-import { TableSkeleton } from '@/components/events/EventLoadingSkeleton';
-import EmptyState from '@/components/events/EmptyState';
-import ErrorState from '@/components/events/ErrorState';
-import toast from 'react-hot-toast';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { FiPlus, FiStar, FiCalendar, FiLayers } from 'react-icons/fi';
-import ExportDropdown from '@/components/common/ExportDropdown';
+import { FiCornerDownRight, FiEdit2, FiPlus, FiX } from 'react-icons/fi';
+import toast from 'react-hot-toast';
+import { usePaged, useRows } from '@/hooks/usePaged';
+import RowsSelect from '@/components/ui/RowsSelect';
+import { useAccess } from '@/context/AccessContext';
+import { useUrlState } from '@/hooks/useUrlState';
+import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
 import { exportAllEvents } from '@/lib/exportUtils';
 import { groupEventsByParent } from '@/lib/eventHierarchy';
-
-const PAGE_SIZE = 20;
+import { dayTime, errorText, plural, rupees } from '@/lib/format';
+import { EventTag, SpecialEventType, type Event } from '@/types/events';
+import ExportDropdown from '@/components/common/ExportDropdown';
+import Badge, { words } from '@/components/ui/Badge';
+import IconButton from '@/components/ui/IconButton';
+import PageHeader from '@/components/ui/PageHeader';
+import Pager from '@/components/ui/Pager';
+import SearchField from '@/components/ui/SearchField';
+import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
+import { card, control, rows, td, th, thead } from '@/components/ui/styles';
 
 export default function EventListPage() {
-  const { isDarkMode } = useAuth();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-
-  // ---- State from URL query params ----
-  const [search, setSearch] = useState(searchParams.get('search') || '');
-  const [tag, setTag] = useState(searchParams.get('tag') || '');
-  const [status, setStatus] = useState(searchParams.get('status') || '');
-  const [page, setPage] = useState(parseInt(searchParams.get('page') || '1'));
-  const [eventTypeTab, setEventTypeTab] = useState<'ALL' | 'REGULAR' | 'SPECIAL'>('ALL');
-  const [specialTypeFilter, setSpecialTypeFilter] = useState<string>('ALL');
-
-  const [events, setEvents] = useState<Event[]>([]);
-  const [allEvents, setAllEvents] = useState<Event[]>([]);
+  const { can } = useAccess();
+  const [search, setSearch] = useUrlState('search', '');
+  const [kind, setKind] = useUrlState('kind', '');
+  const [tag, setTag] = useUrlState('tag', '');
+  const [status, setStatus] = useUrlState('status', '');
+  const [size, setSize] = useRows();
+  const [events, setEvents] = useState<Event[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // ---- Delete modal ----
-  const [deleteTarget, setDeleteTarget] = useState<Event | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-
-  // ---- Sync URL params ----
-  const updateUrl = useCallback(
-    (params: Record<string, string>) => {
-      const sp = new URLSearchParams();
-      Object.entries(params).forEach(([k, v]) => {
-        if (v) sp.set(k, v);
-      });
-      router.replace(`/admin/events/list?${sp.toString()}`, { scroll: false });
-    },
-    [router]
-  );
-
-  // ---- Fetch ----
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
-    try {
-      let combined: Event[] = [];
-
-      if (eventTypeTab === 'ALL') {
-        const [regRes, specRes] = await Promise.all([
-          fetchEvents().catch(() => ({ success: true, events: [] })),
-          fetchSpecialEvents().catch(() => ({ success: true, events: [] }))
-        ]);
-        combined = [...(regRes.events || []), ...(specRes.events || [])];
-      } else if (eventTypeTab === 'SPECIAL') {
-        const specRes = await fetchSpecialEvents({ type: specialTypeFilter !== 'ALL' ? specialTypeFilter : undefined });
-        combined = specRes.events || [];
-      } else {
-        const regRes = await fetchEvents();
-        combined = regRes.events || [];
-      }
-
-      // Deduplicate events by id / name
-      const uniqueEventsMap = new Map();
-      combined.forEach((ev: Event) => {
-        if (!uniqueEventsMap.has(ev.id || ev.name)) {
-          uniqueEventsMap.set(ev.id || ev.name, ev);
-        }
-      });
-      let filtered = Array.from(uniqueEventsMap.values());
-      setAllEvents(filtered);
-
-      if (search) {
-        const lower = search.toLowerCase();
-        filtered = filtered.filter(e =>
-          e.name.toLowerCase().includes(lower) ||
-          (e.id && e.id.toLowerCase().includes(lower)) ||
-          (e.organizer && e.organizer.toLowerCase().includes(lower))
-        );
-      }
-      if (tag) {
-        filtered = filtered.filter(e => e.tags && e.tags.includes(tag as any));
-      }
-      if (status) {
-        const isActive = status === 'active';
-        filtered = filtered.filter(e => e.is_active === isActive);
-      }
-      if (eventTypeTab === 'SPECIAL' && specialTypeFilter !== 'ALL') {
-        filtered = filtered.filter(e => e.special_event_type === specialTypeFilter);
-      }
-
-      setEvents(filtered);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load events');
-    } finally {
-      setLoading(false);
+    const results = await Promise.allSettled([fetchEvents(), fetchSpecialEvents()]);
+    const failed = results.find((result) => result.status === 'rejected');
+    const loaded = results.flatMap((result) => (result.status === 'fulfilled' ? result.value.events || [] : []));
+    if (failed && loaded.length === 0) setError(errorText(failed.reason, 'The events could not be loaded.'));
+    else {
+      if (failed) toast.error(`Some events are missing: ${errorText(failed.reason, 'they could not be loaded.')}`);
+      setEvents([...new Map(loaded.map((event) => [event.id, event])).values()]);
     }
-  }, [eventTypeTab, specialTypeFilter, tag, status, search]);
+    setLoading(false);
+  }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load
+  useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => {
-    load();
-    updateUrl({ page: String(page), tag, status, search });
-  }, [page, tag, status, search, load, updateUrl]);
+  const { ordered, info } = useMemo(() => {
+    const text = search.trim().toLowerCase();
+    const shown = (events || []).filter((event) =>
+      (!text || [event.name, event.id, event.venue, String(event.organizer || '')].some((value) => value?.toLowerCase().includes(text))) &&
+      (!kind || (kind === 'REGULAR' ? !event.is_special : kind === 'SPECIAL' ? event.is_special : event.special_event_type === kind)) &&
+      (!tag || event.tags?.includes(tag as EventTag)) &&
+      (!status || event.is_active === (status === 'active')));
+    return groupEventsByParent(shown, events || []);
+  }, [events, search, kind, tag, status]);
 
-  // ---- Pagination ----
-  const hierarchy = useMemo(() => groupEventsByParent(events, allEvents), [events, allEvents]);
-  const totalPages = Math.ceil(hierarchy.ordered.length / PAGE_SIZE);
-  const paginatedEvents = hierarchy.ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  // ---- Delete handler ----
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setIsDeleting(true);
-    try {
-      await deleteEventApi(deleteTarget.id);
-      toast.success(`"${deleteTarget.name}" deleted successfully`);
-      setDeleteTarget(null);
-      load(); // Refresh list
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to delete event');
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const handleSearchChange = (v: string) => { setSearch(v); setPage(1); };
-  const handleTagChange = (v: string) => { setTag(v); setPage(1); };
-  const handleStatusChange = (v: string) => { setStatus(v); setPage(1); };
-
-  // ---- Export Handlers ----
-  const exportToCSV = () => {
-    if (!events.length) {
-      toast.error('No events to export');
-      return;
-    }
-    const headers = ['ID', 'Name', 'Organizers', 'Venue', 'Prize', 'Status', 'Start Time'];
-    const rows = events.map(e => [
-      e.id,
-      csvQuoted(e.name),
-      // Format Organizers with newlines
-      csvQuoted(parseOrganizers(e.organizer).map(([n, m]) => `${n}: ${m}`).join('\n')),
-      // Combined Venue/Online
-      csvQuoted(e.is_online ? 'Online' : e.venue || 'TBA'),
-      csvQuoted(e.prize),
-      e.is_active ? 'Active' : 'Inactive',
-      e.start_time ? new Date(e.start_time).toLocaleString() : ''
-    ]);
-
-    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', `events_export_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success('Exported to CSV');
-  };
-
-  const exportToPDF = async () => {
-    if (!events.length) {
-      toast.error('No events to export');
-      return;
-    }
-    try {
-      const toastId = toast.loading('Generating PDF...');
-      const { default: jsPDF } = await import('jspdf');
-      const { default: autoTable } = await import('jspdf-autotable');
-      
-      const doc = new jsPDF('landscape');
-      
-      doc.setFontSize(18);
-      doc.text('Anwesha Events Export', 14, 22);
-      doc.setFontSize(11);
-      doc.text(`Generated on: ${new Date().toLocaleString()}`, 14, 30);
-
-      const tableData = events.map(e => [
-        e.name,
-        // Format Organizers with newlines
-        parseOrganizers(e.organizer).map(([n, m]) => `${n}: ${m}`).join('\n'),
-        // Combined Venue/Online
-        e.is_online ? 'Online' : (e.venue || 'TBA'),
-        e.prize || '-',
-        e.is_active ? 'Active' : 'Inactive',
-        e.start_time ? new Date(e.start_time).toLocaleDateString() : '-'
-      ]);
-
-      autoTable(doc, {
-        startY: 35,
-        head: [['Name', 'Organizers', 'Venue', 'Prize', 'Status', 'Start Date']],
-        body: tableData,
-        theme: isDarkMode ? 'grid' : 'striped',
-        styles: { fontSize: 9 },
-        headStyles: { fillColor: [37, 99, 235] }
-      });
-
-      doc.save(`events_export_${new Date().toISOString().slice(0, 10)}.pdf`);
-      toast.success('Exported to PDF', { id: toastId });
-    } catch (err) {
-      console.error(err);
-      toast.error('Failed to generate PDF');
-    }
-  };
+  const list = usePaged(ordered, size, { key: `${search}|${kind}|${tag}|${status}` });
+  const filtered = Boolean(search || kind || tag || status);
 
   return (
-    <div className="w-full space-y-5">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <h1 className={`text-2xl md:text-3xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#2563EB]'}`}>
-          All Events
-        </h1>
-        <div className="flex items-center gap-3">
-          <ExportDropdown label="Export All Events" onExport={exportAllEvents} />
-          <Link
-            href="/admin/events/add"
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white transition-all ${
-              isDarkMode ? 'bg-blue-600 hover:bg-blue-700' : 'bg-[#2563EB] hover:bg-[#1D4ED8]'
-            }`}
-          >
-            <FiPlus size={16} /> Create Event
-          </Link>
-        </div>
-      </div>
-
-      {/* Event Type Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-gray-700/60 pb-3">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => { setEventTypeTab('ALL'); setPage(1); }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-              eventTypeTab === 'ALL'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                : isDarkMode ? 'bg-gray-800 text-gray-400 hover:text-white' : 'bg-gray-100 text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <FiLayers className="w-4 h-4" /> All Events
+    <div className="space-y-5">
+      <PageHeader
+        title="All events"
+        onRefresh={() => void load()}
+        refreshing={loading}
+        actions={
+          <>
+            <ExportDropdown label="Export all events" onExport={exportAllEvents} />
+            {can('events:create') && <IconButton icon={FiPlus} label="New event" tone="primary" href="/admin/events/add" showLabel />}
+          </>
+        }
+      />
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <SearchField value={search} onChange={setSearch} placeholder="Search name, venue or organiser" className="col-span-2 sm:max-w-xs sm:flex-1" />
+        <select aria-label="Kind" value={kind} onChange={(event) => setKind(event.target.value)} className={`${control} col-span-2 min-w-0`}>
+          <option value="">Every kind</option>
+          <option value="REGULAR">Normal events</option>
+          <option value="SPECIAL">All special events</option>
+          {Object.values(SpecialEventType).map((value) => <option key={value} value={value}>Special: {words(value)}</option>)}
+        </select>
+        <select aria-label="Category" value={tag} onChange={(event) => setTag(event.target.value)} className={`${control} min-w-0`}>
+          <option value="">All categories</option>
+          {tag && !Object.values(EventTag).includes(tag as EventTag) && <option value={tag}>{words(tag)}</option>}
+          {Object.values(EventTag).map((value) => <option key={value} value={value}>{words(value)}</option>)}
+        </select>
+        <select aria-label="Visibility" value={status} onChange={(event) => setStatus(event.target.value)} className={`${control} min-w-0`}>
+          <option value="">Visible and hidden</option>
+          <option value="active">Visible</option>
+          <option value="inactive">Hidden</option>
+        </select>
+        <RowsSelect value={size} onChange={setSize} className="col-span-2" />
+        {filtered && (
+          <button type="button" onClick={() => { setSearch(''); setKind(''); setTag(''); setStatus(''); }} className="col-span-2 inline-flex h-9 items-center justify-center gap-1.5 px-2 text-sm font-medium text-accent-ink hover:underline">
+            <FiX size={15} /> Clear filters
           </button>
-          <button
-            onClick={() => { setEventTypeTab('REGULAR'); setPage(1); }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-              eventTypeTab === 'REGULAR'
-                ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20'
-                : isDarkMode ? 'bg-gray-800 text-gray-400 hover:text-white' : 'bg-gray-100 text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <FiCalendar className="w-4 h-4" /> Regular Events
-          </button>
-          <button
-            onClick={() => { setEventTypeTab('SPECIAL'); setPage(1); }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-              eventTypeTab === 'SPECIAL'
-                ? 'bg-purple-600 text-white shadow-md shadow-purple-500/20'
-                : isDarkMode ? 'bg-gray-800 text-purple-400 hover:text-purple-300' : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
-            }`}
-          >
-            <FiStar className="w-4 h-4" /> Special Events & Passes
-          </button>
-        </div>
-
-        {eventTypeTab === 'SPECIAL' && (
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-gray-400">Filter Type:</span>
-            <select
-              value={specialTypeFilter}
-              onChange={(e) => { setSpecialTypeFilter(e.target.value); setPage(1); }}
-              className={`px-3 py-1.5 text-xs font-bold rounded-lg border outline-none ${
-                isDarkMode ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-800'
-              }`}
-            >
-              <option value="ALL">All Special Types</option>
-              <option value={SpecialEventType.FEST_PASS}>FEST PASS</option>
-              <option value={SpecialEventType.GARBA}>GARBA</option>
-              <option value={SpecialEventType.PRONITE}>PRONITE</option>
-              <option value={SpecialEventType.FLAGSHIP}>FLAGSHIP</option>
-              <option value={SpecialEventType.FEST}>FEST</option>
-              <option value={SpecialEventType.OTHER}>OTHER</option>
-            </select>
-          </div>
         )}
       </div>
 
-      {/* Filters */}
-      <EventFilters
-        search={search}
-        onSearchChange={handleSearchChange}
-        tag={tag}
-        onTagChange={handleTagChange}
-        status={status}
-        onStatusChange={handleStatusChange}
-      />
-
-      {/* Results count */}
-      {!loading && !error && (
-        <p className={`text-xs font-semibold ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-          {events.length} event{events.length !== 1 ? 's' : ''} found
-        </p>
-      )}
-
-      {/* Content */}
-      {loading ? (
-        <TableSkeleton rows={6} />
-      ) : error ? (
-        <ErrorState message={error} onRetry={load} />
-      ) : paginatedEvents.length === 0 ? (
-        <EmptyState message={search || tag || status ? 'No events match your filters' : 'No events yet'} />
-      ) : (
-        <>
-          <EventTable events={paginatedEvents} hierarchy={hierarchy.info} onDelete={setDeleteTarget} />
-          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
-        </>
-      )}
-
-      {/* Delete Modal */}
-      <DeleteConfirmModal
-        event={deleteTarget}
-        isOpen={!!deleteTarget}
-        isDeleting={isDeleting}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
+      <div className={`${card} overflow-hidden`}>
+        {error ? <ErrorState message={error} onRetry={() => void load()} compact />
+          : !events ? <TableSkeleton rows={10} />
+          : ordered.length === 0 ? <EmptyState title={filtered ? 'No events match' : 'No events yet'} />
+          : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead className={thead}><tr><th className={th}>Event</th><th className={th}>Event time</th><th className={th}>Registration deadline</th><th className={th}>Venue</th><th className={th}>Fee</th><th className={th}>Status</th>{can('events:update') && <th className={th}><span className="sr-only">Actions</span></th>}</tr></thead>
+                <tbody className={rows}>
+                  {list.shown.map((event) => {
+                    const place = info[event.id];
+                    const href = `/admin/events/${encodeURIComponent(event.id)}`;
+                    return (
+                      <tr key={event.id} className="hover:bg-surface-2/60">
+                        <td className={td}>
+                          <div className="flex items-start gap-2">
+                            {place?.depth === 1 && <FiCornerDownRight size={15} className="mt-0.5 shrink-0 text-ink-3" aria-label="Sub-event" />}
+                            <div>
+                              <Link href={href} className="font-semibold hover:underline">{event.name}</Link>
+                              <span className="mt-1 flex flex-wrap gap-1">
+                                {event.is_special && <Badge tone="brand">{words(event.special_event_type) || 'Special'}</Badge>}
+                                {event.is_parent && <Badge>{place?.childCount ? plural(place.childCount, 'sub-event') : 'Parent'}</Badge>}
+                                {event.parent_event_id && place?.depth === 0 && <Badge>Part of {place.parentName}</Badge>}
+                                {event.tags?.map((value) => <Badge key={value}>{words(value)}</Badge>)}
+                                {event.fest_day && <Badge>Day {event.fest_day}</Badge>}
+                                {event.edition && <Badge>{words(event.edition)}</Badge>}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className={`${td} whitespace-nowrap`}>{dayTime(event.start_time, 'Not set')}{event.end_time && <span className="block text-xs text-ink-3">to {dayTime(event.end_time)}</span>}</td>
+                        <td className={`${td} whitespace-nowrap`}>{dayTime(event.registration_deadline, 'None')}</td>
+                        <td className={td}>{event.is_online ? 'Online' : event.venue || '—'}</td>
+                        <td className={`${td} tabular-nums`}>{event.registration_fee ? rupees(event.registration_fee) : 'Free'}</td>
+                        <td className={td}><Badge tone={event.is_active ? 'good' : 'neutral'}>{event.is_active ? 'Visible' : 'Hidden'}</Badge></td>
+                        {can('events:update') && <td className={td}><span className="flex justify-end"><IconButton icon={FiEdit2} label="Edit" tone="plain" href={`${href}/edit`} /></span></td>}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+      </div>
+      {events && ordered.length > 0 && <Pager {...list.pager} summary={plural(ordered.length, 'event')} />}
     </div>
   );
 }

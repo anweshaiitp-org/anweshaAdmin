@@ -1,450 +1,154 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import {
-    fetchUserFullProfile,
-    updateUser,
-    deleteUser,
-    verifyIdCard,
-    requestIdCard,
-    fetchDocumentUrl
-} from '@/lib/userService';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { FiEdit2, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi';
 import toast from 'react-hot-toast';
-import { FiArrowLeft, FiLoader, FiAlertCircle, FiLogOut } from 'react-icons/fi';
-import ExitUserModal from '@/components/users/ExitUserModal';
-
-import ProfileSummary from '@/components/userdetail/ProfileSummary';
-import PersonalInfoSection from '@/components/userdetail/Personalinfosection';
-import DocumentsSection from '@/components/userdetail/Documentssection';
-import RegistrationsSection from '@/components/userdetail/Registrationssection';
-import PaymentsSection from '@/components/userdetail/Paymentssection';
-import UserAccommodationSection from '@/components/userdetail/UserAccommodationSection';
-import DangerZoneSection from '@/components/userdetail/Dangerzonesection';
-import UpdateConfirmModal from '@/components/userdetail/Updateconfirmmodal';
-import RejectIdModal from '@/components/userdetail/Rejectidmodal';
-import EnlargedPhotoModal from '@/components/userdetail/Enlargedphotomodal';
+import { useAuth } from '@/context/AuthContext';
+import { useAccess } from '@/context/AccessContext';
+import { useGoBack } from '@/hooks/useGoBack';
+import { deleteUser, fetchUserFullProfile } from '@/lib/userService';
+import { roleName } from '@/lib/roleNames';
+import { day, dayTime, errorText } from '@/lib/format';
+import type { FullProfile, OwnRegistration } from '@/types/profile';
+import type { PaymentRecord } from '@/types/payment';
+import AccountSection from '@/components/userdetail/AccountSection';
+import ActivitySections from '@/components/userdetail/ActivitySections';
+import DocumentsSection from '@/components/userdetail/DocumentsSection';
+import EditUserDialog from '@/components/userdetail/EditUserDialog';
 import TicketSection from '@/components/userdetail/TicketSection';
+import UserAccommodationSection from '@/components/userdetail/UserAccommodationSection';
+import ExitUserModal from '@/components/users/ExitUserModal';
+import BackLink from '@/components/ui/BackLink';
+import Badge, { words } from '@/components/ui/Badge';
+import Details from '@/components/ui/Details';
+import Dialog from '@/components/ui/Dialog';
+import Field from '@/components/ui/Field';
+import IconButton from '@/components/ui/IconButton';
+import PageHeader from '@/components/ui/PageHeader';
+import Section from '@/components/ui/Section';
+import { ErrorState, PageSkeleton } from '@/components/ui/States';
+import { button, control, secondary } from '@/components/ui/styles';
 
-export default function UserDetailPage() {
-    const { isDarkMode, user: authUser } = useAuth();
-    const router = useRouter();
-    const params = useParams();
- 
-    const userId = params.userId as string;
- 
-    // Core state
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-    const [userData, setUserData] = useState<any>(null);
-    const [formData, setFormData] = useState<any>({});
-    const [photoUrl, setPhotoUrl] = useState<string>('');
- 
-    // Personal info edit state
-    const [isEditing, setIsEditing] = useState(false);
-    const [isConfirmUpdateOpen, setIsConfirmUpdateOpen] = useState(false);
- 
-    // Document / ID card state
-    const [enlargedUrl, setEnlargedUrl] = useState<string>('');
-    const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
-    const [rejectReason, setRejectReason] = useState('');
-    const [processingIdAction, setProcessingIdAction] = useState(false);
-    const [fetchingDoc, setFetchingDoc] = useState(false);
+const LIST = '/admin/users';
+interface Data { profile: FullProfile; registrations?: { solo?: OwnRegistration[]; team?: OwnRegistration[] }; transactions?: PaymentRecord[] }
 
-    const [isExitModalOpen, setIsExitModalOpen] = useState(false);
- 
-    const loadUserData = async () => {
-        setLoading(true);
-        try {
-            const res = await fetchUserFullProfile(userId);
-            if (res.success && res.data?.profile) {
-                const college = res.data.profile.college_name || res.data.profile.collage_name || res.data.profile.college || '';
-                const hasAccommodation = Boolean(res.data.profile.accomadation_selected ?? res.data.profile.accommodation_selected);
-                const normalizedProfile = {
-                    ...res.data.profile,
-                    college_name: college,
-                    collage_name: college,
-                    accomadation_selected: hasAccommodation,
-                    accommodation_selected: hasAccommodation,
-                };
-                setUserData({ ...res.data, profile: normalizedProfile });
-                setFormData(normalizedProfile);
-                if (normalizedProfile.profile_photo) {
-                    setPhotoUrl(normalizedProfile.profile_photo);
-                }
-            } else {
-                throw new Error(res.message);
-            }
-        } catch (error: any) {
-            toast.error(error.message || 'Failed to load user data');
-        } finally {
-            setLoading(false);
-        }
-    };
- 
-    useEffect(() => {
-        if (userId) loadUserData();
-    }, [userId]);
- 
-    // --- Personal info handlers ---
-    const handleProfileSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        setIsConfirmUpdateOpen(true);
-    };
- 
-    const executeProfileUpdate = async () => {
-        setIsConfirmUpdateOpen(false);
-        setSaving(true);
-        const toastId = toast.loading('Updating user profile...');
- 
-        try {
-            const college = formData.college_name || formData.collage_name || '';
-            const hasAccommodation = Boolean(formData.accomadation_selected ?? formData.accommodation_selected);
-            const updatePayload = {
-                ...formData,
-                college_name: college,
-                collage_name: college,
-                accomadation_selected: hasAccommodation,
-                accommodation_selected: hasAccommodation,
-            };
-            const res = await updateUser(userData.profile.user_id, updatePayload);
-            if (res.success) {
-                toast.success('User updated successfully!', { id: toastId });
-                await loadUserData();
-                setIsEditing(false);
-            } else {
-                throw new Error(res.message);
-            }
-        } catch (error: any) {
-            toast.error(error.message || 'Failed to update user', { id: toastId });
-        } finally {
-            setSaving(false);
-        }
-    };
- 
-    const suggestSecretAndSignature = async () => {
-        try {
-            const anweshaId = formData.anwesha_id || userData.profile.anwesha_id;
-            if (!anweshaId) {
-                toast.error('Anwesha ID is required to generate signature.');
-                return;
-            }
- 
-            const randomBytes = window.crypto.getRandomValues(new Uint8Array(16));
-            const secretKey = Array.from(randomBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
- 
-            const enc = new TextEncoder();
-            const keyMaterial = await window.crypto.subtle.importKey(
-                'raw',
-                enc.encode(secretKey),
-                { name: 'HMAC', hash: 'SHA-256' },
-                false,
-                ['sign']
-            );
- 
-            const signatureBuffer = await window.crypto.subtle.sign('HMAC', keyMaterial, enc.encode(anweshaId));
-            const signatureHex = Array.from(new Uint8Array(signatureBuffer))
-                .map((b) => b.toString(16).padStart(2, '0'))
-                .join('');
- 
-            setFormData({ ...formData, secret: secretKey, signature: signatureHex });
-            toast.success('Generated secure Secret and Signature!');
-        } catch (err) {
-            toast.error('Failed to generate signature.');
-            console.error(err);
-        }
-    };
- 
-    // --- Document handlers ---
-    const handleViewDocument = async (docType: 'profile' | 'college_id' | 'aadhar_id' | 'id_card') => {
-        setFetchingDoc(true);
-        const docLabel = docType === 'college_id' ? 'College ID' : docType === 'aadhar_id' ? 'Aadhar Card' : 'document';
-        const toastId = toast.loading(`Fetching secure ${docLabel}...`);
-        try {
-            const res = await fetchDocumentUrl(userId, docType, 'view');
-            if (res.success && res.url) {
-                toast.dismiss(toastId);
-                setEnlargedUrl(res.url);
-            } else {
-                throw new Error(res.message);
-            }
-        } catch (error: any) {
-            toast.error(error.message || 'Failed to load document', { id: toastId });
-        } finally {
-            setFetchingDoc(false);
-        }
-    };
- 
-    const handleDownloadDocument = async (docType: 'profile' | 'college_id' | 'aadhar_id' | 'id_card') => {
-        setFetchingDoc(true);
-        const docLabel = docType === 'college_id' ? 'College ID' : docType === 'aadhar_id' ? 'Aadhar Card' : 'document';
-        const toastId = toast.loading(`Generating secure ${docLabel} download link...`);
-        try {
-            const res = await fetchDocumentUrl(userId, docType, 'download');
-            if (res.success && res.url) {
-                toast.success('Starting download...', { id: toastId });
-                const link = document.createElement('a');
-                link.href = res.url;
-                link.setAttribute('download', '');
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-            } else {
-                throw new Error(res.message);
-            }
-        } catch (error: any) {
-            toast.error(error.message || 'Failed to download document', { id: toastId });
-        } finally {
-            setFetchingDoc(false);
-        }
-    };
- 
-    // --- ID card verification handlers ---
-    const handleIdAction = async (action: 'APPROVE' | 'REJECT') => {
-        if (action === 'REJECT' && !rejectReason.trim()) {
-            toast.error('Reject reason is required.');
-            return;
-        }
- 
-        setProcessingIdAction(true);
-        const toastId = toast.loading(`Processing ID Card ${action.toLowerCase()}...`);
- 
-        try {
-            const res = await verifyIdCard(userId, { action, reject_reason: rejectReason });
-            if (res.success) {
-                toast.success(`ID Card ${action.toLowerCase()}ed successfully. Email sent.`, { id: toastId });
-                setIsRejectModalOpen(false);
-                setRejectReason('');
-                loadUserData();
-            } else {
-                throw new Error(res.message);
-            }
-        } catch (error: any) {
-            toast.error(error.message || `Failed to ${action.toLowerCase()} ID card`, { id: toastId });
-        } finally {
-            setProcessingIdAction(false);
-        }
-    };
- 
-    const handleRequestIdUpload = async () => {
-        setProcessingIdAction(true);
-        const toastId = toast.loading('Requesting ID Card upload...');
- 
-        try {
-            const res = await requestIdCard(userId);
-            if (res.success) {
-                toast.success("Request sent to user's email.", { id: toastId });
-                loadUserData();
-            } else {
-                throw new Error(res.message);
-            }
-        } catch (error: any) {
-            toast.error(error.message || 'Failed to request upload', { id: toastId });
-        } finally {
-            setProcessingIdAction(false);
-        }
-    };
- 
-    // --- Delete handler ---
-    const handleDeleteAccount = async () => {
-        setDeleting(true);
-        const toastId = toast.loading('Deleting user account...');
-        try {
-            const res = await deleteUser(userId);
-            if (res.success) {
-                toast.success('User deleted successfully.', { id: toastId });
-                router.push('/admin/users');
-            } else {
-                throw new Error(res.message);
-            }
-        } catch (error: any) {
-            toast.error(error.message || 'Failed to delete user', { id: toastId });
-        } finally {
-            setDeleting(false);
-        }
-    };
+const gate = (status?: string, entered?: string, left?: string) =>
+  status === 'INSIDE' ? <span className="flex flex-wrap items-center gap-2"><Badge tone="good">Inside</Badge>{entered && `since ${dayTime(entered)}`}</span>
+    : status ? `Outside${left ? `, left ${dayTime(left)}` : ''}` : 'Not scanned yet';
 
-    if (loading) {
-        return (
-            <div className="w-full flex items-center justify-center min-h-[60vh]">
-                <div className="flex flex-col items-center gap-4">
-                    <FiLoader className="animate-spin text-blue-600" size={40} />
-                    <p className={`text-sm font-semibold tracking-wide ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Loading User Profile...</p>
-                </div>
-            </div>
-        );
+export default function UserPage() {
+  const userId = decodeURIComponent(useParams<{ userId: string }>().userId);
+  const { user } = useAuth();
+  const { can } = useAccess();
+  const goBack = useGoBack(LIST);
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [exiting, setExiting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const res = await fetchUserFullProfile<Data>(userId);
+      if (!res.data?.profile) throw new Error('There is no user with this ID.');
+      setData(res.data);
+    } catch (err) {
+      setError(errorText(err, 'The user could not be loaded.'));
     }
- 
-    if (!userData || !userData.profile) {
-        return (
-            <div className="w-full text-center py-20 flex flex-col items-center">
-                <FiAlertCircle size={48} className="text-slate-400 mb-4" />
-                <h2 className={`text-xl font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>User Not Found</h2>
-                <p className={`mt-2 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>The user <span className="font-mono">{userId}</span> does not exist or has been deleted.</p>
-                <button onClick={() => router.push('/admin/users')} className="mt-6 px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-colors">
-                    Go Back to Users
-                </button>
-            </div>
-        );
+  }, [userId]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load
+  useEffect(() => { void load(); }, [load]);
+
+  if (!data) return error ? <ErrorState message={error} onRetry={() => void load()} /> : <PageSkeleton />;
+  const { profile } = data;
+  const inside = profile.mainGate_status === 'INSIDE' || profile.festArena_status === 'INSIDE';
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await deleteUser(profile.user_id);
+      toast.success('User deleted.');
+      goBack();
+    } catch (err) {
+      toast.error(errorText(err, 'The user could not be deleted.'));
+      setBusy(false);
     }
- 
-    const { profile, festPass, registrations, transactions } = userData;
-    const canManageRoles = authUser?.role === 'SUPER_ADMIN';
-    const canVerifyIds = ['SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(authUser?.role || '');
-    const canManageTicket = ['SUPER_ADMIN', 'ADMIN'].includes(authUser?.role || '');
-    const canViewTicket = ['SUPER_ADMIN', 'ADMIN', 'MODERATOR'].includes(authUser?.role || '');
-    const canExitUser = ['SUPER_ADMIN', 'ADMIN', 'MODERATOR', 'VOLUNTEER'].includes(authUser?.role || '');
-    const isInside = profile.mainGate_status === 'INSIDE' || profile.festArena_status === 'INSIDE';
- 
-    return (
-        <div className="w-full max-w-5xl mx-auto space-y-6 md:space-y-8 pb-10">
-            {/* Header & Back Button */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <button
-                        onClick={() => router.push('/admin/users')}
-                        className={`p-2.5 rounded-xl border transition-colors ${
-                            isDarkMode ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-600'
-                        }`}
-                    >
-                        <FiArrowLeft size={20} />
-                    </button>
-                    <div>
-                        <h1 className={`text-2xl md:text-3xl font-black tracking-tight flex items-center gap-3 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                            {profile.full_name}
-                            {profile.is_locked && (
-                                <span className="px-3 py-1 bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400 text-xs font-bold uppercase tracking-wider rounded-lg border border-transparent">
-                                    Locked
-                                </span>
-                            )}
-                        </h1>
-                        <p className={`text-sm mt-1 font-medium ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
-                            System ID: <span className="font-mono">{profile.user_id}</span>
-                        </p>
-                    </div>
-                </div>
-                {canExitUser && isInside && !profile.ticket_revoked_at && (
-                    <button
-                        onClick={() => setIsExitModalOpen(true)}
-                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold border transition-colors ${
-                            isDarkMode ? 'border-rose-800/60 text-rose-400 hover:bg-rose-900/30' : 'border-rose-200 text-rose-600 hover:bg-rose-50'
-                        }`}
-                    >
-                        <FiLogOut size={16} /> Exit event
-                    </button>
-                )}
-            </div>
- 
-            {/* Profile summary strip */}
-            <ProfileSummary
-                isDark={isDarkMode}
-                profile={profile}
-                photoUrl={photoUrl}
-                fetchingPhoto={fetchingDoc}
-                onViewPhoto={() => handleViewDocument('profile')}
-            />
+  };
 
-            {canViewTicket && (
-                <TicketSection
-                    isDark={isDarkMode}
-                    userId={userId}
-                    userName={profile.full_name}
-                    canManage={canManageTicket}
-                    onChanged={loadUserData}
-                />
-            )}
- 
-            {/* Row 1: Personal Info */}
-            <PersonalInfoSection
-                isDark={isDarkMode}
-                profile={profile}
-                formData={formData}
-                setFormData={setFormData}
-                isEditing={isEditing}
-                setIsEditing={setIsEditing}
-                saving={saving}
-                onSubmit={handleProfileSubmit}
-                canManageRoles={canManageRoles}
-                authUserId={authUser?.id}
-                onSuggestSecret={suggestSecretAndSignature}
-            />
- 
-            {/* Row 2: Documents */}
-            <DocumentsSection
-                isDark={isDarkMode}
-                profile={profile}
-                fetchingDoc={fetchingDoc}
-                canVerifyIds={canVerifyIds}
-                processingIdAction={processingIdAction}
-                onViewDocument={handleViewDocument}
-                onDownloadDocument={handleDownloadDocument}
-                onApprove={() => handleIdAction('APPROVE')}
-                onOpenReject={() => setIsRejectModalOpen(true)}
-                onRequestUpload={handleRequestIdUpload}
-            />
- 
-            {/* Row 3: Registrations */}
-            <RegistrationsSection isDark={isDarkMode} registrations={registrations} />
- 
-            {/* Row 4: Payments */}
-            <PaymentsSection isDark={isDarkMode} transactions={transactions} />
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={profile.full_name || profile.email_id}
+        description={
+          <span className="flex flex-wrap items-center gap-1.5">
+            {profile.anwesha_id && <span className="font-mono">{profile.anwesha_id}</span>}
+            <Badge tone={profile.role === 'USER' ? 'neutral' : 'brand'}>{roleName(profile.role)}</Badge>
+            {profile.is_locked && <Badge tone="bad">Locked</Badge>}
+          </span>
+        }
+        actions={
+          <>
+            <BackLink parent={LIST} />
+            {inside && !profile.ticket_revoked_at && can(['gate:exit_user', 'gate:entry_exit']) && <IconButton icon={FiLogOut} label="Mark as left an event" onClick={() => setExiting(true)} />}
+            {can('users:delete') && profile.user_id !== user?.id && <IconButton icon={FiTrash2} label="Delete user" tone="danger" onClick={() => setDeleting(true)} />}
+            {can('users:write') && <IconButton icon={FiEdit2} label="Edit" tone="primary" onClick={() => setEditing(true)} showLabel />}
+          </>
+        }
+      />
 
-            {/* Row 5: Accommodation Allotment & Status */}
-            <UserAccommodationSection
-                isDark={isDarkMode}
-                userId={profile.user_id}
-                anweshaId={profile.anwesha_id}
-                gender={profile.gender}
-                userName={profile.full_name}
+      <Section title="Profile">
+        <div className="flex flex-col gap-5 sm:flex-row">
+          {profile.profile_photo
+            // eslint-disable-next-line @next/next/no-img-element -- a signed address that changes every time
+            ? <img src={profile.profile_photo} alt="" className="h-24 w-24 shrink-0 rounded-lg border border-line object-cover" />
+            : <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink-3"><FiUser size={32} aria-hidden /></span>}
+          <div className="min-w-0 flex-1">
+            <Details
+              items={[
+                { label: 'Email', value: profile.email_id, copy: profile.email_id },
+                { label: 'Phone', value: profile.phone_number || 'Not given', copy: profile.phone_number },
+                { label: 'College', value: profile.college_name || 'Not given' },
+                { label: 'Type', value: words(profile.user_type) || 'Not given' },
+                { label: 'Gender', value: words(profile.gender) || 'Not given' },
+                { label: 'Date of birth', value: day(profile.dob, 'Not given') },
+                { label: 'Main gate', value: gate(profile.mainGate_status, profile.mainGate_entryTime, profile.mainGate_exitTime) },
+                { label: 'Fest arena', value: gate(profile.festArena_status, profile.festArena_entryTime, profile.festArena_exitTime) },
+                { label: 'Instagram', value: profile.instagram_id ? `@${profile.instagram_id.replace(/^@/, '')}` : 'Not given' },
+                { label: 'Profile', value: profile.is_profile_completed ? 'Complete' : 'Not complete' },
+              ]}
             />
-
-            {/* Row 6: Danger Zone (delete user, with its own confirm modal) */}
-            {canManageRoles && (
-                <DangerZoneSection
-                    isDark={isDarkMode}
-                    userName={profile.full_name}
-                    deleting={deleting}
-                    onDelete={handleDeleteAccount}
-                />
-            )}
- 
-            {/* --- Modals --- */}
-            {isConfirmUpdateOpen && (
-                <UpdateConfirmModal
-                    isDark={isDarkMode}
-                    onCancel={() => setIsConfirmUpdateOpen(false)}
-                    onConfirm={executeProfileUpdate}
-                />
-            )}
- 
-            {isRejectModalOpen && (
-                <RejectIdModal
-                    isDark={isDarkMode}
-                    reason={rejectReason}
-                    setReason={setRejectReason}
-                    processing={processingIdAction}
-                    onCancel={() => setIsRejectModalOpen(false)}
-                    onConfirm={() => handleIdAction('REJECT')}
-                />
-            )}
- 
-            {enlargedUrl && (
-                <EnlargedPhotoModal url={enlargedUrl} onClose={() => setEnlargedUrl('')} />
-            )}
-
-            {isExitModalOpen && (
-                <ExitUserModal
-                    isDark={isDarkMode}
-                    userId={profile.user_id}
-                    userName={profile.full_name}
-                    onClose={(exited) => {
-                        setIsExitModalOpen(false);
-                        if (exited) loadUserData();
-                    }}
-                />
-            )}
+          </div>
         </div>
-    );
+      </Section>
+
+      <AccountSection profile={profile} onChanged={() => void load()} />
+      {can('tickets:read') && <TicketSection userId={profile.user_id} userName={profile.full_name} onChanged={() => void load()} />}
+      <DocumentsSection profile={profile} onChanged={() => void load()} />
+      <ActivitySections profile={profile} solo={data.registrations?.solo || []} team={data.registrations?.team || []} payments={data.transactions || []} onChanged={() => void load()} />
+      {can('accommodation:requests:read') && <UserAccommodationSection userId={profile.user_id} anweshaId={profile.anwesha_id} />}
+
+      {editing && <EditUserDialog profile={profile} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); void load(); }} />}
+      {exiting && <ExitUserModal userId={profile.user_id} userName={profile.full_name} onClose={(exited) => { setExiting(false); if (exited) void load(); }} />}
+      {deleting && (
+        <Dialog
+          title="Delete this user?"
+          onClose={() => setDeleting(false)}
+          busy={busy}
+          footer={
+            <>
+              <button type="button" className={secondary} onClick={() => setDeleting(false)} disabled={busy}>Cancel</button>
+              <button type="button" className={`${button} bg-rose-600 text-white hover:bg-rose-700`} onClick={() => void remove()} disabled={busy || typed !== 'DELETE'}>{busy ? 'Deleting' : 'Delete user'}</button>
+            </>
+          }
+        >
+          <p className="mb-4 text-sm text-ink-2"><span className="font-medium text-ink">{profile.full_name}</span> loses the account and everything linked to it. This cannot be undone.</p>
+          <Field title="Type DELETE to confirm"><input value={typed} onChange={(event) => setTyped(event.target.value)} className={`${control} w-full`} autoComplete="off" /></Field>
+        </Dialog>
+      )}
+    </div>
+  );
 }

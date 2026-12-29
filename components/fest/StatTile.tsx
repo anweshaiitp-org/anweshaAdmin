@@ -1,54 +1,25 @@
 import React from 'react';
-import { festCard, festMuted } from './styles';
-
-type TileTone = 'violet' | 'emerald' | 'amber' | 'rose' | 'sky' | 'gray';
-
-const ICON_TONES: Record<TileTone, string> = {
-  violet: 'bg-violet-500/10 text-violet-500',
-  emerald: 'bg-emerald-500/10 text-emerald-500',
-  amber: 'bg-amber-500/10 text-amber-500',
-  rose: 'bg-rose-500/10 text-rose-500',
-  sky: 'bg-sky-500/10 text-sky-500',
-  gray: 'bg-gray-500/10 text-gray-400'
-};
+import { card } from '@/components/ui/styles';
 
 interface StatTileProps {
-  dark: boolean;
+  dark?: boolean;
   label: string;
   value: React.ReactNode;
   hint?: React.ReactNode;
   icon?: React.ElementType;
-  tone?: TileTone;
+  tone?: string;
   onClick?: () => void;
 }
 
-export default function StatTile({ dark, label, value, hint, icon: Icon, tone = 'violet', onClick }: StatTileProps) {
+export default function StatTile({ label, value, hint, onClick }: StatTileProps) {
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <span className={`text-xs font-semibold uppercase tracking-wider truncate ${festMuted(dark)}`}>{label}</span>
-        {Icon && (
-          <div className={`p-2 rounded-xl shrink-0 ${ICON_TONES[tone]}`}>
-            <Icon size={16} />
-          </div>
-        )}
-      </div>
-      <p className="text-2xl font-extrabold mt-2 tabular-nums">{value}</p>
-      {hint && <p className={`text-xs mt-1 ${festMuted(dark)}`}>{hint}</p>}
+      <span className="block text-xs font-medium text-ink-3">{label}</span>
+      <span className="mt-1 block text-xl font-semibold tabular-nums tracking-tight">{value}</span>
+      {hint && <span className="mt-0.5 block text-xs text-ink-3">{hint}</span>}
     </>
   );
-
-  if (onClick) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        className={`text-left p-4 transition-colors cursor-pointer hover:border-violet-500/50 ${festCard(dark)}`}
-      >
-        {body}
-      </button>
-    );
-  }
-
-  return <div className={`p-4 ${festCard(dark)}`}>{body}</div>;
+  return onClick
+    ? <button type="button" onClick={onClick} className={`${card} px-4 py-3.5 text-left hover:border-line-strong hover:bg-surface-2/60`}>{body}</button>
+    : <div className={`${card} px-4 py-3.5`}>{body}</div>;
 }

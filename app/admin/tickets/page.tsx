@@ -2,19 +2,19 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiRefreshCw, FiSend, FiSettings } from 'react-icons/fi';
+import { FiRefreshCw, FiSend } from 'react-icons/fi';
 import type { Event } from '@/types/events';
 import type { TicketJob, TicketPreview, TicketSendRequest } from '@/types/tickets';
 import { useAuth } from '@/context/AuthContext';
-import Unauthorized from '@/app/unauthorised/page';
+import { useKeptState } from '@/hooks/useKeptState';
 import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
 import { errorMessage } from '@/lib/festFormat';
 import { fetchTicketJob, previewTickets, sendTickets } from '@/lib/ticketService';
 import ErrorState from '@/components/events/ErrorState';
 import ConfirmDialog from '@/components/fest/ConfirmDialog';
-import FestPageHeader from '@/components/fest/FestPageHeader';
-import LoadingBlock from '@/components/fest/LoadingBlock';
-import { festPrimaryButton } from '@/components/fest/styles';
+import PageHeader from '@/components/ui/PageHeader';
+import { TableSkeleton } from '@/components/ui/States';
+import { primary } from '@/components/ui/styles';
 import TicketFiltersForm from '@/components/tickets/TicketFiltersForm';
 import TicketJobCard, { jobIsRunning } from '@/components/tickets/TicketJobCard';
 import TicketPreviewCard from '@/components/tickets/TicketPreviewCard';
@@ -27,8 +27,9 @@ const missingChoice = ({ target, event_id, days }: TicketSendRequest) => {
   return '';
 };
 
-function TicketSender({ dark }: { dark: boolean }) {
-  const [request, setRequest] = useState<TicketSendRequest>({ mode: 'PENDING', target: 'ALL', sources: [] });
+export default function TicketsPage() {
+  const { isDarkMode: dark } = useAuth();
+  const [request, setRequest] = useKeptState<TicketSendRequest>('ticket-request', { mode: 'PENDING', target: 'ALL', sources: [] });
   const [events, setEvents] = useState<Event[]>([]);
   const [result, setResult] = useState<{ key: string; preview?: TicketPreview; error?: string } | null>(null);
   const [version, setVersion] = useState(0);
@@ -98,33 +99,26 @@ function TicketSender({ dark }: { dark: boolean }) {
   const label = `${count} ticket${count === 1 ? '' : 's'}`;
 
   return (
-    <div className="w-full max-w-5xl mx-auto space-y-6 pb-12">
-      <FestPageHeader
-        icon={FiSend}
-        title="Send Tickets"
-        subtitle="Everyone gets the same ticket design. Only people with a verified ID get one."
-        links={[{ href: '/admin/fest?tab=settings', label: 'Dashboard switch', icon: FiSettings }]}
-        onRefresh={refresh}
-        refreshing={!missing && !current}
-      />
+    <div className="mx-auto max-w-5xl space-y-5">
+      <PageHeader title="Send tickets" description="Only people with a verified ID get a ticket." onRefresh={refresh} refreshing={!missing && !current} />
 
       {job && <TicketJobCard job={job} dark={dark} />}
       <TicketFiltersForm value={request} events={events} dark={dark} disabled={starting} onChange={setRequest} />
 
       {missing ? (
-        <p className="text-sm font-semibold text-amber-500">{missing}</p>
+        <p className="text-sm font-medium text-amber-700 dark:text-amber-300">{missing}</p>
       ) : current?.error ? (
         <ErrorState message={current.error} onRetry={refresh} />
       ) : preview ? (
         <TicketPreviewCard preview={preview} dark={dark} />
       ) : (
-        <LoadingBlock label="Counting people…" dark={dark} />
+        <TableSkeleton rows={4} />
       )}
 
       <div className="flex justify-end">
-        <button type="button" disabled={!count || running || starting || Boolean(missing)} onClick={() => setConfirming(true)} className={festPrimaryButton}>
+        <button type="button" disabled={!count || running || starting || Boolean(missing)} onClick={() => setConfirming(true)} className={primary}>
           {running ? <FiRefreshCw size={16} className="animate-spin" /> : <FiSend size={16} />}
-          {running ? 'Sending…' : count ? `Send ${label}` : 'Nothing to send'}
+          {running ? 'Sending' : count ? `Send ${label}` : 'Nothing to send'}
         </button>
       </div>
 
@@ -144,11 +138,4 @@ function TicketSender({ dark }: { dark: boolean }) {
       />
     </div>
   );
-}
-
-export default function TicketsPage() {
-  const { isDarkMode: dark, user, isLoading } = useAuth();
-  if (isLoading) return <LoadingBlock label="Checking access…" dark={dark} />;
-  if (user?.role !== 'SUPER_ADMIN') return <Unauthorized />;
-  return <TicketSender dark={dark} />;
 }

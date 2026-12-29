@@ -1,10 +1,11 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
-import { watchSessionEnd } from '@/lib/sessionWatch';
+import { forgetKeptAnswers, installClientFetch, onSessionEnded } from '@/lib/clientFetch';
+import { forgetKeptState } from '@/hooks/useKeptState';
 
 export interface User {
   id: string;
@@ -26,102 +27,76 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+const LOGIN_MESSAGES: Record<string, string> = {
+  ACCOUNT_LOCKED: 'This account is locked. Ask a Super Admin to unlock it.',
+  EMAIL_NOT_VERIFIED: 'Verify your email address first, then sign in.',
+  ACCESS_DENIED: 'This account cannot use the admin portal.',
+  INVALID_CREDENTIALS: 'The email or password is not correct.',
+  SERVER_UNAVAILABLE: 'The sign-in server cannot be reached. Try again in a minute.',
+};
+
+/* The theme lives on <html>, set by a small script in the layout before the first paint. */
+const themeListeners = new Set<() => void>();
+const subscribeTheme = (listener: () => void) => {
+  themeListeners.add(listener);
+  return () => { themeListeners.delete(listener); };
+};
+const readTheme = () => document.documentElement.classList.contains('dark');
+
+// Before any page asks for data
+installClientFetch();
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const router = useRouter();
   const signedIn = status === 'authenticated';
+  const isDarkMode = useSyncExternalStore(subscribeTheme, readTheme, () => false);
 
   useEffect(() => {
     if (!signedIn) return;
-    return watchSessionEnd(() => {
-      toast.error('Your session has ended. Please sign in again.');
+    let told = false;
+    return onSessionEnded(() => {
+      if (told) return;
+      told = true;
+      toast.error('Your session has ended. Sign in again.');
       void signOut({ redirect: true, callbackUrl: '/login' });
     });
   }, [signedIn]);
 
-  const [isDarkMode, setIsDarkMode] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  // Fetch theme from sessionStorage on initial load
-  useEffect(() => {
-    setMounted(true);
-    const savedTheme = sessionStorage.getItem("theme");
-    if (savedTheme === "dark") {
-      setIsDarkMode(true);
-    }
+  const toggleTheme = useCallback(() => {
+    const dark = !readTheme();
+    document.documentElement.classList.toggle('dark', dark);
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch { /* private window */ }
+    themeListeners.forEach((listener) => listener());
   }, []);
 
-  // Update state and sessionStorage when toggled
-  const toggleTheme = () => {
-    setIsDarkMode((prev) => {
-      const newTheme = !prev;
-      sessionStorage.setItem("theme", newTheme ? "dark" : "light");
-      return newTheme;
-    });
-  };
-
-  const login = async (
-    email: string,
-    password: string,
-    callbackUrl = "/"
-  ) => {
-    const toastId = toast.loading("Logging in...");
-    const result = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
-
+  const login = useCallback(async (email: string, password: string, callbackUrl = '/admin') => {
+    const result = await signIn('credentials', { email, password, redirect: false });
     if (result?.error) {
-      let message = "Something went wrong.";
-      switch (result.error) {
-        case "ACCOUNT_LOCKED":
-          message = "Administrator account is locked.";
-          break;
-        case "EMAIL_NOT_VERIFIED":
-          message = "Please verify your email first.";
-          break;
-        case "ACCESS_DENIED":
-          message = "Administrator privileges required.";
-          break;
-        case "INVALID_CREDENTIALS":
-          message = "Invalid email or password.";
-          break;
-        case "SERVER_UNAVAILABLE":
-          message = "Authentication server is currently unavailable.";
-          break;
-        default:
-          message = "Login failed. Please try again.";
-      }
-      toast.error(message, { id: toastId });
-      throw new Error(message);
+      // `error` is only the kind of failure; our own reason is in `code`
+      throw new Error(LOGIN_MESSAGES[result.code || ''] || LOGIN_MESSAGES[result.error] || 'Sign-in failed. Try again.');
     }
-
-    toast.success("Successfully logged in!", { id: toastId });
-    router.push(callbackUrl);
+    forgetKeptAnswers();
+    forgetKeptState();
+    router.replace(callbackUrl);
     router.refresh();
-  };
+  }, [router]);
 
-  const logout = async () => {
-    await signOut({
-      redirect: true,
-      callbackUrl: '/login',
-    });
-  };
+  const logout = useCallback(async () => {
+    forgetKeptAnswers();
+    forgetKeptState();
+    await signOut({ redirect: true, callbackUrl: '/login' });
+  }, []);
 
-  const value: AuthContextType = {
+  const value = useMemo<AuthContextType>(() => ({
     user: session
       ? {
-        id: session.user.id,
-        email: session.user.email!,
-        name: session.user.name ?? undefined,
-        role: session.user.role,
-        anweshaId: session.user.anweshaId,
-      }
+          id: session.user.id,
+          email: session.user.email || '',
+          name: session.user.name ?? undefined,
+          role: session.user.role,
+          anweshaId: session.user.anweshaId,
+        }
       : null,
     isAuthenticated: !!session,
     isLoading: status === 'loading',
@@ -129,29 +104,13 @@ export function AuthProvider({
     logout,
     isDarkMode,
     toggleTheme,
-  };
+  }), [session, status, login, logout, isDarkMode, toggleTheme]);
 
-  // Prevent rendering the UI until the theme is loaded from sessionStorage
-  // This prevents the page from flashing light mode before switching to dark mode
-  if (!mounted) return <div className="min-h-screen bg-[#f0f2f5]" />; 
-
-  return (
-    <AuthContext.Provider value={value}>
-      {/* Optional Global Wrapper: 
-        You can wrap {children} in a div here to apply the background globally
-        to ALL pages, so you don't have to duplicate the wrapper in your Login page.
-      */}
-      <div className={`min-h-screen transition-colors duration-300 ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-[#f0f2f5] text-black'}`}>
-        {children}
-      </div>
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
   return context;
 }

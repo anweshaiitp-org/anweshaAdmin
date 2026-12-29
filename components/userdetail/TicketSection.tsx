@@ -2,56 +2,58 @@
 
 import React, { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiMaximize, FiRefreshCw, FiRotateCcw, FiSend, FiSlash, FiTag, FiX } from 'react-icons/fi';
+import { FiMaximize, FiRefreshCw, FiRotateCcw, FiSend, FiSlash } from 'react-icons/fi';
 import type { TicketAction, TicketDetails, TicketEmailStatus } from '@/types/tickets';
 import { useFestResource } from '@/hooks/useFestResource';
-import { errorMessage, formatIST } from '@/lib/festFormat';
+import { errorMessage } from '@/lib/festFormat';
+import { dayTime } from '@/lib/format';
+import { useAccess } from '@/context/AccessContext';
 import { fetchUserTicket, runTicketAction } from '@/lib/ticketService';
 import FestTicket from '@/components/FestTicket';
-import ErrorState from '@/components/events/ErrorState';
 import ConfirmDialog from '@/components/fest/ConfirmDialog';
-import LoadingBlock from '@/components/fest/LoadingBlock';
-import { StatusPill } from '@/components/fest/StatusPill';
-import { festCard, festGhostButton, festInput, festLabel, festMuted } from '@/components/fest/styles';
+import { festInput, festLabel } from '@/components/fest/styles';
+import Badge, { type Tone } from '@/components/ui/Badge';
+import Details from '@/components/ui/Details';
+import Dialog from '@/components/ui/Dialog';
+import IconButton from '@/components/ui/IconButton';
+import Section from '@/components/ui/Section';
+import { ErrorState } from '@/components/ui/States';
 
-const EMAIL: Record<TicketEmailStatus, { label: string; tone: 'gray' | 'amber' | 'emerald' | 'rose' }> = {
-  NOT_SENT: { label: 'Not sent', tone: 'gray' },
-  QUEUED: { label: 'Being sent', tone: 'amber' },
-  SENT: { label: 'Sent', tone: 'emerald' },
-  FAILED: { label: 'Failed', tone: 'rose' }
+const EMAIL: Record<TicketEmailStatus, { label: string; tone: Tone }> = {
+  NOT_SENT: { label: 'Not sent', tone: 'neutral' },
+  QUEUED: { label: 'Being sent', tone: 'wait' },
+  SENT: { label: 'Sent', tone: 'good' },
+  FAILED: { label: 'Failed', tone: 'bad' }
 };
 
 const REASONS: Record<NonNullable<TicketDetails['reason']>, string> = {
-  TICKET_REVOKED: 'This ticket is revoked. The gate refuses it on every day.',
+  TICKET_REVOKED: 'This ticket is cancelled. The gate refuses it on every day.',
   NO_PAID_REGISTRATION: 'No ticket: there is no fest pass and no confirmed event.',
   ID_NOT_VERIFIED: 'No ticket yet: the ID documents are not verified.',
-  MISSING_SIGNATURE: 'No ticket yet: use Reset QR to create one.'
+  MISSING_SIGNATURE: 'No ticket yet: use New QR to create one.'
 };
 
 interface TicketSectionProps {
-  isDark: boolean;
   userId: string;
   userName: string;
-  canManage: boolean;
   onChanged: () => void;
 }
 
-export default function TicketSection({ isDark, userId, userName, canManage, onChanged }: TicketSectionProps) {
+export default function TicketSection({ userId, userName, onChanged }: TicketSectionProps) {
   const loader = useCallback(() => fetchUserTicket(userId), [userId]);
-  const { data, loading, error, reload } = useFestResource<TicketDetails>(loader, true, 'Failed to load the ticket');
+  const { can } = useAccess();
+  const { data, error, reload } = useFestResource<TicketDetails>(loader, true, 'Failed to load the ticket');
   const [confirming, setConfirming] = useState<TicketAction | null>(null);
   const [reason, setReason] = useState('');
   const [sendNew, setSendNew] = useState(true);
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(false);
 
-  if (error && !data) return <ErrorState message={error} onRetry={reload} />;
-  if (!data) return <LoadingBlock label="Loading ticket…" dark={isDark} />;
+  if (error && !data) return <Section title="Ticket"><ErrorState message={error} onRetry={reload} compact /></Section>;
+  if (!data) return <Section title="Ticket"><div className="skeleton h-20" /></Section>;
 
   const { email, revoked } = data;
-  const status = EMAIL[email.status];
-  const muted = festMuted(isDark);
-  const ghost = festGhostButton(isDark);
+  const status = EMAIL[email.status] || EMAIL.NOT_SENT;
 
   const run = async (action: TicketAction) => {
     setBusy(true);
@@ -76,88 +78,53 @@ export default function TicketSection({ isDark, userId, userName, canManage, onC
       message: `The ticket is emailed to ${userName}.${email.send_count ? ' The QR they already have keeps working.' : ''}`,
       label: 'Send ticket'
     },
-    revoke: { title: 'Revoke this ticket?', message: `The gate refuses ${userName} on every day until you restore the ticket.`, label: 'Revoke ticket' },
+    revoke: { title: 'Cancel this ticket?', message: `The gate refuses ${userName} on every day until you restore the ticket.`, label: 'Cancel ticket' },
     restore: { title: 'Restore this ticket?', message: `${userName} can enter again on their valid days, with the same QR.`, label: 'Restore ticket' },
-    'reset-qr': { title: 'Reset the QR?', message: `Every QR ${userName} has now stops working. Use this when a ticket was shared or stolen.`, label: 'Reset QR' }
+    'reset-qr': { title: 'Make a new QR?', message: `Every QR ${userName} has now stops working. Use this when a ticket was shared or stolen.`, label: 'New QR' }
   };
   const dialog = confirming && dialogs[confirming];
 
+  const buttons = (
+    <span className="flex items-center gap-1">
+      <Badge tone={revoked ? 'bad' : status.tone}>{revoked ? 'Cancelled' : status.label}</Badge>
+      {data.qrToken && <IconButton icon={FiMaximize} label="Show the ticket" tone="plain" onClick={() => setViewing(true)} />}
+      {can('tickets:generate') && !data.reason && <IconButton icon={FiSend} label={email.send_count ? 'Send again' : 'Send ticket'} tone="plain" disabled={email.status === 'QUEUED'} onClick={() => setConfirming('generate')} />}
+      {can('tickets:restore') && (
+        <>
+          <IconButton icon={FiRefreshCw} label="New QR" tone="plain" onClick={() => setConfirming('reset-qr')} />
+          {revoked
+            ? <IconButton icon={FiRotateCcw} label="Restore ticket" tone="plain" onClick={() => setConfirming('restore')} />
+            : <IconButton icon={FiSlash} label="Cancel ticket" tone="danger" onClick={() => setConfirming('revoke')} />}
+        </>
+      )}
+    </span>
+  );
+
   return (
-    <section className={`p-6 ${festCard(isDark)} ${isDark ? 'text-white' : 'text-gray-900'}`} aria-labelledby="ticket-title">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h2 id="ticket-title" className="text-base font-bold flex items-center gap-2 flex-wrap">
-            <FiTag size={17} className="text-violet-500" /> Ticket
-            <StatusPill tone={revoked ? 'rose' : status.tone} label={revoked ? 'Revoked' : status.label} />
-          </h2>
-          <p className={`text-xs mt-1 ${muted}`}>
-            {email.sent_at ? `Emailed ${formatIST(email.sent_at)}` : 'Not emailed yet'}
-            {email.send_count > 1 && ` · sent ${email.send_count} times`}
+    <Section title="Ticket" action={buttons}>
+      <div className="space-y-4">
+        {data.reason && (
+          <p className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/15 dark:text-amber-200">
+            {REASONS[data.reason]}
+            {revoked && <span className="block text-xs">{revoked.reason ? `“${revoked.reason}”, ` : ''}{dayTime(revoked.at)}</span>}
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {data.qrToken && (
-            <button type="button" className={ghost} onClick={() => setViewing(true)}>
-              <FiMaximize size={14} /> View ticket
-            </button>
-          )}
-          {canManage && (
-            <>
-              {!data.reason && (
-                <button type="button" className={ghost} disabled={email.status === 'QUEUED'} onClick={() => setConfirming('generate')}>
-                  <FiSend size={14} /> {email.send_count ? 'Send again' : 'Send ticket'}
-                </button>
-              )}
-              <button type="button" className={ghost} onClick={() => setConfirming('reset-qr')}>
-                <FiRefreshCw size={14} /> Reset QR
-              </button>
-              {revoked ? (
-                <button type="button" className={ghost} onClick={() => setConfirming('restore')}>
-                  <FiRotateCcw size={14} /> Restore ticket
-                </button>
-              ) : (
-                <button type="button" className={`${ghost} text-rose-500!`} onClick={() => setConfirming('revoke')}>
-                  <FiSlash size={14} /> Revoke ticket
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        )}
+        {email.status === 'FAILED' && <p className="rounded-lg bg-rose-100 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/15 dark:text-rose-300">The last email failed{email.error ? `: ${email.error}` : '.'}</p>}
+        <Details
+          items={[
+            { label: 'Pass', value: data.pass?.label || 'No fest pass' },
+            { label: 'Valid on', value: data.valid_days?.length ? data.valid_days.map((value) => `Day ${value}`).join(', ') : 'No day' },
+            { label: 'Accommodation', value: data.accommodation ? 'Yes' : 'No' },
+            { label: 'Registered from', value: data.registered_from?.join(', ') || 'No booking yet' },
+            { label: 'Emailed', value: email.sent_at ? `${dayTime(email.sent_at)}${email.send_count > 1 ? `, ${email.send_count} times` : ''}` : 'Not yet' },
+            { label: 'Events', wide: true, hidden: !data.events?.length, value: data.events?.map((event) => `${event.name}${event.closed ? ' (left)' : event.day ? ` (day ${event.day})` : ''}`).join(', ') },
+          ]}
+        />
       </div>
-
-      {data.reason && (
-        <p className={`mt-4 text-sm font-semibold ${revoked ? 'text-rose-500' : 'text-amber-500'}`}>
-          {REASONS[data.reason]}
-          {revoked && <span className="block text-xs font-medium mt-1">{revoked.reason ? `“${revoked.reason}” · ` : ''}{formatIST(revoked.at)}</span>}
-        </p>
-      )}
-      {email.status === 'FAILED' && <p className="mt-4 text-sm font-semibold text-rose-500">The last email failed{email.error ? `: ${email.error}` : ''}</p>}
-
-      <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5 text-sm">
-        {([
-          ['Pass', data.pass?.label || 'No fest pass'],
-          ['Valid on', data.valid_days.length ? data.valid_days.map((day) => `Day ${day}`).join(', ') : 'No day'],
-          ['Accommodation', data.accommodation ? 'Yes' : 'No'],
-          ['Registered from', data.registered_from.join(', ') || '—']
-        ] as const).map(([label, value]) => (
-          <div key={label}>
-            <dt className={`text-[11px] font-semibold uppercase tracking-wider ${muted}`}>{label}</dt>
-            <dd className="font-semibold mt-0.5">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {data.events.length > 0 && (
-        <p className="text-sm mt-4">
-          <span className={`text-[11px] font-semibold uppercase tracking-wider mr-2 ${muted}`}>Events</span>
-          {data.events.map((event) => `${event.name}${event.closed ? ' (exited)' : event.day ? ` (Day ${event.day})` : ''}`).join(', ')}
-        </p>
-      )}
-      {loading && <p className={`text-xs mt-3 ${muted}`}>Refreshing…</p>}
 
       {dialog && confirming && (
         <ConfirmDialog
           open
-          dark={isDark}
           title={dialog.title}
           message={dialog.message}
           confirmLabel={dialog.label}
@@ -170,7 +137,7 @@ export default function TicketSection({ isDark, userId, userName, canManage, onC
           {confirming === 'revoke' && (
             <div>
               <label htmlFor="revoke-reason" className={festLabel}>Why</label>
-              <input id="revoke-reason" value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} className={festInput(isDark)} />
+              <input id="revoke-reason" value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} className={festInput()} />
             </div>
           )}
           {confirming === 'reset-qr' && !revoked && (
@@ -183,26 +150,21 @@ export default function TicketSection({ isDark, userId, userName, canManage, onC
       )}
 
       {viewing && data.qrToken && (
-        <div className="fixed inset-0 z-[150] bg-black/90 overflow-y-auto p-4" onClick={() => setViewing(false)}>
-          <div role="dialog" aria-modal="true" aria-label={`Ticket of ${userName}`} className="relative w-full max-w-[340px] mx-auto my-8" onClick={(event) => event.stopPropagation()}>
-            <button type="button" aria-label="Close" onClick={() => setViewing(false)} className="ml-auto mb-3 block text-white bg-white/10 hover:bg-white/20 p-2.5 rounded-full cursor-pointer">
-              <FiX size={22} />
-            </button>
-            <FestTicket
-              name={data.name}
-              anweshaId={data.anweshaId}
-              college={data.college}
-              qrToken={data.qrToken}
-              tier={data.pass?.tier}
-              validDays={data.valid_days}
-              events={data.events}
-              stay={data.accommodation}
-              registeredFrom={data.registered_from}
-              payLater={data.pass?.pay_later}
-            />
-          </div>
-        </div>
+        <Dialog title="Ticket" description={userName} onClose={() => setViewing(false)}>
+          <FestTicket
+            name={data.name}
+            anweshaId={data.anweshaId}
+            college={data.college}
+            qrToken={data.qrToken}
+            tier={data.pass?.tier}
+            validDays={data.valid_days || []}
+            events={data.events || []}
+            stay={data.accommodation}
+            registeredFrom={data.registered_from || []}
+            payLater={data.pass?.pay_later}
+          />
+        </Dialog>
       )}
-    </section>
+    </Section>
   );
 }

@@ -22,8 +22,8 @@ export interface LogEntry {
   eventId?: string;
   statusCode?: number;
   durationMs?: number;
-  error?: any;
-  raw: any;
+  error?: unknown;
+  raw: unknown;
 }
 
 export interface LogsResponse {

@@ -31,7 +31,7 @@ function PriceField({ label, hint, value, error, dark, disabled, onChange }: { l
           className={festInput(dark, { invalid: Boolean(error), icon: true })}
         />
       </div>
-      {error ? <p className="text-xs font-semibold text-rose-500 mt-1">{error}</p> : <p className={`text-[11px] mt-1 ${festMuted(dark)}`}>{hint}</p>}
+      {error ? <p className="text-xs font-semibold text-rose-500 mt-1">{error}</p> : <p className={`text-xs mt-1 ${festMuted(dark)}`}>{hint}</p>}
     </div>
   );
 }

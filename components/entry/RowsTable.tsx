@@ -1,0 +1,47 @@
+import React from 'react';
+import { FiTrash2 } from 'react-icons/fi';
+import IconButton from '@/components/ui/IconButton';
+import { control, rows as rowLines, td, th, thead } from '@/components/ui/styles';
+import { COLUMNS, type EntryRow } from './entryRows';
+
+interface Props {
+  rows: EntryRow[];
+  onChange: (index: number, row: EntryRow) => void;
+  onRemove: (index: number) => void;
+  /** Why a row cannot be added. */
+  problem: (row: EntryRow, index: number) => string;
+}
+
+/** People to add, every cell editable. */
+export default function RowsTable({ rows, onChange, onRemove, problem }: Props) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full">
+        <thead className={thead}><tr>{COLUMNS.map((column) => <th key={column.key} className={th}>{column.title}</th>)}<th className={th}><span className="sr-only">Actions</span></th></tr></thead>
+        <tbody className={rowLines}>
+          {rows.map((row, index) => {
+            const wrong = problem(row, index);
+            return (
+              <tr key={index}>
+                {COLUMNS.map((column) => {
+                  const change = (value: string) => onChange(index, { ...row, [column.key]: value });
+                  return (
+                    <td key={column.key} className={`${td} px-2 align-top first:pl-4`}>
+                      {column.key === 'gender' ? (
+                        <select aria-label="Gender" value={row.gender} onChange={(event) => change(event.target.value)} className={`${control} w-full min-w-28`}><option value="">Not given</option><option value="MALE">Male</option><option value="FEMALE">Female</option></select>
+                      ) : (
+                        <input aria-label={`${column.title}, row ${index + 1}`} type={column.type || 'text'} value={row[column.key]} onChange={(event) => change(event.target.value)} className={`${control} w-full min-w-36`} />
+                      )}
+                      {column.key === 'name' && wrong && <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">{wrong}</span>}
+                    </td>
+                  );
+                })}
+                <td className={`${td} align-top`}><IconButton icon={FiTrash2} label="Remove this row" tone="danger" onClick={() => onRemove(index)} /></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

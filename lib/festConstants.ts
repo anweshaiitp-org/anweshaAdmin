@@ -14,8 +14,6 @@ import type {
 } from '@/types/fest';
 import type { RegistrationSource } from '@/types/tickets';
 
-export const FEST_ADMIN_ROLES = ['SUPER_ADMIN', 'ADMIN'];
-export const FEST_VIEW_ROLES = ['SUPER_ADMIN', 'ADMIN', 'ACCOMMODATION_ADMIN'];
 
 export const BED_GENDERS: BedGender[] = ['MALE', 'FEMALE'];
 export const FEST_DAYS: FestDayNumber[] = [1, 2, 3];

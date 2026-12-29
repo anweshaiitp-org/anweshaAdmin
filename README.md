@@ -45,7 +45,7 @@ Add the following variables:
 
 ```env
 # Backend API Gateway URL
-BACKEND_URL=https://87r5epgee5.execute-api.localhost.localstack.cloud:4566/prod
+BACKEND_URL=https://your-backend.example.com/prod
 
 # NextAuth Secret
 NEXTAUTH_SECRET=your-super-secret-key
@@ -82,7 +82,7 @@ Login requests follow this flow:
 Browser
       │
       ▼
-Next.js API Route (/api/admin/login)
+NextAuth on the server (auth.ts)
       │
       ▼
 Anwesha Backend API
@@ -109,6 +109,13 @@ app/
 ├── login/
 
 components/
+├── ui/      shared building blocks and styles
+├── shell/   menu, top bar, page access
+└── ...      one folder per section
+
+hooks/       useUrlState, useKeptState: pages come back as they were left
+
+lib/         calls to the API, access rules (access.ts)
 
 context/
 
@@ -116,7 +123,7 @@ types/
 
 auth.ts
 
-middleware.ts
+proxy.ts
 ```
 
 ---
@@ -151,17 +158,7 @@ npm run lint
 
 # Login
 
-Use an administrator account created in the backend.
-
-Example:
-
-```
-Email:
-admin@anwesha.com
-
-Password:
-password
-```
+Sign in with a staff account from the backend. New staff get theirs by invitation (People, Invite).
 
 ---
 
@@ -172,6 +169,5 @@ password
 * TypeScript
 * Tailwind CSS
 * NextAuth.js
-* Axios / Fetch API
 * React Hot Toast
 * React Icons

@@ -1,17 +1,14 @@
 'use client';
 
 import React, { use, useCallback } from 'react';
-import { FiArrowLeft, FiUsers } from 'react-icons/fi';
 import type { AdminWorkshop, WorkshopRegistrationsResult } from '@/types/workshops';
 import { useAuth } from '@/context/AuthContext';
-import Unauthorized from '@/app/unauthorised/page';
 import { useFestAccess } from '@/hooks/useFestAccess';
 import { useFestResource } from '@/hooks/useFestResource';
 import { fetchWorkshopRegistrations } from '@/lib/festService';
 import ErrorState from '@/components/events/ErrorState';
-import FestPageHeader from '@/components/fest/FestPageHeader';
-import LoadingBlock from '@/components/fest/LoadingBlock';
-import WorkshopAccessNotice from '@/components/fest/workshops/WorkshopAccessNotice';
+import PageHeader from '@/components/ui/PageHeader';
+import { NoAccess, TableSkeleton } from '@/components/ui/States';
 import WorkshopRegistrationsView from '@/components/fest/workshops/WorkshopRegistrationsView';
 import WorkshopSummaryCard from '@/components/fest/workshops/WorkshopSummaryCard';
 import { formatWorkshopDates } from '@/components/fest/workshops/workshopUtils';
@@ -19,7 +16,7 @@ import { formatWorkshopDates } from '@/components/fest/workshops/workshopUtils';
 export default function WorkshopRegistrationsPage({ params }: { params: Promise<{ workshopId: string }> }) {
   const { workshopId } = use(params);
   const { isDarkMode: dark } = useAuth();
-  const { canView, canManage, isLoading } = useFestAccess();
+  const { canManage } = useFestAccess();
 
   const loader = useCallback(() => fetchWorkshopRegistrations(workshopId), [workshopId]);
   const resource = useFestResource<WorkshopRegistrationsResult>(loader, canManage, 'Failed to load workshop registrations');
@@ -30,31 +27,22 @@ export default function WorkshopRegistrationsPage({ params }: { params: Promise<
     [setData]
   );
 
-  if (isLoading) return <LoadingBlock label="Checking access…" dark={dark} />;
-  if (!canView) return <Unauthorized />;
-
   const data = resource.data;
   const workshop = data?.workshop;
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto space-y-6 pb-12">
-      <FestPageHeader
-        icon={FiUsers}
-        title={workshop ? workshop.title : 'Workshop registrations'}
-        subtitle={
-          workshop
-            ? `Registrations · ${formatWorkshopDates(workshop.start_date, workshop.end_date)}`
-            : 'Everyone registered for this workshop, with their mode and payment'
-        }
+    <div className="space-y-5">
+      <PageHeader
+        title={workshop?.title || 'Workshop'}
+        description={workshop && formatWorkshopDates(workshop.start_date, workshop.end_date)}
         refreshing={canManage && resource.loading}
         onRefresh={canManage ? resource.reload : undefined}
-        links={[{ href: '/admin/fest/workshops', label: 'All workshops', icon: FiArrowLeft }]}
       />
 
       {!canManage ? (
-        <WorkshopAccessNotice dark={dark} />
+        <NoAccess permission="fest:manage" />
       ) : resource.loading && !data ? (
-        <LoadingBlock label="Loading registrations…" dark={dark} />
+        <TableSkeleton />
       ) : resource.error && !data ? (
         <ErrorState message={resource.error} onRetry={resource.reload} />
       ) : data ? (

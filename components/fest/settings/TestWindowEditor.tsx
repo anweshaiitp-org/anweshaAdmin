@@ -21,7 +21,6 @@ export default function TestWindowEditor({ value, error, dark, disabled, onChang
       <ToggleSwitch
         label="Gate rehearsal window"
         description="Lets volunteers rehearse gate scanning before the fest. During this window the gate treats the chosen day as live. Clear it after the rehearsal."
-        badge={value.test_enabled ? 'Set' : 'Off'}
         isDark={dark}
         size="sm"
         disabled={disabled}
@@ -67,7 +66,7 @@ export default function TestWindowEditor({ value, error, dark, disabled, onChang
           </div>
         </div>
       )}
-      {error ? <p className="text-xs font-semibold text-rose-500">{error}</p> : value.test_enabled && <p className={`text-[11px] ${festMuted(dark)}`}>Turning this off and saving clears the rehearsal window.</p>}
+      {error ? <p className="text-xs font-semibold text-rose-500">{error}</p> : value.test_enabled && <p className={`text-xs ${festMuted(dark)}`}>Turning this off and saving clears the rehearsal window.</p>}
     </div>
   );
 }

@@ -1,10 +1,20 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
+import { FiLogOut } from 'react-icons/fi';
 import { User } from '@/types/users';
-import { FiCheckCircle, FiXCircle, FiLoader } from 'react-icons/fi';
+import { dayTime } from '@/lib/format';
+import { roleName } from '@/lib/roleNames';
+import Badge, { IdCardStatus, words } from '@/components/ui/Badge';
+import IconButton from '@/components/ui/IconButton';
+import { EmptyState, TableSkeleton } from '@/components/ui/States';
+import { rows, td as cell, th as head, thead } from '@/components/ui/styles';
+
+/** Many columns: a little closer together until the screen is wide. */
+const td = `${cell} sm:px-3 2xl:px-4`;
+const th = `${head} sm:px-3 2xl:px-4`;
 
 interface UserTableProps {
   users: User[];
@@ -12,188 +22,86 @@ interface UserTableProps {
   onSelectUser: (id: string) => void;
   onSelectAll: (checked: boolean) => void;
   isLoading: boolean;
-  onViewUser?: (userId: string) => void; // Expecting system user ID
+  /** Opening a profile and selecting for an email each need their own permission. */
+  canOpen: boolean;
+  canSelect: boolean;
   onExitUser?: (user: User) => void;
 }
 
 const isInside = (user: User) => user.mainGate_status === 'INSIDE' || user.festArena_status === 'INSIDE';
 
-export default function UserTable({
-  users = [],
-  selectedUserIds,
-  onSelectUser,
-  onSelectAll,
-  isLoading,
-  onViewUser,
-  onExitUser
-}: UserTableProps) {
-  const { isDarkMode } = useAuth();
+export default function UserTable({ users, selectedUserIds, onSelectUser, onSelectAll, isLoading, canOpen, canSelect, onExitUser }: UserTableProps) {
   const router = useRouter();
-  
-  const allSelected = users.length > 0 && selectedUserIds.length === users.length;
 
-  if (isLoading) {
-    return (
-      <div className={`p-12 text-center rounded-2xl flex flex-col items-center justify-center min-h-[300px] ${
-        isDarkMode ? 'bg-[#1e293b]' : 'bg-white'
-      }`}>
-        <FiLoader className="animate-spin text-blue-600 mb-4" size={32} />
-        <p className={`text-sm font-semibold tracking-wide ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Loading users data...</p>
-      </div>
-    );
-  }
-
-  if (users.length === 0) {
-    return (
-      <div className={`p-12 text-center rounded-2xl min-h-[300px] flex flex-col items-center justify-center ${
-        isDarkMode ? 'bg-[#1e293b]' : 'bg-white'
-      }`}>
-        <p className={`text-sm font-semibold ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>No users found matching your criteria.</p>
-      </div>
-    );
-  }
+  if (isLoading && users.length === 0) return <TableSkeleton />;
+  if (users.length === 0) return <EmptyState title="No users match">Try a different search or clear the filters.</EmptyState>;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left border-collapse whitespace-nowrap">
-        <thead>
-          <tr className={isDarkMode ? 'bg-slate-900/50 border-b border-slate-700/50' : 'bg-slate-50 border-b border-slate-200'}>
-            <th className="p-4 w-12 pl-6">
-              <input
-                type="checkbox"
-                checked={allSelected}
-                onChange={(e) => onSelectAll(e.target.checked)}
-                className={`w-4 h-4 rounded cursor-pointer transition-all ${
-                  isDarkMode ? 'accent-blue-500 bg-slate-800 border-slate-600' : 'accent-blue-600'
-                }`}
-              />
+    <div className="overflow-x-auto" aria-busy={isLoading}>
+      <table className={`w-full transition-opacity ${isLoading ? 'opacity-50' : ''}`}>
+        <thead className={thead}>
+          <tr>
+            <th className={th}>
+              <span className="flex items-center gap-3">
+                {canSelect && <input type="checkbox" aria-label="Select everyone on this page" checked={selectedUserIds.length === users.length} onChange={(event) => onSelectAll(event.target.checked)} className="h-4 w-4 accent-blue-600" />}
+                Name and role
+              </span>
             </th>
-            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>User</th>
-            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Role</th>
-            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>College</th>
-            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Registered From</th>
-            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Stay</th>
-            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>ID Card</th>
-            <th className={`p-4 text-[11px] font-bold uppercase tracking-widest ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Gate</th>
+            <th className={th}>College</th>
+            <th className={th}>Registered</th>
+            <th className={th}>Email</th>
+            <th className={th}>Stay</th>
+            <th className={th}>ID card</th>
+            <th className={th}>Gate</th>
           </tr>
         </thead>
-        <tbody className={`divide-y ${isDarkMode ? 'divide-slate-700/50' : 'divide-slate-100'}`}>
-          {users.map((user) => (
-            <tr 
-              key={user.id}
-              onClick={() => {
-                // Pass strictly the system ID (e.g., USR#STUDENT) to the handler
-                if (onViewUser) {
-                    onViewUser(user.id);
-                } else {
-                    router.push(`/admin/users/${encodeURIComponent(user.id)}`);
-                }
-              }}
-              className={`transition-colors cursor-pointer group ${
-                isDarkMode 
-                  ? 'hover:bg-slate-800/50' 
-                  : 'hover:bg-slate-50'
-              }`}
-            >
-              {/* Checkbox Cell - Stop Propagation so checking the box doesn't open the user page */}
-              <td className="p-4 pl-6" onClick={(e) => e.stopPropagation()}>
-                <input
-                  type="checkbox"
-                  checked={selectedUserIds.includes(user.id)}
-                  onChange={() => onSelectUser(user.id)}
-                  className={`w-4 h-4 rounded cursor-pointer transition-all ${
-                    isDarkMode ? 'accent-blue-500 bg-slate-800 border-slate-600' : 'accent-blue-600'
-                  }`}
-                />
-              </td>
-              
-              <td className="p-4">
-                <div className="flex flex-col">
-                  <div className="flex items-center gap-1.5">
-                    <span className={`font-bold transition-colors ${
-                      isDarkMode ? 'text-slate-200 group-hover:text-blue-400' : 'text-slate-900 group-hover:text-blue-600'
-                    }`}>
-                      {user.full_name}
-                    </span>
-                    {user.is_email_verified && <FiCheckCircle className="text-emerald-500" title="Email Verified" size={14} />}
-                    {user.is_locked && <FiXCircle className="text-rose-500" title="Account Locked" size={14} />}
-                  </div>
-                  <span className={`text-xs mt-0.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>{user.email_id}</span>
-                  {user.anwesha_id && (
-                    <span className="text-[11px] font-mono font-bold text-blue-500 mt-1">{user.anwesha_id}</span>
-                  )}
-                </div>
-              </td>
-
-              <td className="p-4">
-                <span className={`px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg border border-transparent ${
-                  user.role === 'SUPER_ADMIN' ? 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300' :
-                  user.role === 'ADMIN' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' :
-                  user.role === 'MODERATOR' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400' :
-                  'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                }`}>
-                  {user.role}
-                </span>
-              </td>
-
-              <td className="p-4">
-                <span className={`text-sm font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                  {user.college_name || user.collage_name || '-'}
-                </span>
-              </td>
-
-              <td className="p-4">
-                <span className={`text-sm font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                  {user.registered_from?.join(', ') || '-'}
-                </span>
-              </td>
-
-              <td className="p-4">
-                <span className={`text-sm font-medium ${user.has_accommodation ? 'text-emerald-500' : isDarkMode ? 'text-slate-500' : 'text-slate-400'}`}>
-                  {user.has_accommodation === undefined ? '-' : user.has_accommodation ? 'Yes' : 'No'}
-                </span>
-              </td>
-
-              <td className="p-4">
-                <span className={`px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg border border-transparent ${
-                  user.id_card_status === 'VERIFIED' || user.id_card_status === 'APPROVED' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400' :
-                  user.id_card_status === 'REQUESTED' || user.id_card_status === 'UPLOADED' || user.id_card_status === 'PENDING' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400' :
-                  user.id_card_status === 'REJECTED' ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400' :
-                  'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-                }`}>
-                  {user.id_card_status?.replace('_', ' ') || 'NOT REQUESTED'}
-                </span>
-              </td>
-
-              <td className="p-4" onClick={(e) => e.stopPropagation()}>
-                {user.ticket_revoked_at ? (
-                  <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400">
-                    Ticket revoked
-                  </span>
-                ) : isInside(user) ? (
-                  <div className="flex items-center gap-2">
-                    <span className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">
-                      Inside
-                    </span>
-                    {onExitUser && (
-                      <button
-                        onClick={() => onExitUser(user)}
-                        className={`px-3 py-1 text-[11px] font-bold rounded-lg border transition-colors ${
-                          isDarkMode
-                            ? 'border-rose-800/60 text-rose-400 hover:bg-rose-900/30'
-                            : 'border-rose-200 text-rose-600 hover:bg-rose-50'
-                        }`}
-                      >
-                        Exit
-                      </button>
+        <tbody className={rows}>
+          {users.map((user) => {
+            const href = `/admin/users/${encodeURIComponent(user.id)}`;
+            return (
+              <tr key={user.id} onClick={canOpen ? () => router.push(href) : undefined} className={canOpen ? 'cursor-pointer hover:bg-surface-2/60' : ''}>
+                <td className={td}>
+                  <div className="flex items-start gap-3">
+                    {canSelect && (
+                      <input type="checkbox" aria-label={`Select ${user.full_name}`} checked={selectedUserIds.includes(user.id)} onClick={(event) => event.stopPropagation()} onChange={() => onSelectUser(user.id)} className="mt-1 h-4 w-4 shrink-0 accent-blue-600" />
                     )}
+                    <div className="min-w-0 sm:min-w-48">
+                      <span className="flex items-center gap-1.5">
+                        {canOpen
+                          ? <Link href={href} onClick={(event) => event.stopPropagation()} className="font-semibold hover:underline">{user.full_name || 'No name'}</Link>
+                          : <span className="font-semibold">{user.full_name || 'No name'}</span>}
+                        {user.is_locked && <Badge tone="bad">Locked</Badge>}
+                      </span>
+                      <span className="block text-xs text-ink-2 [overflow-wrap:anywhere]">{user.email_id}</span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        {user.anwesha_id && <span className="font-mono text-xs text-ink-3">{user.anwesha_id}</span>}
+                        <Badge tone={user.role && user.role !== 'USER' ? 'brand' : 'neutral'}>{roleName(user.role)}</Badge>
+                      </span>
+                    </div>
                   </div>
-                ) : (
-                  <span className={`text-xs ${isDarkMode ? 'text-slate-600' : 'text-slate-400'}`}>—</span>
-                )}
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td className={td}><span className="line-clamp-2 max-w-56">{user.college_name || user.collage_name || <span className="text-ink-3">Not given</span>}</span></td>
+                <td className={td}>
+                  <span className="block sm:whitespace-nowrap">{dayTime(user.time_of_registration, 'Not recorded')}</span>
+                  {/* Where a pass, a stay or an event was booked. Someone with only an account has none. */}
+                  {user.registered_from && <span className="block text-xs text-ink-3">{user.registered_from.length ? `From ${user.registered_from.map(words).join(', ')}` : 'No booking yet'}</span>}
+                </td>
+                <td className={td}>
+                  <Badge tone={user.is_email_verified ? 'good' : 'wait'}>{user.is_email_verified ? 'Verified' : 'Not verified'}</Badge>
+                </td>
+                <td className={td}>{user.has_accommodation === undefined ? '—' : user.has_accommodation ? 'Yes' : 'No'}</td>
+                <td className={td}><IdCardStatus value={user.id_card_status} /></td>
+                <td className={td} onClick={(event) => event.stopPropagation()}>
+                  {user.ticket_revoked_at ? <Badge tone="bad">Ticket cancelled</Badge> : isInside(user) ? (
+                    <span className="flex items-center gap-1">
+                      <Badge tone="good">Inside</Badge>
+                      {onExitUser && <IconButton icon={FiLogOut} label="Mark as out" tone="danger" onClick={() => onExitUser(user)} />}
+                    </span>
+                  ) : <span className="text-ink-3">{user.mainGate_status || user.festArena_status ? 'Outside' : 'Not scanned'}</span>}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

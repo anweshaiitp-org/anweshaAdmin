@@ -24,9 +24,9 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(data, { status: 200 });
-  } catch (error: any) {
+  } catch {
     return NextResponse.json(
-      { success: false, message: error.message || 'Internal Server Error' },
+      { success: false, message: 'The server could not be reached. Please try again.' },
       { status: 500 }
     );
   }

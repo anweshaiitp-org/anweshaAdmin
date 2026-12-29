@@ -85,7 +85,7 @@ export interface PaymentDetail extends PaymentRecord {
       payment_status: string;
     }>;
   } | null;
-  raw?: any;
+  raw?: unknown;
 }
 
 export interface PaymentDetailResponse {

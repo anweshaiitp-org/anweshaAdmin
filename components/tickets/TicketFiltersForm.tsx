@@ -86,12 +86,12 @@ export default function TicketFiltersForm({ value, events, dark, disabled, onCha
                 aria-checked={active}
                 disabled={disabled}
                 onClick={() => patch({ mode: mode.value })}
-                className={`text-left p-3.5 rounded-xl border transition-colors cursor-pointer disabled:opacity-50 ${
-                  active ? 'border-violet-500 bg-violet-500/10' : dark ? 'border-gray-700 hover:border-gray-600' : 'border-gray-200 hover:border-gray-400'
+                className={`text-left p-3.5 rounded-lg border transition-colors disabled:opacity-50 ${
+                  active ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'
                 }`}
               >
-                <span className="block text-sm font-bold">{mode.label}</span>
-                <span className={`block text-[11px] mt-0.5 ${festMuted(dark)}`}>{mode.hint}</span>
+                <span className="block text-sm font-semibold">{mode.label}</span>
+                <span className={`block text-xs mt-0.5 ${festMuted(dark)}`}>{mode.hint}</span>
               </button>
             );
           })}

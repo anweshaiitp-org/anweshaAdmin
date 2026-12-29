@@ -1,186 +1,80 @@
 "use client";
 
-import { safeReturnPath } from "@/lib/safePath";
-import { useSearchParams, useRouter } from "next/navigation";
-import { useState } from "react";
-import { FiMail, FiLock, FiLoader, FiMoon, FiSun } from "react-icons/fi";
-import toast, { Toaster } from "react-hot-toast";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FiArrowRight, FiEye, FiEyeOff, FiLoader } from "react-icons/fi";
+import AnweshaLogo from "@/components/AnweshaLogo";
 import { useAuth } from "@/context/AuthContext";
-import { Suspense } from "react";
+import { safeReturnPath } from "@/lib/safePath";
 
-function LoginContent() {
-  const searchParams = useSearchParams();
-  const callbackUrl = safeReturnPath(searchParams.get("callbackUrl"), "/");
-  
-  // 1. Extract theme properties alongside login
-  const { login, isDarkMode, toggleTheme } = useAuth();
+const field = "block h-12 w-full rounded-lg border border-line-strong bg-canvas px-3.5 text-base text-ink outline-none transition-[border-color,box-shadow] focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60 sm:text-sm";
 
+function LoginForm() {
+  const params = useSearchParams();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [status, setStatus] = useState({ loading: false });
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!email && !password) {
-      toast.error("Please enter your registered email ID and password.");
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!email.trim() || !password) {
+      setProblem("Enter your email and your password.");
       return;
     }
-    if (!email) {
-      toast.error("Please enter your email ID.");
-      return;
-    }
-    if (!password) {
-      toast.error("Please enter your password.");
-      return;
-    }
-
-    setStatus({ loading: true });
-
+    setBusy(true);
+    setProblem("");
     try {
-      await login(email, password, callbackUrl);
-    } finally {
-      setStatus({ loading: false });
+      await login(email.trim(), password, safeReturnPath(params.get("callbackUrl"), "/admin"));
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : "Sign-in failed. Try again.");
+      setBusy(false);
     }
   };
 
   return (
-    // 2. Applied global background colors based on theme
-    <div className={`min-h-screen w-full flex flex-col md:flex-row font-sans relative overflow-hidden transition-colors duration-300 ${isDarkMode ? 'bg-gray-900' : 'bg-white'}`}>
-      <Toaster position="top-center" reverseOrder={false} />
-
-{/* Theme Toggle Button - Positioned Top Left with Solid Background */}
-      <button 
-        onClick={toggleTheme} 
-        className={`absolute top-4 left-4 md:top-6 md:left-6 z-50 p-2 rounded-full shadow-md transition-all ${
-          isDarkMode 
-            ? 'bg-gray-800 text-yellow-400 hover:bg-gray-700' 
-            : 'bg-white text-[#2563EB] hover:bg-blue-50'
-        }`}
-      >
-        {isDarkMode ? <FiSun size={24} /> : <FiMoon size={24} />}
+    <form onSubmit={submit} noValidate className="mt-6 space-y-5">
+      {problem && (
+        <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">{problem}</p>
+      )}
+      <div>
+        <label htmlFor="email" className="mb-1.5 block text-sm font-medium">Email</label>
+        <input id="email" type="email" autoComplete="username" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} className={field} />
+      </div>
+      <div>
+        <label htmlFor="password" className="mb-1.5 block text-sm font-medium">Password</label>
+        <div className="relative">
+          <input id="password" type={visible ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} className={`${field} pr-11`} />
+          <button type="button" onClick={() => setVisible((value) => !value)} aria-label={visible ? "Hide password" : "Show password"} data-tip={visible ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-3 hover:text-ink">
+            {visible ? <FiEyeOff size={17} /> : <FiEye size={17} />}
+          </button>
+        </div>
+      </div>
+      <button type="submit" disabled={busy} className="group flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-semibold text-white transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60">
+        {busy ? "Signing in" : "Sign in"}
+        {busy ? <FiLoader className="animate-spin" size={16} aria-hidden /> : <FiArrowRight className="transition-transform group-hover:translate-x-0.5" size={16} aria-hidden />}
       </button>
-
-      {/* LEFT SIDE: Form */}
-      <div className={`order-2 md:order-1 w-full md:w-1/2 flex flex-col justify-start md:justify-center px-8 pt-4 pb-12 md:py-0 z-20 flex-1 md:min-h-screen ${isDarkMode ? 'bg-gray-900 md:bg-transparent' : 'bg-white md:bg-transparent'}`}>
-        <div className="w-full max-w-md mx-auto mt-8 md:mt-0">
-          {/* Header */}
-          <h1 className={`text-3xl md:text-4xl font-extrabold tracking-tight mb-4 text-center transition-colors ${isDarkMode ? 'text-white' : 'text-[#2563EB]'}`}>
-            Welcome Back!
-          </h1>
-          <p className={`text-base md:text-lg leading-relaxed mb-8 text-center transition-colors ${isDarkMode ? 'text-gray-400' : 'text-[#2563EB]/80'}`}>
-            Join the celebration! Log in to your Anwesha account to explore workshops, performances, and everything happening at this year's fest.
-          </p>
-
-          <form onSubmit={handleLogin} className="space-y-5" noValidate>
-            {/* Email Input */}
-            <div>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <FiMail
-                    className={`transition-colors size-5 ${isDarkMode ? 'text-gray-500 group-focus-within:text-blue-400' : 'text-[#2563EB]/50 group-focus-within:text-[#2563EB]'}`}
-                  />
-                </div>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={`block w-full pl-12 pr-4 py-4 border-2 rounded-xl focus:ring-0 transition-colors outline-none text-base font-medium ${
-                    isDarkMode 
-                      ? 'border-gray-700 bg-gray-800 text-white placeholder-gray-500 focus:border-blue-500 focus:bg-gray-700' 
-                      : 'border-[#EFF6FF] text-[#2563EB] placeholder-[#2563EB]/50 focus:border-[#2563EB] bg-[#EFF6FF]/30 focus:bg-[#EFF6FF]/50'
-                  }`}
-                  placeholder="Enter email id"
-                  disabled={status.loading}
-                />
-              </div>
-            </div>
-
-            {/* Password Input */}
-            <div>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <FiLock
-                    className={`transition-colors size-5 ${isDarkMode ? 'text-gray-500 group-focus-within:text-blue-400' : 'text-[#2563EB]/50 group-focus-within:text-[#2563EB]'}`}
-                  />
-                </div>
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={`block w-full pl-12 pr-4 py-4 border-2 rounded-xl focus:ring-0 transition-colors outline-none text-base font-medium ${
-                    isDarkMode 
-                      ? 'border-gray-700 bg-gray-800 text-white placeholder-gray-500 focus:border-blue-500 focus:bg-gray-700' 
-                      : 'border-[#EFF6FF] text-[#2563EB] placeholder-[#2563EB]/50 focus:border-[#2563EB] bg-[#EFF6FF]/30 focus:bg-[#EFF6FF]/50'
-                  }`}
-                  placeholder="Password"
-                  disabled={status.loading}
-                />
-              </div>
-            </div>
-
-            {/* Login Button */}
-            <button
-              type="submit"
-              disabled={status.loading}
-              className={`w-full font-bold py-4 px-4 rounded-xl transition-all duration-300 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed text-lg shadow-sm ${
-                isDarkMode 
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white' 
-                  : 'bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#2563EB]'
-              }`}
-            >
-              {status.loading ? (
-                <>
-                  <FiLoader className="animate-spin mr-2" size={22} />
-                  Logging in...
-                </>
-              ) : (
-                "Log In"
-              )}
-            </button>
-          </form>
-        </div>
-      </div>
-
-      {/* RIGHT SIDE: Image/Illustration */}
-      <div className="order-1 md:order-2 w-full md:w-1/2 relative flex items-center justify-center min-h-[20vh] md:min-h-screen pt-12 pb-4 md:pt-0 md:pb-0">
-        {/* Organic Background Shape - Kept brand blue for both modes */}
-        <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-0">
-          {/* Mobile Shape */}
-          <div
-            className={`md:hidden absolute top-[-5%] left-[-10%] w-[120%] h-[90%] transition-colors ${isDarkMode ? 'bg-[#1D4ED8]' : 'bg-[#2563EB]'}`}
-            style={{ borderRadius: "0 0 50% 50% / 0 0 30% 30%" }}
-          ></div>
-          {/* Desktop Shape */}
-          <div
-            className={`hidden md:block absolute top-[-10%] right-[-5%] w-[80%] h-[110%] transition-colors ${isDarkMode ? 'bg-[#1D4ED8]' : 'bg-[#2563EB]'}`}
-            style={{ borderRadius: "70% 0% 0% 40% / 60% 0% 0% 50%" }}
-          ></div>
-        </div>
-
-        {/* Illustration: Anwesha Fest Logo */}
-        <div className="relative z-10 w-4/5 max-w-xs md:max-w-md lg:max-w-lg flex justify-center md:justify-start md:-ml-6 lg:-ml-12">
-          <img
-            src="/anwesha-logo.png"
-            alt="Anwesha Fest Logo"
-            className="w-full h-auto object-contain drop-shadow-sm brightness-0 invert"
-          />
-        </div>
-      </div>
-    </div>
+    </form>
   );
 }
 
+/** The logo is white, so it always stands on navy. On phones the form is a sheet from the bottom, else a card. */
 export default function LoginPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen w-full flex items-center justify-center bg-gray-100 dark:bg-gray-900">
-        <FiLoader className="animate-spin text-[#2563EB]" size={40} />
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#0f1a3a] sm:items-center sm:justify-center sm:px-6 sm:py-12 dark:bg-[#080d1c]">
+      <AnweshaLogo aria-hidden className="pointer-events-none absolute -right-28 -top-20 h-[30rem] w-[30rem] text-white/[0.045] sm:-right-40 sm:-top-32 sm:h-[60rem] sm:w-[60rem]" />
+      <div className="motion-fade relative flex flex-1 items-center justify-center px-8 py-12 sm:flex-none sm:p-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/anwesha-logo.svg" alt="Anwesha, IIT Patna" width={118} height={42} fetchPriority="high" className="h-auto w-64 max-w-full sm:w-72" />
       </div>
-    }>
-      <LoginContent />
-    </Suspense>
+      <main className="motion-page relative w-full rounded-t-3xl bg-surface px-6 pb-10 pt-8 shadow-2xl sm:mt-10 sm:max-w-[26rem] sm:rounded-3xl sm:p-9 dark:border dark:border-line">
+        <h1 className="text-2xl font-semibold tracking-tight">Admin sign in</h1>
+        <Suspense fallback={<div className="skeleton mt-6 h-64" />}>
+          <LoginForm />
+        </Suspense>
+      </main>
+    </div>
   );
 }

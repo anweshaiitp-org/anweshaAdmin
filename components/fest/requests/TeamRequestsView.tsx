@@ -5,6 +5,9 @@ import toast from 'react-hot-toast';
 import type { Event } from '@/types/events';
 import type { TeamRequest, TeamRequestStatus } from '@/types/fest';
 import type { CustomFormDetail } from '@/types/forms';
+import { usePaged, useRows } from '@/hooks/usePaged';
+import Pager from '@/components/ui/Pager';
+import RowsSelect from '@/components/ui/RowsSelect';
 import { useFestResource } from '@/hooks/useFestResource';
 import { countNewTeamRequests, publishNewTeamRequestCount } from '@/hooks/useNewTeamRequestCount';
 import { fetchAllEvents } from '@/lib/eventService';
@@ -16,7 +19,10 @@ import CreateFormModal from '@/components/forms/CreateFormModal';
 import LoadingBlock from '../LoadingBlock';
 import EmptyOrders from '../orders/EmptyOrders';
 import OrdersToolbar from '../orders/OrdersToolbar';
-import { festCard, festChip, festMuted, festTab } from '../styles';
+import Tabs from '@/components/ui/Tabs';
+import { control } from '@/components/ui/styles';
+import { useUrlState } from '@/hooks/useUrlState';
+import { festCard } from '../styles';
 import FormHandoffDialog from './FormHandoffDialog';
 import TeamRequestDrawer from './TeamRequestDrawer';
 import TeamRequestsList from './TeamRequestsList';
@@ -27,8 +33,7 @@ import {
   filterTeamRequests,
   findRequestEvent,
   teamRequestDraft,
-  type TeamRequestFilters,
-  type TeamRequestSort
+  type TeamRequestFilters
 } from './teamRequestUtils';
 
 export type TeamRequestView = TeamRequestStatus | 'ALL';
@@ -38,8 +43,6 @@ export const TEAM_REQUEST_VIEWS: TeamRequestView[] = [...TEAM_REQUEST_STATUSES, 
 interface TeamRequestsViewProps {
   dark: boolean;
   canManage: boolean;
-  initialView: TeamRequestView;
-  onViewChange: (view: TeamRequestView) => void;
 }
 
 interface Handoff {
@@ -53,16 +56,18 @@ const loadRequests = async () => (await fetchTeamRequests()).requests || [];
 
 const viewLabel = (view: TeamRequestView) => (view === 'ALL' ? 'All' : TEAM_REQUEST_STATUS_LABELS[view]);
 
-const INITIAL_FILTERS: TeamRequestFilters = { query: '', type: 'ALL', sort: 'NEWEST' };
-
-export default function TeamRequestsView({ dark, canManage, initialView, onViewChange }: TeamRequestsViewProps) {
+export default function TeamRequestsView({ dark, canManage }: TeamRequestsViewProps) {
   const requests = useFestResource<TeamRequest[]>(loadRequests, true, 'Failed to load team requests');
   const events = useFestResource<Event[]>(fetchAllEvents, canManage, 'Failed to load events');
   const { setData } = requests;
 
-  const [view, setView] = useState<TeamRequestView>(initialView);
-  const [filters, setFilters] = useState<TeamRequestFilters>(INITIAL_FILTERS);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [savedView, setView] = useUrlState('status', 'new');
+  const view = TEAM_REQUEST_VIEWS.find((item) => item === savedView.toUpperCase()) || 'NEW';
+  const [query, setQuery] = useUrlState('q', '');
+  const [type, setType] = useUrlState('type', 'ALL');
+  const [sort, setSort] = useUrlState('sort', 'NEWEST');
+  const [openId, setOpenId] = useUrlState('request', '');
+  const filters = useMemo(() => ({ query, type, sort }) as TeamRequestFilters, [query, type, sort]);
   const [creating, setCreating] = useState<TeamRequest | null>(null);
   const [handoff, setHandoff] = useState<Handoff | null>(null);
   const createdRef = useRef(false);
@@ -84,6 +89,8 @@ export default function TeamRequestsView({ dark, canManage, initialView, onViewC
 
   const inView = useMemo(() => (view === 'ALL' ? list : list.filter((request) => request.status === view)), [list, view]);
   const visible = useMemo(() => filterTeamRequests(inView, filters), [inView, filters]);
+  const [size, setSize] = useRows();
+  const paged = usePaged(visible, size, { key: `${view}|${query}|${type}|${sort}` });
   const openRequest = useMemo(() => list.find((request) => request.request_id === openId) || null, [list, openId]);
   const filtered = filters.query.trim() !== '' || filters.type !== 'ALL';
 
@@ -92,15 +99,8 @@ export default function TeamRequestsView({ dark, canManage, initialView, onViewC
     [setData]
   );
 
-  const patchFilters = (patch: Partial<TeamRequestFilters>) => setFilters((current) => ({ ...current, ...patch }));
-
-  const select = (next: TeamRequestView) => {
-    setView(next);
-    onViewChange(next);
-  };
-
-  const open = useCallback((request: TeamRequest) => setOpenId(request.request_id), []);
-  const closeDrawer = useCallback(() => setOpenId(null), []);
+  const open = useCallback((request: TeamRequest) => setOpenId(request.request_id), [setOpenId]);
+  const closeDrawer = useCallback(() => setOpenId(''), [setOpenId]);
 
   const startCreate = useCallback(
     (request: TeamRequest) => {
@@ -108,10 +108,10 @@ export default function TeamRequestsView({ dark, canManage, initialView, onViewC
         toast.error('Could not find the requested event. Pick the event in the form.');
       }
       createdRef.current = false;
-      setOpenId(null);
+      setOpenId('');
       setCreating(request);
     },
-    [eventList]
+    [eventList, setOpenId]
   );
 
   const closeCreate = () => {
@@ -140,7 +140,7 @@ export default function TeamRequestsView({ dark, canManage, initialView, onViewC
 
   const closeHandoff = useCallback(() => setHandoff(null), []);
 
-  if (requests.loading && !requests.data) return <LoadingBlock label="Loading team requests…" dark={dark} />;
+  if (requests.loading && !requests.data) return <LoadingBlock label="Loading team requests" dark={dark} />;
   if (requests.error && !requests.data) return <ErrorState message={requests.error} onRetry={requests.reload} />;
 
   const emptyTitle = filtered
@@ -156,63 +156,26 @@ export default function TeamRequestsView({ dark, canManage, initialView, onViewC
 
   return (
     <div className="space-y-4">
-      <div className={`flex items-center gap-1 border-b overflow-x-auto ${dark ? 'border-gray-700' : 'border-gray-200'}`}>
-        {TEAM_REQUEST_VIEWS.map((entry) => {
-          const active = view === entry;
-          const highlight = entry === 'NEW' && counts.NEW > 0 && !active;
-          return (
-            <button key={entry} type="button" onClick={() => select(entry)} className={festTab(active, dark)}>
-              {viewLabel(entry)}
-              <span
-                className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold tabular-nums ${
-                  active ? 'bg-violet-500/15 text-violet-500' : highlight ? 'bg-amber-500/15 text-amber-500' : dark ? 'bg-gray-800 text-gray-400' : 'bg-gray-100 text-gray-500'
-                }`}
-              >
-                {counts[entry]}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <Tabs label="Status" value={view} onChange={(next) => setView(next.toLowerCase())} items={TEAM_REQUEST_VIEWS.map((entry) => ({ value: entry, label: viewLabel(entry), count: counts[entry], alert: entry === 'NEW' }))} />
 
       <OrdersToolbar
-        dark={dark}
-        query={filters.query}
-        onQuery={(query) => patchFilters({ query })}
-        placeholder="Search college, leader, email, phone…"
+        query={query}
+        onQuery={setQuery}
+        placeholder="College, leader, email or phone"
         onRefresh={requests.reload}
         refreshing={requests.loading}
         canExport={visible.length > 0}
         onExport={() => exportTeamRequestsCsv(visible, `team-requests-${view.toLowerCase()}.csv`)}
         summary={`${visible.length} of ${inView.length} request${inView.length === 1 ? '' : 's'}`}
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`text-xs font-medium ${festMuted(dark)}`}>Type:</span>
-          <button type="button" onClick={() => patchFilters({ type: 'ALL' })} className={festChip(filters.type === 'ALL', dark)}>
-            All
-          </button>
-          {TEAM_REQUEST_TYPES.map((type) => (
-            <button key={type} type="button" onClick={() => patchFilters({ type })} className={festChip(filters.type === type, dark)}>
-              {FORM_TYPE_LABELS[type]}
-            </button>
-          ))}
-          <label className={`flex items-center gap-2 text-xs font-medium ml-auto ${festMuted(dark)}`}>
-            Sort
-            <select
-              value={filters.sort}
-              onChange={(event) => patchFilters({ sort: event.target.value as TeamRequestSort })}
-              className={`px-3 py-1.5 rounded-xl border text-xs outline-none cursor-pointer transition-colors focus:border-violet-500 ${
-                dark ? 'bg-gray-900 border-gray-700 text-white' : 'bg-gray-50 border-gray-300 text-gray-900'
-              }`}
-            >
-              {TEAM_REQUEST_SORTS.map((sort) => (
-                <option key={sort} value={sort}>
-                  {TEAM_REQUEST_SORT_LABELS[sort]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
+        <select aria-label="Type" value={type} onChange={(event) => setType(event.target.value)} className={control}>
+          <option value="ALL">All types</option>
+          {TEAM_REQUEST_TYPES.map((item) => <option key={item} value={item}>{FORM_TYPE_LABELS[item]}</option>)}
+        </select>
+        <select aria-label="Order" value={sort} onChange={(event) => setSort(event.target.value)} className={control}>
+          {TEAM_REQUEST_SORTS.map((item) => <option key={item} value={item}>{TEAM_REQUEST_SORT_LABELS[item]}</option>)}
+        </select>
+        <RowsSelect value={size} onChange={setSize} />
       </OrdersToolbar>
 
       {requests.error && (
@@ -220,8 +183,10 @@ export default function TeamRequestsView({ dark, canManage, initialView, onViewC
       )}
 
       <div className={`overflow-hidden ${festCard(dark)}`}>
-        {visible.length === 0 ? <EmptyOrders title={emptyTitle} hint={emptyHint} /> : <TeamRequestsList requests={visible} dark={dark} onOpen={open} />}
+        {visible.length === 0 ? <EmptyOrders title={emptyTitle} hint={emptyHint} /> : <TeamRequestsList requests={paged.shown} dark={dark} onOpen={open} />}
       </div>
+
+      <Pager {...paged.pager} />
 
       <TeamRequestDrawer
         request={openRequest}
@@ -239,7 +204,7 @@ export default function TeamRequestsView({ dark, canManage, initialView, onViewC
           events={eventList}
           eventsLoading={events.loading}
           initialValues={teamRequestDraft(creating, eventList)}
-          subtitle={`Prefilled from ${creating.request_id} · ${creating.college_name}`}
+          subtitle={`Prefilled from ${creating.request_id}, ${creating.college_name}`}
           onClose={closeCreate}
           onCreated={handleCreated}
         />

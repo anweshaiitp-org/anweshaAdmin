@@ -1,4 +1,5 @@
 import React from 'react';
+import Badge, { type Tone } from '@/components/ui/Badge';
 import type {
   EntitlementStatus,
   FormMemberStatus,
@@ -18,25 +19,10 @@ import {
 
 export type PillTone = 'emerald' | 'amber' | 'rose' | 'sky' | 'gray' | 'violet' | 'orange';
 
-const TONE_CLASSES: Record<PillTone, string> = {
-  emerald: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30',
-  amber: 'bg-amber-500/15 text-amber-500 border-amber-500/30',
-  rose: 'bg-rose-500/15 text-rose-500 border-rose-500/30',
-  sky: 'bg-sky-500/15 text-sky-500 border-sky-500/30',
-  gray: 'bg-gray-500/15 text-gray-400 border-gray-500/30',
-  violet: 'bg-violet-500/15 text-violet-500 border-violet-500/30',
-  orange: 'bg-orange-500/15 text-orange-500 border-orange-500/30'
-};
+const TONES: Record<PillTone, Tone> = { emerald: 'good', amber: 'wait', orange: 'wait', rose: 'bad', sky: 'brand', violet: 'brand', gray: 'neutral' };
 
 export function StatusPill({ tone, label, title }: { tone: PillTone; label: string; title?: string }) {
-  return (
-    <span
-      title={title}
-      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-bold uppercase tracking-wider whitespace-nowrap ${TONE_CLASSES[tone]}`}
-    >
-      {label}
-    </span>
-  );
+  return <Badge tone={TONES[tone]} tip={title}>{label}</Badge>;
 }
 
 const ORDER_TONES: Record<OrderStatus, PillTone> = {

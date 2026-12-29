@@ -1,367 +1,180 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { redirect, useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import { User, InviteUserPayload } from '@/types/users';
-import { fetchUsers, searchAdminUsers, inviteUser, sendBroadcastEmail } from '@/lib/userService';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { FiSend, FiUserPlus, FiX } from 'react-icons/fi';
+import toast from 'react-hot-toast';
+import { useRows } from '@/hooks/usePaged';
+import RowsSelect from '@/components/ui/RowsSelect';
+import { useAccess } from '@/context/AccessContext';
+import { User } from '@/types/users';
+import { fetchUserPage, sendBroadcastEmail } from '@/lib/userService';
+import { exportAllUsers } from '@/lib/exportUtils';
+import { STAFF_ROLES } from '@/lib/roleNames';
+import { useCursorTrail, useUrlState } from '@/hooks/useUrlState';
+import { useDebounced } from '@/hooks/useDebounced';
 import UserTable from '@/components/users/UserTable';
-import UserFormModal from '@/components/users/UserFormModal';
 import ExitUserModal from '@/components/users/ExitUserModal';
 import BroadcastModal from '@/components/users/BroadcastModal';
-import { FiSearch, FiRefreshCw, FiUserPlus, FiSend, FiX } from 'react-icons/fi';
-import toast from 'react-hot-toast';
 import ExportDropdown from '@/components/common/ExportDropdown';
-import { exportAllUsers } from '@/lib/exportUtils';
+import PageHeader from '@/components/ui/PageHeader';
+import IconButton from '@/components/ui/IconButton';
+import SearchField from '@/components/ui/SearchField';
+import Pager from '@/components/ui/Pager';
+import { ErrorState } from '@/components/ui/States';
+import { card, control } from '@/components/ui/styles';
 
-export default function UsersDashboard() {
-  const { isDarkMode } = useAuth();
-  const router = useRouter();
-  
-  // State
+export default function UsersPage() {
+  const { can } = useAccess();
+
+  const [search, setSearch] = useUrlState('q', '');
+  const [role, setRole] = useUrlState('role', '');
+  const [college, setCollege] = useUrlState('college', '');
+  const [limit, setLimit] = useRows();
+  const [page, setPage] = useUrlState('page', 1);
+  const [trail, setTrail] = useCursorTrail('users', page - 1);
+
   const [users, setUsers] = useState<User[]>([]);
+  const [nextKey, setNextKey] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  
-  // Pagination & Filters
-  const [limit, setLimit] = useState(20);
-  const [lastKey, setLastKey] = useState<string | undefined>(undefined);
-  const [nextLastKey, setNextLastKey] = useState<string | undefined>(undefined);
-  const [pageHistory, setPageHistory] = useState<(string | undefined)[]>([undefined]);
-  const [currentPageIndex, setCurrentPageIndex] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [collegeFilter, setCollegeFilter] = useState('');
-  
-  // Modals State
-  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
-  const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [exitTarget, setExitTarget] = useState<User | null>(null);
+  const [reloads, setReloads] = useState(0);
 
-  const loadUsers = async (currentLastKey?: string) => {
-    setLoading(true);
-    try {
-      const trimmedQuery = searchQuery.trim();
-      let res;
+  const query = useDebounced(search.trim());
+  const collegeQuery = useDebounced(college.trim());
+  const cursor = trail[page - 1];
+  const latest = useRef(0);
 
-      if (trimmedQuery) {
-        // Backend Search endpoint (/users/search)
-        res = await searchAdminUsers({
-          q: trimmedQuery,
-          limit,
-          lastKey: currentLastKey,
-        });
-      } else {
-        // Standard paginated listing (/admin/users)
-        res = await fetchUsers({
-          limit,
-          lastKey: currentLastKey,
-          role: roleFilter || undefined,
-          college: collegeFilter.trim() || undefined,
-        });
-      }
-
-      if (res.success) {
-        setUsers(res.users || []);
-        setNextLastKey(res.pagination?.nextLastKey);
-        setSelectedIds([]);
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to fetch users');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Debounced search & filter effect
   useEffect(() => {
-    // Reset to page 0 on filter change
-    setPageHistory([undefined]);
-    setCurrentPageIndex(0);
-    setLastKey(undefined);
-    
-    const handler = setTimeout(() => {
-      loadUsers(undefined);
-    }, 500);
-
-    return () => clearTimeout(handler);
-  }, [searchQuery, roleFilter, collegeFilter, limit]);
-
-  const handleNextPage = () => {
-    if (nextLastKey) {
-      const nextIndex = currentPageIndex + 1;
-      const newHistory = [...pageHistory];
-      if (newHistory.length <= nextIndex) {
-        newHistory.push(nextLastKey);
+    const id = ++latest.current;
+    const load = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const res = await fetchUserPage({ limit, lastKey: cursor, search: query || undefined, role: role || undefined, college: collegeQuery || undefined });
+        if (id !== latest.current) return;
+        setUsers(res.users || []);
+        setNextKey(res.pagination?.nextLastKey || undefined);
+      } catch (err) {
+        if (id !== latest.current) return;
+        setUsers([]);
+        setNextKey(undefined);
+        setError(err instanceof Error ? err.message : 'The users could not be loaded.');
+      } finally {
+        if (id === latest.current) setLoading(false);
       }
-      setPageHistory(newHistory);
-      setCurrentPageIndex(nextIndex);
-      setLastKey(nextLastKey);
-      loadUsers(nextLastKey);
-    }
+    };
+    void load();
+  }, [query, role, collegeQuery, limit, cursor, reloads]);
+
+  const reload = useCallback(() => setReloads((value) => value + 1), []);
+
+  /** A new filter starts from the first page. */
+  const filter = <T,>(set: (value: T) => void) => (value: T) => {
+    set(value);
+    setPage(1);
+    setTrail([undefined]);
+    setSelectedIds([]);
   };
 
-  const handlePrevPage = () => {
-    if (currentPageIndex > 0) {
-      const prevIndex = currentPageIndex - 1;
-      setCurrentPageIndex(prevIndex);
-      const prevKey = pageHistory[prevIndex];
-      setLastKey(prevKey);
-      loadUsers(prevKey);
+  const goTo = (next: number) => {
+    if (next > page) {
+      if (!nextKey) return;
+      setTrail([...trail.slice(0, page), nextKey]);
     }
+    setPage(next);
+    setSelectedIds([]);
+    window.scrollTo({ top: 0 });
   };
 
-  // Actions
-  const handleInvite = async (data: any) => {
+  const sendBroadcast = async (subject: string, body: string) => {
+    const ids = users.filter((user) => selectedIds.includes(user.id)).flatMap((user) => (user.anwesha_id ? [user.anwesha_id] : []));
+    if (ids.length === 0) {
+      toast.error('None of the selected people has an Anwesha ID.');
+      return;
+    }
     try {
-      const res = await inviteUser(data as InviteUserPayload);
-      if (res.success) {
-        toast.success('User invited successfully!');
-        setIsInviteModalOpen(false);
-        loadUsers(undefined); // Refresh list
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to invite user');
+      await sendBroadcastEmail(ids, subject, body);
+      toast.success(`Email sent to ${ids.length} ${ids.length === 1 ? 'person' : 'people'}.`);
+      setSelectedIds([]);
+      setBroadcastOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'The email could not be sent.');
     }
   };
 
-  const handleBroadcast = async (subject: string, body: string) => {
-    try {
-      const anweshaIds = users
-        .filter(u => selectedIds.includes(u.id))
-        .map(u => u.anwesha_id)
-        .filter(id => id) as string[];
-
-      if (anweshaIds.length === 0) {
-        toast.error('No valid Anwesha IDs found for selected users.');
-        return;
-      }
-
-      const res = await sendBroadcastEmail(anweshaIds, subject, body);
-      if (res.success) {
-        toast.success('Broadcast email sent successfully!');
-        setSelectedIds([]);
-        setIsBroadcastModalOpen(false);
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to send broadcast email');
-    }
-  };
+  const filtered = Boolean(search || role || college);
 
   return (
-    <div className="w-full space-y-6 pb-10">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <h1 className={`text-2xl md:text-3xl font-extrabold tracking-tight ${isDarkMode ? 'text-white' : 'text-[#2563EB]'}`}>
-          User Management
-        </h1>
-        <div className="flex flex-wrap gap-3">
-          <button
-            onClick={() => loadUsers(lastKey)}
-            className={`p-2.5 rounded-xl transition-all shadow-sm ${
-              isDarkMode ? 'bg-[#1e293b] text-gray-300 hover:bg-slate-700 border border-slate-700' : 'bg-white text-gray-700 hover:bg-gray-50 border border-gray-200'
-            }`}
-            title="Refresh List"
-          >
-            <FiRefreshCw size={18} className={loading ? 'animate-spin text-blue-500' : ''} />
-          </button>
-          
-          <ExportDropdown label="Export All Users" onExport={exportAllUsers} />
+    <div className="space-y-5">
+      <PageHeader
+        title="Users"
+        onRefresh={reload}
+        refreshing={loading}
+        actions={
+          <>
+            <ExportDropdown label="Export all users" onExport={exportAllUsers} />
+            {can('users:invite') && <IconButton icon={FiUserPlus} label="Invite staff" tone="primary" href="/admin/users/invite" showLabel />}
+          </>
+        }
+      />
 
-          <button
-            onClick={() => router.push('/admin/users/invite')}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/20 transition-all active:scale-95 cursor-pointer"
-          >
-            <FiUserPlus size={16} /> Invite User
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <SearchField value={search} onChange={filter(setSearch)} placeholder="Search name, email, phone or Anwesha ID" className="col-span-2 sm:max-w-sm sm:flex-1" />
+        <select aria-label="Role" value={role} onChange={(event) => filter(setRole)(event.target.value)} className={control}>
+          <option value="">All roles</option>
+          <option value="USER">Participants</option>
+          {STAFF_ROLES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+        </select>
+        <input aria-label="College" value={college} onChange={(event) => filter(setCollege)(event.target.value)} placeholder="College" className={`${control} min-w-0 sm:w-44`} />
+        <RowsSelect value={limit} onChange={filter(setLimit)} className="col-span-2" />
+        {filtered && (
+          <button type="button" onClick={() => { filter(setSearch)(''); setRole(''); setCollege(''); }} className="col-span-2 inline-flex h-9 items-center justify-center gap-1.5 px-2 text-sm font-medium text-accent-ink hover:underline">
+            <FiX size={15} /> Clear filters
           </button>
-          <button
-            onClick={() => redirect('/admin/users/dashboard')}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/20 transition-all active:scale-95"
-          >
-             Dashboard
-          </button>
-        </div>
+        )}
       </div>
 
-      {/* Toolbar / Filters */}
-      <div className={`p-4 rounded-2xl shadow-sm border flex flex-col xl:flex-row gap-4 justify-between items-center ${isDarkMode ? 'bg-[#1e293b] border-slate-700/50' : 'bg-white border-slate-200'}`}>
-        <div className="flex flex-1 gap-3 w-full xl:w-auto">
-          <form 
-            onSubmit={(e) => {
-              e.preventDefault();
-              loadUsers(undefined);
-            }}
-            className="relative flex-1 max-w-md flex items-center gap-2"
-          >
-            <div className="relative flex-1">
-              <FiSearch className={`absolute left-4 top-1/2 -translate-y-1/2 ${isDarkMode ? 'text-slate-500' : 'text-slate-400'}`} />
-              <input 
-                type="text" 
-                placeholder="Search name, email, mobile, doc, or Anwesha ID..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className={`w-full pl-11 pr-9 py-2.5 rounded-xl border focus:ring-2 outline-none text-sm font-medium transition-all ${
-                  isDarkMode ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-500 focus:border-blue-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:bg-white'
-                }`}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                  title="Clear search"
-                >
-                  <FiX size={15} />
-                </button>
-              )}
-            </div>
-            <button
-              type="submit"
-              className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 shadow-sm transition-all active:scale-95 shrink-0"
-            >
-              Search
-            </button>
-          </form>
-        </div>
-
-        <div className="flex items-center gap-3 w-full xl:w-auto justify-between xl:justify-end flex-wrap">
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Role:</span>
-            <select 
-              value={roleFilter} 
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className={`py-2 px-3 rounded-xl border text-sm font-semibold focus:ring-2 outline-none transition-all cursor-pointer ${
-                isDarkMode ? 'bg-slate-900 border-slate-700 text-white focus:border-blue-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500 focus:bg-white'
-              }`}
-            >
-              <option value="">All</option>
-              <option value="USER">USER</option>
-              <option value="MODERATOR">MODERATOR</option>
-              <option value="ADMIN">ADMIN</option>
-              <option value="SUPER_ADMIN">SUPER_ADMIN</option>
-            </select>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>College:</span>
-            <input 
-              type="text"
-              placeholder="Filter..."
-              value={collegeFilter}
-              onChange={(e) => setCollegeFilter(e.target.value)}
-              className={`w-32 py-2 px-3 rounded-xl border text-sm font-semibold focus:ring-2 outline-none transition-all ${
-                isDarkMode ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-600 focus:border-blue-500' : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:bg-white'
-              }`}
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className={`text-xs font-bold uppercase tracking-wider ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Show:</span>
-            <select 
-              value={limit} 
-              onChange={(e) => setLimit(Number(e.target.value))}
-              className={`py-2 px-3 rounded-xl border text-sm font-semibold focus:ring-2 outline-none transition-all cursor-pointer ${
-                isDarkMode ? 'bg-slate-900 border-slate-700 text-white focus:border-blue-500' : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500 focus:bg-white'
-              }`}
-            >
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Bulk Actions Banner */}
       {selectedIds.length > 0 && (
-        <div className={`p-4 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-sm border animate-fadeIn ${
-            isDarkMode ? 'bg-blue-500/10 border-blue-500/20 text-blue-400' : 'bg-blue-50 border-blue-100 text-blue-700'
-        }`}>
-          <span className="text-sm font-bold flex items-center gap-2">
-              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs">{selectedIds.length}</span>
-              Users Selected
-          </span>
-          <div className="flex items-center gap-4">
-            <button 
-              onClick={() => setIsBroadcastModalOpen(true)}
-              className="flex items-center gap-2 text-sm font-bold hover:text-blue-500 transition-colors"
-            >
-              <FiSend size={16} /> Broadcast Email
-            </button>
-            <div className="w-px h-5 bg-blue-300 dark:bg-blue-700"></div>
-            <button onClick={() => setSelectedIds([])} className="text-sm font-semibold opacity-70 hover:opacity-100 transition-opacity">Clear Selection</button>
+        <div className="sticky top-16 z-20 flex items-center justify-between gap-3 rounded-lg border border-line bg-accent-soft px-4 py-2 text-sm font-medium text-accent-ink">
+          <span>{selectedIds.length} selected</span>
+          <div className="flex items-center gap-1">
+            {can('broadcast:send') && <IconButton icon={FiSend} label="Email the selected people" tone="plain" onClick={() => setBroadcastOpen(true)} />}
+            <IconButton icon={FiX} label="Clear selection" tone="plain" onClick={() => setSelectedIds([])} />
           </div>
         </div>
       )}
 
-      {/* Table */}
-      <div className={`rounded-3xl border shadow-sm overflow-hidden ${isDarkMode ? 'border-slate-700/50 bg-[#1e293b]' : 'border-slate-200 bg-white'}`}>
-        <UserTable 
-          users={users}
-          selectedUserIds={selectedIds}
-          onSelectUser={(id) => {
-            setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-          }}
-          onSelectAll={(checked) => {
-            setSelectedIds(checked ? users.map(u => u.id) : []);
-          }}
-          isLoading={loading}
-          // Redirects using the pure system ID, safely encoded for URLs
-          onViewUser={(userId) => router.push(`/admin/users/${encodeURIComponent(userId)}`)} 
-          onExitUser={setExitTarget}
-        />
+      <div className={`${card} overflow-hidden`}>
+        {error ? <ErrorState message={error} onRetry={reload} compact /> : (
+          <UserTable
+            users={users}
+            selectedUserIds={selectedIds}
+            onSelectUser={(id) => setSelectedIds((previous) => (previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id]))}
+            onSelectAll={(checked) => setSelectedIds(checked ? users.map((user) => user.id) : [])}
+            isLoading={loading}
+            canOpen={can('users:details')}
+            canSelect={can('broadcast:send')}
+            onExitUser={can(['gate:exit_user', 'gate:entry_exit']) ? setExitTarget : undefined}
+          />
+        )}
       </div>
 
-      {/* Pagination Footer */}
-      <div className="flex justify-center items-center gap-6 mt-8">
-        <button 
-          onClick={handlePrevPage}
-          disabled={currentPageIndex === 0 || loading}
-          className={`px-6 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-            isDarkMode ? 'bg-[#1e293b] text-white hover:bg-slate-700 border border-slate-700' : 'bg-white text-slate-900 hover:bg-slate-50 border border-slate-200 shadow-sm'
-          }`}
-        >
-          Previous
-        </button>
-        <span className={`text-sm font-semibold px-4 py-2 rounded-lg ${isDarkMode ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-600'}`}>
-          Page {currentPageIndex + 1}
-        </span>
-        <button 
-          onClick={handleNextPage}
-          disabled={!nextLastKey || loading}
-          className={`px-6 py-2.5 rounded-xl font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-            isDarkMode ? 'bg-[#1e293b] text-white hover:bg-slate-700 border border-slate-700' : 'bg-white text-slate-900 hover:bg-slate-50 border border-slate-200 shadow-sm'
-          }`}
-        >
-          Next
-        </button>
-      </div>
+      <Pager page={page} hasNext={Boolean(nextKey)} busy={loading} onPage={goTo} />
 
-      {/* Modals */}
       {exitTarget && (
         <ExitUserModal
-          isDark={isDarkMode}
           userId={exitTarget.id}
           userName={exitTarget.full_name}
           onClose={(exited) => {
             setExitTarget(null);
-            if (exited) loadUsers(lastKey);
+            if (exited) reload();
           }}
         />
       )}
-
-      <UserFormModal 
-        isOpen={isInviteModalOpen}
-        mode="invite"
-        onClose={() => setIsInviteModalOpen(false)}
-        onSubmit={handleInvite}
-      />
-
-      <BroadcastModal
-        isOpen={isBroadcastModalOpen}
-        onClose={() => setIsBroadcastModalOpen(false)}
-        onSubmit={handleBroadcast}
-        selectedCount={selectedIds.length}
-      />
+      {broadcastOpen && <BroadcastModal onClose={() => setBroadcastOpen(false)} onSubmit={sendBroadcast} selectedCount={selectedIds.length} />}
     </div>
   );
 }

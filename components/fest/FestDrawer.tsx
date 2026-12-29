@@ -2,10 +2,10 @@
 
 import React, { useEffect } from 'react';
 import { FiRefreshCw, FiX } from 'react-icons/fi';
-import { festMuted } from './styles';
+import IconButton from '@/components/ui/IconButton';
 
 interface FestDrawerProps {
-  dark: boolean;
+  dark?: boolean;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
   ariaLabel: string;
@@ -15,63 +15,48 @@ interface FestDrawerProps {
   children: React.ReactNode;
 }
 
-export function DrawerField({ label, value, dark, mono }: { label: string; value: React.ReactNode; dark: boolean; mono?: boolean }) {
+export function DrawerField({ label, value, mono }: { label: string; value: React.ReactNode; dark?: boolean; mono?: boolean }) {
   return (
     <div className="min-w-0">
-      <p className={`text-[11px] font-semibold uppercase tracking-wider ${festMuted(dark)}`}>{label}</p>
-      <div className={`text-sm font-medium break-words ${mono ? 'font-mono text-xs' : ''}`}>{value || '—'}</div>
+      <p className="text-xs text-ink-3">{label}</p>
+      <div className={`mt-0.5 break-words text-sm ${mono ? 'font-mono text-xs' : ''}`}>{value || '—'}</div>
     </div>
   );
 }
 
 export function DrawerSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-3">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-violet-500">{title}</h3>
-      {children}
-    </section>
-  );
+  return <section className="space-y-3"><h3 className="text-sm font-semibold">{title}</h3>{children}</section>;
 }
 
-export default function FestDrawer({ dark, title, subtitle, ariaLabel, onClose, onRefresh, refreshing, children }: FestDrawerProps) {
+/** Details of one row, beside the list on large screens and over it on phones. */
+export default function FestDrawer({ title, subtitle, ariaLabel, onClose, onRefresh, refreshing, children }: FestDrawerProps) {
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('[role="alertdialog"]')) onClose();
-    };
+    // A dialog opened from here closes first
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && document.querySelectorAll('[role="dialog"]').length === 1) onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+    };
   }, [onClose]);
-
-  const iconButton = `p-2 rounded-full cursor-pointer ${dark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'}`;
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50" onClick={onClose} />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={ariaLabel}
-        className={`fixed top-0 right-0 h-full w-full max-w-xl z-[60] shadow-2xl flex flex-col ${
-          dark ? 'bg-gray-900 border-l border-gray-800 text-white' : 'bg-white border-l border-gray-200 text-gray-900'
-        }`}
-      >
-        <header className={`flex items-center justify-between gap-3 px-6 py-4 border-b ${dark ? 'border-gray-800' : 'border-gray-200'}`}>
+      <div className="motion-fade fixed inset-0 z-50 bg-black/50" onClick={onClose} />
+      <aside role="dialog" aria-modal="true" aria-label={ariaLabel} className="motion-right fixed inset-y-0 right-0 z-[55] flex w-full max-w-xl flex-col border-l border-line bg-surface text-ink shadow-2xl">
+        <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-bold truncate">{title}</h2>
-            {subtitle && <p className={`text-xs font-mono truncate ${festMuted(dark)}`}>{subtitle}</p>}
+            <h2 className="truncate text-base font-semibold">{title}</h2>
+            {subtitle && <div className="truncate font-mono text-xs text-ink-3">{subtitle}</div>}
           </div>
-          <div className="flex items-center gap-1">
-            {onRefresh && (
-              <button type="button" onClick={onRefresh} title="Refresh" className={iconButton}>
-                <FiRefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
-              </button>
-            )}
-            <button type="button" onClick={onClose} title="Close" className={iconButton}>
-              <FiX size={20} />
-            </button>
+          <div className="-mr-2 -mt-1 flex items-center">
+            {onRefresh && <IconButton icon={FiRefreshCw} label="Refresh" tone="plain" onClick={onRefresh} spinning={refreshing} />}
+            <IconButton icon={FiX} label="Close" tone="plain" onClick={onClose} />
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto p-6">{children}</div>
+        <div className="flex-1 overflow-y-auto p-5">{children}</div>
       </aside>
     </>
   );

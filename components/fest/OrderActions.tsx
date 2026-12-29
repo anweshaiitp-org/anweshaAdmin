@@ -20,7 +20,7 @@ interface OrderActionsProps {
   layout?: 'row' | 'stack';
 }
 
-const BUTTON = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap';
+const BUTTON = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap';
 
 export default function OrderActions({ order, dark, canManage, onUpdated, layout = 'row' }: OrderActionsProps) {
   const [action, setAction] = useState<Action | null>(null);
@@ -93,7 +93,7 @@ export default function OrderActions({ order, dark, canManage, onUpdated, layout
               event.stopPropagation();
               setAction('retry');
             }}
-            className={`${BUTTON} bg-amber-500/10 border-amber-500/30 text-amber-500 hover:bg-amber-500/20`}
+            className={`${BUTTON} bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20`}
           >
             <FiRotateCw size={13} /> Retry fulfilment
           </button>
@@ -143,7 +143,7 @@ export default function OrderActions({ order, dark, canManage, onUpdated, layout
             placeholder="Receipt number, UPI or bank transaction ID"
             className={festInput(dark)}
           />
-          <p className={`text-[11px] mt-1 ${festMuted(dark)}`}>At least 3 characters.</p>
+          <p className={`text-xs mt-1 ${festMuted(dark)}`}>At least 3 characters.</p>
         </ConfirmDialog>
 
         <ConfirmDialog

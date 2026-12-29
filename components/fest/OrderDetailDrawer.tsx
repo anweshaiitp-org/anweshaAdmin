@@ -40,8 +40,8 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
       </div>
 
       {Boolean(order.refund_notes?.length) && (
-        <div className="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-500 space-y-1">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider">
+        <div className="p-3 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-500 space-y-1">
+          <p className="flex items-center gap-2 text-xs font-semibold">
             <FiAlertTriangle size={14} /> Refund notes
           </p>
           <ul className="list-disc pl-5 text-sm space-y-0.5">
@@ -51,7 +51,7 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
       )}
 
       {(order.fulfillment_error || order.release_error) && (
-        <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs space-y-1 break-words">
+        <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-xs space-y-1 break-words">
           {order.fulfillment_error && <p><strong>Fulfilment error:</strong> {order.fulfillment_error}</p>}
           {order.release_error && <p><strong>Release error:</strong> {order.release_error}</p>}
         </div>
@@ -63,7 +63,7 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
         <div className={`p-4 grid grid-cols-3 gap-3 ${festInner(dark)}`}>
           <Field dark={dark} label="Gross" value={formatINR(order.gross_amount)} />
           <Field dark={dark} label="Discount" value={order.discount_amount ? `− ${formatINR(order.discount_amount)}` : formatINR(0)} />
-          <Field dark={dark} label="Total" value={<span className="font-bold">{formatINR(order.total_amount)}</span>} />
+          <Field dark={dark} label="Total" value={<span className="font-semibold">{formatINR(order.total_amount)}</span>} />
           <Field dark={dark} label="Coupon" value={order.coupon_code} mono />
           <Field dark={dark} label="Method" value={order.payment_method ? PAYMENT_METHOD_LABELS[order.payment_method] : undefined} />
           <Field dark={dark} label="Reference" value={order.payment_reference} mono />
@@ -81,31 +81,31 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
           <Field dark={dark} label="Phone" value={payer?.phone_number} />
         </div>
         {order.form_id && (
-          <Link href={`/admin/forms/${encodeURIComponent(order.form_id)}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-500 hover:underline">
+          <Link href={`/admin/forms/${encodeURIComponent(order.form_id)}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-ink hover:underline">
             <FiExternalLink size={12} /> Open registration form {order.form_id}
           </Link>
         )}
       </Section>
 
       <Section title={`Items (${order.items.length})`}>
-        <div className={`divide-y ${dark ? 'divide-gray-700/60' : 'divide-gray-200'} ${festInner(dark)}`}>
+        <div className={`divide-y divide-line ${festInner(dark)}`}>
           {order.items.map((item, index) => (
             <div key={index} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
               <div className="min-w-0">
                 <p className="font-medium">{item.label}</p>
-                <p className={`text-[11px] ${festMuted(dark)}`}>
+                <p className={`text-xs ${festMuted(dark)}`}>
                   {[
                     item.gender && GENDER_LABELS[item.gender],
                     item.workshop_mode && `${WORKSHOP_MODE_LABELS[item.workshop_mode]} mode`,
                     memberName(item.member_id)
                   ]
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(', ')}
                 </p>
                 {item.kind === 'WORKSHOP' && item.workshop_id && (
                   <Link
                     href={`/admin/fest/workshops/${encodeURIComponent(item.workshop_id)}`}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-violet-500 hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink hover:underline"
                   >
                     <FiExternalLink size={11} /> Workshop registrations
                   </Link>
@@ -122,9 +122,9 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {allocations.map((allocation, index) => (
               <div key={`${allocation.room_number}-${index}`} className={`p-3 text-xs ${festInner(dark)}`}>
-                <p className="text-sm font-bold">Room {allocation.room_number}</p>
+                <p className="text-sm font-semibold">Room {allocation.room_number}</p>
                 <p className={festMuted(dark)}>
-                  {GENDER_LABELS[allocation.gender]} · {allocation.beneficiary_ids.length} bed{allocation.beneficiary_ids.length === 1 ? '' : 's'}
+                  {GENDER_LABELS[allocation.gender]}, {allocation.beneficiary_ids.length} bed{allocation.beneficiary_ids.length === 1 ? '' : 's'}
                 </p>
                 <p className="mt-1">{allocation.beneficiary_ids.map((id) => memberName(id) || id).join(', ')}</p>
               </div>
@@ -135,16 +135,16 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
 
       {members.length > 0 && (
         <Section title={`Members (${members.length})`}>
-          <div className={`divide-y ${dark ? 'divide-gray-700/60' : 'divide-gray-200'} ${festInner(dark)}`}>
+          <div className={`divide-y divide-line ${festInner(dark)}`}>
             {members.map((member) => (
               <div key={member.member_id} className="px-4 py-2.5 text-sm flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium truncate">{member.full_name}</p>
-                  <p className={`text-[11px] truncate ${festMuted(dark)}`}>
+                  <p className={`text-xs truncate ${festMuted(dark)}`}>
                     {member.email_id}
-                    {member.pass_tier ? ` · ${PASS_LABEL}` : ''}
-                    {member.accommodation ? ` · ${ACCOMMODATION_LABEL}` : ''}
-                    {member.anwesha_id ? ` · ${member.anwesha_id}` : ''}
+                    {member.pass_tier ? `, ${PASS_LABEL}` : ''}
+                    {member.accommodation ? `, ${ACCOMMODATION_LABEL}` : ''}
+                    {member.anwesha_id ? `, ${member.anwesha_id}` : ''}
                   </p>
                 </div>
                 <MemberStatusPill status={member.status} />
@@ -154,9 +154,9 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
         </Section>
       )}
 
-      <p className={`text-[11px] ${festMuted(dark)}`}>
-        Created {formatIST(order.created_at)} · Updated {formatIST(order.updated_at)}
-        {order.fulfillment_attempts ? ` · ${order.fulfillment_attempts} fulfilment attempt(s)` : ''}
+      <p className={`text-xs ${festMuted(dark)}`}>
+        Created {formatIST(order.created_at)}, updated {formatIST(order.updated_at)}
+        {order.fulfillment_attempts ? `, ${order.fulfillment_attempts} fulfilment attempt(s)` : ''}
       </p>
     </div>
   );
@@ -176,14 +176,14 @@ function DrawerPanel({ orderId, dark, canManage, onClose, onUpdated, paymentDueA
     <FestDrawer dark={dark} title="Order details" subtitle={orderId} ariaLabel="Order details" onClose={onClose} onRefresh={reload} refreshing={loading}>
       {loading && !detail ? (
         <div className="py-20 text-center">
-          <FiRefreshCw className="animate-spin mx-auto mb-3 text-violet-500" size={28} />
-          <p className={`text-sm ${festMuted(dark)}`}>Loading order…</p>
+          <FiRefreshCw className="animate-spin mx-auto mb-3 text-accent-ink" size={28} />
+          <p className={`text-sm ${festMuted(dark)}`}>Loading order</p>
         </div>
       ) : error && !detail ? (
         <div className="py-16 text-center space-y-3">
           <FiAlertTriangle className="mx-auto text-rose-500" size={28} />
           <p className="text-sm">{error}</p>
-          <button type="button" onClick={reload} className="text-xs font-semibold text-violet-500 hover:underline cursor-pointer">
+          <button type="button" onClick={reload} className="text-xs font-semibold text-accent-ink hover:underline">
             Try again
           </button>
         </div>

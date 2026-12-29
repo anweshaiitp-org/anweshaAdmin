@@ -59,7 +59,7 @@ export default function AdminNoteEditor({ request, dark, canManage, onUpdated }:
         className={festInput(dark)}
       />
       <div className="flex items-center justify-between gap-2">
-        <span className={`text-[11px] tabular-nums ${festMuted(dark)}`}>
+        <span className={`text-xs tabular-nums ${festMuted(dark)}`}>
           {note.length}/{NOTE_LIMIT}
           {dirty && <span className="ml-2 font-semibold text-amber-500">Unsaved changes</span>}
         </span>

@@ -28,7 +28,7 @@ const STATUS_COLORS: Record<EntitlementStatus, string> = {
 const sumCounts = (counts?: StatusCounts<EntitlementStatus>) =>
   ENTITLEMENT_STATUSES.reduce((sum, status) => sum + (counts?.[status] || 0), 0);
 
-function StackedBar({ label, counts, max, dark }: { label: string; counts?: StatusCounts<EntitlementStatus>; max: number; dark: boolean }) {
+function StackedBar({ label, counts, max }: { label: string; counts?: StatusCounts<EntitlementStatus>; max: number; }) {
   const total = sumCounts(counts);
   return (
     <div>
@@ -36,7 +36,7 @@ function StackedBar({ label, counts, max, dark }: { label: string; counts?: Stat
         <span>{label}</span>
         <span className="tabular-nums">{total}</span>
       </div>
-      <div className={`h-3 rounded-full overflow-hidden flex ${dark ? 'bg-gray-700' : 'bg-gray-200'}`} style={{ width: '100%' }}>
+      <div className="h-3 rounded-full overflow-hidden flex bg-surface-2" style={{ width: '100%' }}>
         {ENTITLEMENT_STATUSES.map((status) => {
           const value = counts?.[status] || 0;
           if (!value || !max) return null;
@@ -54,9 +54,9 @@ function StackedBar({ label, counts, max, dark }: { label: string; counts?: Stat
   );
 }
 
-function Legend({ dark }: { dark: boolean }) {
+function Legend() {
   return (
-    <div className={`flex flex-wrap gap-3 text-[11px] ${festMuted(dark)}`}>
+    <div className={`flex flex-wrap gap-3 text-xs ${festMuted()}`}>
       {ENTITLEMENT_STATUSES.map((status) => (
         <span key={status} className="flex items-center gap-1.5">
           <span className={`w-2.5 h-2.5 rounded-full ${STATUS_COLORS[status]}`} />
@@ -67,17 +67,17 @@ function Legend({ dark }: { dark: boolean }) {
   );
 }
 
-function Panel({ dark, title, subtitle, children }: { dark: boolean; title: string; subtitle?: string; children: React.ReactNode }) {
+function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <section className={`p-5 ${festCard(dark)}`}>
-      <h3 className="text-sm font-bold">{title}</h3>
-      {subtitle && <p className={`text-xs mb-4 ${festMuted(dark)}`}>{subtitle}</p>}
+    <section className={`p-5 ${festCard()}`}>
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {subtitle && <p className={`text-xs mb-4 ${festMuted()}`}>{subtitle}</p>}
       {children}
     </section>
   );
 }
 
-export default function FestOverviewPanel({ overview, dark }: { overview: FestOverview; dark: boolean }) {
+export default function FestOverviewPanel({ overview }: { overview: FestOverview; }) {
   const router = useRouter();
   const activePasses = overview.passes.ACTIVE || 0;
   const duePasses = overview.passes.PAYMENT_DUE || 0;
@@ -87,19 +87,18 @@ export default function FestOverviewPanel({ overview, dark }: { overview: FestOv
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatTile dark={dark} label="Revenue collected" value={formatINR(overview.revenue.collected)} icon={FiDollarSign} tone="emerald" hint="All paid orders" />
-        <StatTile dark={dark} label="Online" value={formatINR(overview.revenue.online)} icon={FiWifi} tone="sky" />
-        <StatTile dark={dark} label="Offline" value={formatINR(overview.revenue.offline)} icon={FiCreditCard} tone="amber" hint="Marked paid by admins" />
-        <StatTile dark={dark} label="Active passes" value={activePasses} icon={FiTag} tone="violet" hint={`${duePasses} payment due`} />
-        <StatTile dark={dark} label="Free beds" value={freeBeds} icon={FiHome} tone="gray" hint="Across active rooms" />
+        <StatTile label="Revenue collected" value={formatINR(overview.revenue.collected)} icon={FiDollarSign} tone="emerald" hint="All paid orders" />
+        <StatTile label="Online" value={formatINR(overview.revenue.online)} icon={FiWifi} tone="sky" />
+        <StatTile label="Offline" value={formatINR(overview.revenue.offline)} icon={FiCreditCard} tone="amber" hint="Marked paid by admins" />
+        <StatTile label="Active passes" value={activePasses} icon={FiTag} tone="violet" hint={`${duePasses} payment due`} />
+        <StatTile label="Free beds" value={freeBeds} icon={FiHome} tone="gray" hint="Across active rooms" />
       </div>
 
-      <Panel dark={dark} title="Orders by status" subtitle="Click a status to open those orders.">
+      <Panel title="Orders by status" subtitle="Click a status to open those orders.">
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
           {ORDER_STATUSES.map((status) => (
             <StatTile
               key={status}
-              dark={dark}
               label={ORDER_STATUS_LABELS[status]}
               value={overview.orders[status] || 0}
               icon={FiTrendingUp}
@@ -111,24 +110,24 @@ export default function FestOverviewPanel({ overview, dark }: { overview: FestOv
       </Panel>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <Panel dark={dark} title="Passes" subtitle="Issued passes split by status.">
+        <Panel title="Passes" subtitle="Issued passes split by status.">
           <div className="space-y-4">
-            <StackedBar label={PASS_LABEL} counts={overview.passes} max={Math.max(1, sumCounts(overview.passes))} dark={dark} />
-            <Legend dark={dark} />
+            <StackedBar label={PASS_LABEL} counts={overview.passes} max={Math.max(1, sumCounts(overview.passes))} />
+            <Legend />
           </div>
         </Panel>
-        <Panel dark={dark} title="Accommodation bookings" subtitle="Beds booked through passes, by gender.">
+        <Panel title="Accommodation bookings" subtitle="Beds booked through passes, by gender.">
           <div className="space-y-4">
             {BED_GENDERS.map((gender) => (
-              <StackedBar key={gender} label={GENDER_LABELS[gender]} counts={overview.accommodation[gender]} max={stayMax} dark={dark} />
+              <StackedBar key={gender} label={GENDER_LABELS[gender]} counts={overview.accommodation[gender]} max={stayMax} />
             ))}
-            <Legend dark={dark} />
+            <Legend />
           </div>
         </Panel>
       </div>
 
-      <Panel dark={dark} title="Bed availability" subtitle="Live capacity of active rooms by gender.">
-        <BedAvailabilityGrid beds={overview.beds} dark={dark} />
+      <Panel title="Bed availability" subtitle="Live capacity of active rooms by gender.">
+        <BedAvailabilityGrid beds={overview.beds} />
       </Panel>
     </div>
   );

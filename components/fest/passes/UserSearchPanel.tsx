@@ -53,7 +53,7 @@ export default function UserSearchPanel({ dark, selectedUserId, onSelect }: User
     <section className={`p-5 space-y-4 ${festCard(dark)}`}>
       <form onSubmit={submit} className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
-          <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
+          <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" size={16} />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -66,14 +66,13 @@ export default function UserSearchPanel({ dark, selectedUserId, onSelect }: User
           Look up
         </button>
       </form>
-      <p className={`text-[11px] ${festMuted(dark)}`}>Paste a user ID to open it directly, or search by Anwesha ID, email, name or phone and pick the person.</p>
 
       {results && (
         <div className="space-y-2">
           {results.length === 0 ? (
             <p className={`text-sm py-4 text-center ${festMuted(dark)}`}>No users found for “{lastQuery}”.</p>
           ) : (
-            <ul className={`divide-y rounded-xl border overflow-hidden ${dark ? 'divide-gray-700/60 border-gray-700/60' : 'divide-gray-200 border-gray-200'}`}>
+            <ul className="divide-y rounded-lg border overflow-hidden divide-line border-line">
               {results.map((user) => {
                 const active = selectedUserId === user.id;
                 return (
@@ -81,22 +80,22 @@ export default function UserSearchPanel({ dark, selectedUserId, onSelect }: User
                     <button
                       type="button"
                       onClick={() => onSelect(user.id)}
-                      className={`w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors cursor-pointer ${
-                        active ? 'bg-violet-500/10' : dark ? 'hover:bg-gray-700/40' : 'hover:bg-gray-50'
+                      className={`w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition-colors ${
+                        active ? 'bg-accent-soft' : 'hover:bg-surface-2'
                       }`}
                     >
                       <span className="flex items-center gap-3 min-w-0">
-                        <span className="p-2 rounded-full bg-violet-500/10 text-violet-500 shrink-0">
+                        <span className="p-2 rounded-full bg-accent-soft text-accent-ink shrink-0">
                           <FiUser size={14} />
                         </span>
                         <span className="min-w-0">
                           <span className="block text-sm font-semibold truncate">{user.full_name}</span>
                           <span className={`block text-xs truncate ${festMuted(dark)}`}>
-                            <span className="font-mono text-violet-500">{user.anwesha_id || 'No Anwesha ID'}</span> · {user.email_id}
+                            <span className="font-mono text-ink-2">{user.anwesha_id || 'No Anwesha ID'}</span>, {user.email_id}
                           </span>
                         </span>
                       </span>
-                      <FiArrowRight size={16} className={active ? 'text-violet-500' : 'text-gray-400'} />
+                      <FiArrowRight size={16} className={active ? 'text-accent-ink' : 'text-ink-3'} />
                     </button>
                   </li>
                 );
