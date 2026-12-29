@@ -11,11 +11,10 @@ const ICONS: Record<FormType, React.ElementType> = {
 
 interface FormTypeSelectorProps {
   value: FormType;
-  dark: boolean;
   onChange: (type: FormType) => void;
 }
 
-export default function FormTypeSelector({ value, dark, onChange }: FormTypeSelectorProps) {
+export default function FormTypeSelector({ value, onChange }: FormTypeSelectorProps) {
   return (
     <div role="radiogroup" aria-label="Form type" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
       {FORM_TYPES.map((type) => {
@@ -28,18 +27,12 @@ export default function FormTypeSelector({ value, dark, onChange }: FormTypeSele
             role="radio"
             aria-checked={active}
             onClick={() => onChange(type)}
-            className={`text-left p-3 rounded-xl border transition-colors cursor-pointer ${
-              active
-                ? 'border-amber-500 bg-amber-500/10'
-                : dark
-                ? 'border-gray-700 bg-gray-900 hover:border-gray-600'
-                : 'border-gray-200 bg-gray-50 hover:border-gray-300'
-            }`}
+            className={`rounded-lg border p-3 text-left transition-colors ${active ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'}`}
           >
-            <span className={`flex items-center gap-2 text-sm font-bold ${active ? 'text-amber-500' : ''}`}>
+            <span className={`flex items-center gap-2 text-sm font-semibold ${active ? 'text-accent-ink' : ''}`}>
               <Icon size={15} /> {FORM_TYPE_LABELS[type]}
             </span>
-            <span className={`block text-[11px] mt-1 leading-snug ${dark ? 'text-gray-400' : 'text-gray-500'}`}>{FORM_TYPE_HINTS[type]}</span>
+            <span className="block text-xs mt-1 leading-snug text-ink-3">{FORM_TYPE_HINTS[type]}</span>
           </button>
         );
       })}

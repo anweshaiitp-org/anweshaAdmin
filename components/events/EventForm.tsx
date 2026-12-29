@@ -1,542 +1,298 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import { EventTag, SpecialEventType } from '@/types/events';
-import type { Event } from '@/types/events';
-import type { FestDayNumber } from '@/types/fest';
-import { createEvent, updateEvent, parseOrganizers } from '@/lib/eventService';
-import { PAYMENT_LINK_HINT, PAYMENT_LINK_LABEL, PAYMENT_LINK_PLACEHOLDER, paymentLinkError } from '@/lib/paymentLinks';
-import PosterUpload from './PosterUpload';
-import EventHierarchyFields from './EventHierarchyFields';
 import toast from 'react-hot-toast';
-import { FiLoader, FiStar } from 'react-icons/fi';
+import { useGoBack } from '@/hooks/useGoBack';
+import { EventTag, SpecialEventType, type Event, type EventFormData } from '@/types/events';
+import type { FestDayNumber } from '@/types/fest';
+import { EventIdTakenError, confirmPosterUpload, createEvent, fetchAllEvents, getEventPosterUrl, getPosterUploadUrl, parseOrganizers, updateEvent, uploadPosterToS3 } from '@/lib/eventService';
+import { PAYMENT_LINK_HINT, PAYMENT_LINK_LABEL, PAYMENT_LINK_PLACEHOLDER, paymentLinkError } from '@/lib/paymentLinks';
+import { FEST_DAYS } from '@/lib/festConstants';
+import { errorText, plural } from '@/lib/format';
+import { words } from '@/components/ui/Badge';
+import Field, { Check } from '@/components/ui/Field';
+import Section from '@/components/ui/Section';
+import { control, label, primary, secondary } from '@/components/ui/styles';
 import TiptapEditor from '../TiptapEditor';
+import PosterUpload from './PosterUpload';
 
-interface EventFormProps {
-  initialData?: Partial<Event>;
-}
-
-const toLocalInputValue = (value?: string | null) => {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const SPECIAL: Record<SpecialEventType, string> = {
+  [SpecialEventType.FEST_PASS]: 'Fest pass',
+  [SpecialEventType.GARBA]: 'Garba night',
+  [SpecialEventType.PRONITE]: 'Pronite',
+  [SpecialEventType.FLAGSHIP]: 'Flagship event',
+  [SpecialEventType.FEST]: 'Fest entry',
+  [SpecialEventType.OTHER]: 'Other',
 };
 
-export default function EventForm({ initialData }: EventFormProps) {
-  const router = useRouter();
-  const { isDarkMode } = useAuth();
-  const isEditMode = !!initialData?.id;
+const toInput = (value?: string | null) => {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+const number = (value: string) => (value.trim() === '' ? NaN : Number(value));
+const input = `${control} w-full`;
+const TAKEN_WORDS = ['special', 'my', 'check-registration', 'update-entry-status', 'analytics', 'list', 'add'];
 
-  const [formData, setFormData] = useState({
+export default function EventForm({ initialData }: { initialData?: Event }) {
+  const router = useRouter();
+  const goBack = useGoBack(initialData ? `/admin/events/${encodeURIComponent(initialData.id)}` : '/admin/events/list');
+  const [form, setForm] = useState(() => ({
+    id: initialData?.id || '',
     name: initialData?.name || '',
-    organizer: initialData?.organizer ? parseOrganizers(initialData.organizer).map(([n, r]) => `${n}:${r}`).join(', ') : '',
+    organizer: initialData?.organizer ? parseOrganizers(initialData.organizer).map(([name, contact]) => (contact ? `${name}:${contact}` : name)).join(', ') : '',
     venue: initialData?.venue || '',
     description: initialData?.description || '',
-    start_time: toLocalInputValue(initialData?.start_time),
-    end_time: toLocalInputValue(initialData?.end_time),
-    exit_enabled_at: toLocalInputValue(initialData?.exit_enabled_at),
+    start_time: toInput(initialData?.start_time),
+    end_time: toInput(initialData?.end_time),
+    registration_deadline: toInput(initialData?.registration_deadline),
+    exit_enabled_at: toInput(initialData?.exit_enabled_at),
     prize: initialData?.prize || '',
-    registration_fee: initialData?.registration_fee ?? 0,
-    registration_deadline: toLocalInputValue(initialData?.registration_deadline),
+    registration_fee: String(initialData?.registration_fee ?? 0),
+    min_team_size: String(initialData?.min_team_size ?? 1),
+    max_team_size: String(initialData?.max_team_size ?? 1),
+    order: String(initialData?.order ?? 0),
+    ca_points: String(initialData?.ca_points ?? 20),
     video: initialData?.video || '',
-    tags: initialData?.tags || [] as EventTag[],
-    max_team_size: initialData?.max_team_size ?? 1,
-    min_team_size: initialData?.min_team_size ?? 1,
+    registration_link: initialData?.registration_link || '',
+    rulebook_url: initialData?.rulebook_url || '',
+    payment_link: initialData?.payment_link || '',
+    tags: initialData?.tags || ([] as EventTag[]),
     is_active: initialData?.is_active ?? false,
     is_online: initialData?.is_online ?? false,
-    registration_link: initialData?.registration_link || '',
-    payment_link: initialData?.payment_link || '',
-    order: initialData?.order ?? 0,
     is_special: initialData?.is_special ?? false,
     special_event_type: initialData?.special_event_type || SpecialEventType.OTHER,
-    ca_points: initialData?.ca_points ?? 20,
     is_parent: initialData?.is_parent ?? false,
     parent_event_id: initialData?.parent_event_id || '',
     fest_day: initialData?.fest_day ? String(initialData.fest_day) : '',
     require_aadhar: initialData?.require_aadhar ?? false,
     edition: initialData?.edition || '',
-  });
-
+  }));
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
+  const [events, setEvents] = useState<Event[]>([]);
   const [posterFile, setPosterFile] = useState<File | null>(null);
-  const [currentPosterUrl, setCurrentPosterUrl] = useState<string | undefined>(undefined);
+  const [start] = useState(() => JSON.stringify(form));
+  const [posterUrl, setPosterUrl] = useState<string>();
   const [saving, setSaving] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  useUnsaved(!saving && (posterFile !== null || JSON.stringify(form) !== start));
+  const parents = useMemo(() => events.filter((event) => event.is_parent && !event.parent_event_id && event.id !== initialData?.id).sort((a, b) => a.name.localeCompare(b.name)), [events, initialData?.id]);
+  const subEvents = initialData?.sub_events?.length || 0;
 
-  React.useEffect(() => {
-    if (initialData?.id && initialData?.poster) {
-      fetch(`/api/admin/events/${encodeURIComponent(initialData.id)}/poster`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.success && data.url) setCurrentPosterUrl(data.url);
-        })
-        .catch(console.error);
-    }
+  useEffect(() => {
+    let active = true;
+    fetchAllEvents()
+      .then((events) => { if (active) setEvents(events); })
+      .catch(() => { if (active) toast.error('The other events could not be loaded.'); });
+    if (initialData?.poster) getEventPosterUrl(initialData.id).then((res) => { if (active) setPosterUrl(res.url); }).catch(() => undefined);
+    return () => { active = false; };
   }, [initialData?.id, initialData?.poster]);
 
-  // ---- Validation ----
-  const validate = (): boolean => {
-    const errs: Record<string, string> = {};
-    if (!formData.name.trim()) errs.name = 'Event name is required';
-    if (!formData.organizer.trim()) errs.organizer = 'Organizer is required';
-    if (!formData.prize.trim()) errs.prize = 'Prize info is required';
-    if (formData.max_team_size < formData.min_team_size)
-      errs.max_team_size = 'Max must be ≥ min team size';
-    if (formData.min_team_size < 1) errs.min_team_size = 'Min team size must be ≥ 1';
-    if (formData.registration_fee < 0) errs.registration_fee = 'Fee cannot be negative';
-    if (formData.start_time && formData.end_time && formData.start_time >= formData.end_time)
-      errs.end_time = 'End time must be after start time';
-    if (formData.exit_enabled_at && formData.start_time && formData.exit_enabled_at < formData.start_time)
-      errs.exit_enabled_at = 'Exit cannot open before the event starts';
-    if (formData.is_parent && formData.parent_event_id)
-      errs.parent_event_id = 'A parent event cannot also be a sub-event';
-    if (!formData.is_parent && initialData?.is_parent && (initialData.sub_events?.length || 0) > 0)
-      errs.is_parent = 'Move or remove its sub-events before turning this into a normal event';
-    const paymentLinkProblem = paymentLinkError(formData.payment_link);
-    if (paymentLinkProblem) errs.payment_link = paymentLinkProblem;
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
+  const update = <K extends keyof typeof form>(name: K, value: (typeof form)[K]) => {
+    setForm((previous) => ({ ...previous, [name]: value }));
+    setErrors((previous) => (previous[name] ? { ...previous, [name]: undefined } : previous));
+  };
+  const text = (name: 'name' | 'rulebook_url' | 'organizer' | 'venue' | 'prize' | 'video' | 'registration_link' | 'payment_link' | 'edition' | 'registration_fee' | 'min_team_size' | 'max_team_size' | 'order' | 'ca_points' | 'start_time' | 'end_time' | 'registration_deadline' | 'exit_enabled_at') => ({
+    value: form[name],
+    'aria-invalid': Boolean(errors[name]),
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => update(name, event.target.value),
+    className: input,
+  });
+
+  // Checked while typing. "garba" and "GARBA" would be too easy to mix up, so they count as the same.
+  const newId = initialData ? '' : form.id.trim();
+  const idOwner = newId && events.find((event) => event.id.toLowerCase() === newId.toLowerCase());
+  const idProblem = !newId ? undefined
+    : !/^[A-Za-z0-9_-]+$/.test(newId) ? 'Use only letters, numbers, - and _, without spaces.'
+    : TAKEN_WORDS.includes(newId.toLowerCase()) ? 'This word cannot be used as an ID.'
+    : idOwner ? `This ID is already used by ${idOwner.name}.` : undefined;
+
+  const validate = () => {
+    const found: typeof errors = {};
+    if (idProblem) found.id = idProblem;
+    if (!form.name.trim()) found.name = 'Enter a name.';
+    if (!form.organizer.trim()) found.organizer = 'Enter at least one organiser.';
+    if (!form.prize.trim()) found.prize = 'Enter the prize, for example 25000 or Goodies.';
+    const whole = (name: 'registration_fee' | 'min_team_size' | 'max_team_size' | 'order' | 'ca_points', min: number) => {
+      const value = number(form[name]);
+      if (!Number.isFinite(value) || value < min) found[name] = `Enter a number, ${min} or more.`;
+      else if (name !== 'registration_fee' && !Number.isInteger(value)) found[name] = 'Enter a whole number.';
+    };
+    whole('registration_fee', 0);
+    whole('min_team_size', 1);
+    whole('max_team_size', 1);
+    if (!Number.isInteger(number(form.order))) found.order = 'Enter a whole number.';
+    whole('ca_points', 0);
+    if (!found.max_team_size && number(form.max_team_size) < number(form.min_team_size)) found.max_team_size = 'This cannot be smaller than the smallest team.';
+    if (form.end_time && form.start_time && form.end_time <= form.start_time) found.end_time = 'The event must end after it starts.';
+    if (form.registration_deadline && form.end_time && form.registration_deadline > form.end_time) found.registration_deadline = 'The last time to fill the form is after the event has ended.';
+    if (form.exit_enabled_at && form.start_time && form.exit_enabled_at < form.start_time) found.exit_enabled_at = 'Exit cannot open before the event starts.';
+    if (!form.is_parent && initialData?.is_parent && subEvents > 0) found.is_parent = 'Move or delete its sub-events first.';
+    for (const name of ['video', 'registration_link', 'rulebook_url'] as const) if (form[name].trim() && !/^https?:\/\/\S+$/i.test(form[name].trim())) found[name] = 'Enter a full link that starts with https://';
+    const link = paymentLinkError(form.payment_link);
+    if (link) found.payment_link = link;
+    setErrors(found);
+    return Object.keys(found).length;
   };
 
-  // ---- Submit ----
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validate()) return;
-
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const problems = validate();
+    if (problems) {
+      toast.error(`Check ${plural(problems, 'field')} marked in red.`);
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('form [role="alert"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      return;
+    }
     setSaving(true);
-    const toastId = toast.loading(isEditMode ? 'Updating event…' : 'Creating event…');
+    // A cleared time is sent as null, which removes it. Leaving it out would keep the old one.
+    const time = (value: string) => (value ? new Date(value).toISOString() : initialData ? null : undefined);
+    const payload = {
+      ...form,
+      id: newId || undefined,
+      name: form.name.trim(),
+      registration_fee: number(form.registration_fee),
+      min_team_size: number(form.min_team_size),
+      max_team_size: number(form.max_team_size),
+      order: number(form.order),
+      ca_points: number(form.ca_points),
+      start_time: time(form.start_time),
+      end_time: time(form.end_time),
+      registration_deadline: time(form.registration_deadline),
+      exit_enabled_at: time(form.exit_enabled_at),
+      video: form.video.trim(),
+      registration_link: form.registration_link.trim(),
+      rulebook_url: form.rulebook_url.trim(),
+      payment_link: form.payment_link.trim(),
+      parent_event_id: form.is_parent ? '' : form.parent_event_id,
+      edition: form.edition.trim().toUpperCase() || (initialData ? '' : undefined),
+      fest_day: form.fest_day ? (Number(form.fest_day) as FestDayNumber) : null,
+    } as Partial<EventFormData>;
 
     try {
-      const payload = {
-        ...formData,
-        start_time: formData.start_time ? new Date(formData.start_time).toISOString() : undefined,
-        end_time: formData.end_time ? new Date(formData.end_time).toISOString() : undefined,
-        registration_deadline: formData.registration_deadline
-          ? new Date(formData.registration_deadline).toISOString()
-          : undefined,
-        exit_enabled_at: formData.exit_enabled_at
-          ? new Date(formData.exit_enabled_at).toISOString()
-          : isEditMode ? null : undefined,
-        parent_event_id: formData.is_parent ? '' : formData.parent_event_id,
-        payment_link: formData.payment_link.trim(),
-        edition: formData.edition.trim().toUpperCase() || (isEditMode ? '' : undefined),
-        fest_day: formData.fest_day ? (Number(formData.fest_day) as FestDayNumber) : null,
-      };
-
-      let eventId = initialData?.id;
-
-      if (isEditMode) {
-        await updateEvent(eventId!, payload);
-        toast.success('Event updated successfully!', { id: toastId });
-      } else {
-        const res = await createEvent(payload);
-        eventId = res.event.id;
-        toast.success('Event created successfully!', { id: toastId });
-      }
-
-      // Handle Poster Upload if a file was selected
-      if (posterFile && eventId) {
-        toast.loading('Uploading poster...', { id: toastId });
+      const id = initialData ? (await updateEvent(initialData.id, payload), initialData.id) : (await createEvent(payload)).event.id;
+      if (posterFile) {
         try {
-          // 1. Get presigned URL (FIXED: Added fileName to the query string)
-          const uploadEndpoint = `/api/admin/events/${encodeURIComponent(eventId)}/poster/upload-url?contentType=${encodeURIComponent(posterFile.type)}&fileName=${encodeURIComponent(posterFile.name)}`;
-          
-          const urlRes = await fetch(uploadEndpoint);
-          const urlData = await urlRes.json();
-          
-          if (!urlData.uploadUrl) throw new Error(urlData.message || 'Failed to get upload URL');
-
-          // 2. Upload file to S3
-          const uploadRes = await fetch(urlData.uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': posterFile.type },
-            body: posterFile
-          });
-          
-          if (!uploadRes.ok) throw new Error('Failed to upload file to storage');
-
-          // 3. Confirm upload with backend
-          const confirmRes = await fetch(`/api/admin/events/${encodeURIComponent(eventId)}/poster`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fileKey: urlData.fileKey })
-          });
-
-          if (!confirmRes.ok) throw new Error('Failed to save poster key');
-
-          toast.success('Poster uploaded successfully!', { id: toastId });
-        } catch (uploadErr: any) {
-          console.error('Poster upload error:', uploadErr);
-          toast.error('Event saved, but poster upload failed', { id: toastId });
+          const { uploadUrl, fileKey } = await getPosterUploadUrl(id, posterFile.name, posterFile.type);
+          await uploadPosterToS3(uploadUrl, posterFile);
+          await confirmPosterUpload(id, fileKey);
+        } catch (err) {
+          toast.error(`The event is saved, but not its poster: ${errorText(err, 'the upload failed.')}`);
         }
       }
-
-      router.push(isEditMode ? `/admin/events/${eventId}` : '/admin/events/list');
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to save event', { id: toastId });
-    } finally {
+      toast.success(initialData ? 'Event saved.' : 'Event created.');
+      if (initialData) goBack();
+      else router.replace(`/admin/events/${encodeURIComponent(id)}`);
+    } catch (err) {
+      if (err instanceof EventIdTakenError) {
+        setErrors({ id: err.message });
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('form [role="alert"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      }
+      toast.error(errorText(err, 'The event could not be saved.'));
       setSaving(false);
     }
   };
 
-  // ---- Helpers ----
-  const update = (field: string, value: any) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: '' }));
-  };
-
-  const toggleTag = (tag: EventTag) => {
-    setFormData((prev) => ({
-      ...prev,
-      tags: prev.tags.includes(tag)
-        ? prev.tags.filter((t) => t !== tag)
-        : [...prev.tags, tag],
-    }));
-  };
-
-  // ---- Styles ----
-  const inputCls = `w-full px-4 py-3 border-2 rounded-xl text-sm font-medium outline-none transition-colors ${
-    isDarkMode
-      ? 'border-gray-700 bg-gray-800 text-white placeholder-gray-500 focus:border-blue-500'
-      : 'border-[#EFF6FF] bg-[#EFF6FF]/30 text-gray-900 placeholder-gray-400 focus:border-[#2563EB] focus:bg-[#EFF6FF]/50'
-  }`;
-
-  const labelCls = `block text-xs font-bold uppercase tracking-wider mb-2 ${
-    isDarkMode ? 'text-gray-400' : 'text-[#2563EB]/70'
-  }`;
-
-  const errorCls = 'text-red-500 text-xs font-semibold mt-1';
-
+  const grid = 'grid gap-4 sm:grid-cols-2';
   return (
-    <form onSubmit={handleSubmit} className={`w-full max-w-5xl rounded-2xl border p-6 md:p-8 ${
-      isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-100'
-    }`}>
-      {/* ---- Basic Info ---- */}
-      <h2 className={`text-sm font-bold uppercase tracking-wider mb-5 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-        Basic Information
-      </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-        <div>
-          <label className={labelCls}>Event Name *</label>
-          <input className={inputCls} value={formData.name} onChange={(e) => update('name', e.target.value)} placeholder="e.g. Robo Wars" />
-          {errors.name && <p className={errorCls}>{errors.name}</p>}
-        </div>
-        <div>
-          <label className={labelCls}>Organizers *</label>
-          <input 
-            className={inputCls} 
-            value={formData.organizer} 
-            onChange={(e) => update('organizer', e.target.value)} 
-            placeholder="Prashant:620397552, Rahul:9934" 
-          />
-          {errors.organizer && <p className={errorCls}>{errors.organizer}</p>}
-          <p className={`text-[10px] mt-1 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`}>
-            Format: "Name:Phone, Name2:Phone2"
-          </p>
-        </div>
-        <div>
-          <label className={labelCls}>Venue</label>
-          <input className={inputCls} value={formData.venue} onChange={(e) => update('venue', e.target.value)} placeholder="e.g. Main Stage" />
-        </div>
-        <div>
-          <label className={labelCls}>Display Order</label>
-          <input type="number" className={inputCls} value={formData.order} onChange={(e) => update('order', parseInt(e.target.value) || 0)} />
-        </div>
-      </div>
-
-      {/* ---- Description ---- */}
-      <div className="mb-8">
-        <label className={labelCls}>Description</label>
-        {/* 2. Replace textarea with TiptapEditor */}
-        <TiptapEditor
-          content={formData.description}
-          onChange={(html) => update('description', html)}
-          isDarkMode={isDarkMode}
-        />
-      </div>
-
-      {/* ---- Date & Time ---- */}
-      <h2 className={`text-sm font-bold uppercase tracking-wider mb-5 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-        Schedule
-      </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-        <div>
-          <label className={labelCls}>Start Time</label>
-          <input type="datetime-local" className={inputCls} value={formData.start_time} onChange={(e) => update('start_time', e.target.value)} />
-        </div>
-        <div>
-          <label className={labelCls}>End Time</label>
-          <input type="datetime-local" className={inputCls} value={formData.end_time} onChange={(e) => update('end_time', e.target.value)} />
-          {errors.end_time && <p className={errorCls}>{errors.end_time}</p>}
-        </div>
-        <div>
-          <label className={labelCls}>Registration Deadline</label>
-          <input type="datetime-local" className={inputCls} value={formData.registration_deadline} onChange={(e) => update('registration_deadline', e.target.value)} />
-        </div>
-        <div>
-          <label className={labelCls}>Exit Opens At</label>
-          <input type="datetime-local" className={inputCls} value={formData.exit_enabled_at} onChange={(e) => update('exit_enabled_at', e.target.value)} />
-          {errors.exit_enabled_at && <p className={errorCls}>{errors.exit_enabled_at}</p>}
-          <p className={`text-[10px] mt-1 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`}>
-            Attendees scanned in at the gate can exit from the app after this time. Exiting revokes their QR. Leave empty to keep exit off.
-          </p>
-          {formData.exit_enabled_at && (
-            <button
-              type="button"
-              onClick={() => update('exit_enabled_at', '')}
-              className={`mt-1 text-[11px] font-bold ${isDarkMode ? 'text-red-400 hover:text-red-300' : 'text-red-500 hover:text-red-600'}`}
-            >
-              Turn off exit
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ---- Registration & Prizes ---- */}
-      <h2 className={`text-sm font-bold uppercase tracking-wider mb-5 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-        Registration & Prizes
-      </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-        <div>
-          <label className={labelCls}>Prize *</label>
-          <input className={inputCls} value={formData.prize} onChange={(e) => update('prize', e.target.value)} placeholder="e.g. 25000 or Goodies" />
-          {errors.prize && <p className={errorCls}>{errors.prize}</p>}
-        </div>
-        <div>
-          <label className={labelCls}>Registration Fee (₹)</label>
-          <input type="number" min={0} className={inputCls} value={formData.registration_fee} onChange={(e) => update('registration_fee', parseInt(e.target.value) || 0)} />
-          {errors.registration_fee && <p className={errorCls}>{errors.registration_fee}</p>}
-        </div>
-        <div>
-          <label className={labelCls}>Min Team Size</label>
-          <input type="number" min={1} className={inputCls} value={formData.min_team_size} onChange={(e) => update('min_team_size', parseInt(e.target.value) || 1)} />
-          {errors.min_team_size && <p className={errorCls}>{errors.min_team_size}</p>}
-        </div>
-        <div>
-          <label className={labelCls}>Max Team Size</label>
-          <input type="number" min={1} className={inputCls} value={formData.max_team_size} onChange={(e) => update('max_team_size', parseInt(e.target.value) || 1)} />
-          {errors.max_team_size && <p className={errorCls}>{errors.max_team_size}</p>}
-        </div>
-      </div>
-
-      {/* ---- Tags ---- */}
-      <div className="mb-8">
-        <label className={labelCls}>Tags / Categories</label>
-        <div className="flex flex-wrap gap-2">
-          {Object.values(EventTag).map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => toggleTag(tag)}
-              className={`px-3.5 py-1.5 text-xs font-bold rounded-lg uppercase tracking-wide transition-all border ${
-                formData.tags.includes(tag)
-                  ? isDarkMode
-                    ? 'bg-blue-600 text-white border-blue-500'
-                    : 'bg-[#2563EB] text-white border-[#2563EB]'
-                  : isDarkMode
-                    ? 'bg-gray-700 text-gray-400 border-gray-600 hover:border-gray-500'
-                    : 'bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300'
-              }`}
-            >
-              {tag.replace('_', ' ')}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ---- Special Event Configuration ---- */}
-      <div className={`p-5 rounded-2xl border mb-8 ${
-        formData.is_special
-          ? isDarkMode 
-            ? 'bg-purple-950/20 border-purple-800/60 shadow-lg shadow-purple-950/10' 
-            : 'bg-purple-50/70 border-purple-200 shadow-sm'
-          : isDarkMode 
-            ? 'bg-gray-800/40 border-gray-700/60' 
-            : 'bg-gray-50/60 border-gray-200'
-      }`}>
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className={`p-2 rounded-xl ${formData.is_special ? 'bg-purple-600 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-500'}`}>
-              <FiStar className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className={`text-sm font-bold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                Special Event / Fest Pass Flag
-              </h3>
-              <p className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                Classify this item as an All-Access Pass, Garba Night, Pronite, or Flagship Event.
-              </p>
+    <form onSubmit={save} noValidate className="max-w-4xl space-y-5">
+      <Section title="About">
+        <div className={grid}>
+          <Field title="Name" needed error={errors.name}><input {...text('name')} /></Field>
+          <Field
+            title="Event ID"
+            error={idProblem || errors.id}
+            hint={initialData ? 'The ID cannot be changed.' : newId ? (events.length ? 'This ID is free. It cannot be changed later.' : 'It cannot be changed later.') : 'For example GARBA-2027. Empty: one is made for you. It cannot be changed later.'}
+          >
+            <input value={form.id} onChange={(event) => update('id', event.target.value)} disabled={Boolean(initialData)} aria-invalid={Boolean(idProblem || errors.id)} maxLength={80} autoComplete="off" autoCapitalize="none" spellCheck={false} className={`${input} font-mono`} />
+          </Field>
+          <Field title="Prize" needed error={errors.prize} hint="For example 25000 or Goodies."><input {...text('prize')} /></Field>
+          <Field title="Organisers" needed error={errors.organizer} hint="Name:phone, separated by commas."><input {...text('organizer')} placeholder="Asha:9876543210, Ravi:9876501234" /></Field>
+          <div className="sm:col-span-2">
+            <span className={label}>Categories</span>
+            <div className="flex flex-wrap gap-2">
+              {Object.values(EventTag).map((tag) => {
+                const on = form.tags.includes(tag);
+                return <button key={tag} type="button" aria-pressed={on} onClick={() => update('tags', on ? form.tags.filter((item) => item !== tag) : [...form.tags, tag])} className={`h-9 rounded-lg border px-3 text-sm font-medium ${on ? 'border-accent bg-accent-soft text-accent-ink' : 'border-line-strong text-ink-2 hover:bg-surface-2'}`}>{words(tag)}</button>;
+              })}
             </div>
           </div>
-
-          <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={formData.is_special}
-              onChange={(e) => update('is_special', e.target.checked)}
-              className="w-5 h-5 rounded border-2 border-purple-400 text-purple-600 focus:ring-purple-500"
-            />
-            <span className="text-sm font-bold text-purple-600 dark:text-purple-400">
-              {formData.is_special ? 'Special Event Enabled' : 'Regular Event'}
-            </span>
-          </label>
+          <div className="sm:col-span-2">
+            <span className={label}>Description</span>
+            <TiptapEditor content={form.description} onChange={(html: string) => update('description', html)} />
+          </div>
         </div>
+      </Section>
 
-        {formData.is_special && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-4 border-t border-purple-200 dark:border-purple-800/40">
-            <div>
-              <label className={labelCls}>Special Event Type *</label>
-              <select
-                value={formData.special_event_type}
-                onChange={(e) => update('special_event_type', e.target.value as SpecialEventType)}
-                className={inputCls}
-              >
-                <option value={SpecialEventType.FEST_PASS}>FEST PASS (All-Access Pass)</option>
-                <option value={SpecialEventType.GARBA}>GARBA (Garba & Dandiya Night)</option>
-                <option value={SpecialEventType.PRONITE}>PRONITE (Celebrity / Artist Night)</option>
-                <option value={SpecialEventType.FLAGSHIP}>FLAGSHIP (Major Keynote / Showcase)</option>
-                <option value={SpecialEventType.FEST}>FEST (General Fest Admission)</option>
-                <option value={SpecialEventType.OTHER}>OTHER (Special Workshop / VIP Entry)</option>
+      <Section title="When and where">
+        <div className={grid}>
+          <Field title="Event starts" error={errors.start_time} hint="When the event itself begins."><input type="datetime-local" {...text('start_time')} /></Field>
+          <Field title="Event ends" error={errors.end_time} hint="When the event itself is over."><input type="datetime-local" {...text('end_time')} /></Field>
+          <Field title="Registration deadline" error={errors.registration_deadline} hint="The last time to fill the form. Empty: the form stays open."><input type="datetime-local" {...text('registration_deadline')} /></Field>
+          <Field title="Exit from the app opens" error={errors.exit_enabled_at} hint="From then on, people inside can check out in the app. Empty: off."><input type="datetime-local" {...text('exit_enabled_at')} /></Field>
+          <Field title="Venue"><input {...text('venue')} disabled={form.is_online} /></Field>
+          <Field title="Fest day" hint="Registered people may enter on this day, where day entry is on.">
+            <select value={form.fest_day} onChange={(event) => update('fest_day', event.target.value)} className={input}>
+              <option value="">Not on a fest day</option>
+              {FEST_DAYS.map((day) => <option key={day} value={String(day)}>Day {day}</option>)}
+            </select>
+          </Field>
+          <Check title="Online event" checked={form.is_online} onChange={(value) => update('is_online', value)} />
+        </div>
+      </Section>
+
+      <Section title="Registration">
+        <div className={grid}>
+          <Field title="Fee (₹)" needed error={errors.registration_fee} hint="0 for a free event."><input type="number" min={0} inputMode="decimal" {...text('registration_fee')} /></Field>
+          <Field title="Campus Ambassador points" needed error={errors.ca_points} hint="Given when someone registers with an ambassador's code."><input type="number" min={0} inputMode="numeric" {...text('ca_points')} /></Field>
+          <Field title="Smallest team" needed error={errors.min_team_size}><input type="number" min={1} inputMode="numeric" {...text('min_team_size')} /></Field>
+          <Field title="Largest team" needed error={errors.max_team_size} hint="1 and 1 for single registration."><input type="number" min={1} inputMode="numeric" {...text('max_team_size')} /></Field>
+          <Check title="Needs an Aadhaar card" hint="People must upload it before they register." checked={form.require_aadhar} onChange={(value) => update('require_aadhar', value)} className="sm:col-span-2" />
+        </div>
+      </Section>
+
+      <Section title="Type and place in the fest">
+        <div className={grid}>
+          <Check title="Special event or pass" hint="For example a fest pass, Garba or a pronite." checked={form.is_special} onChange={(value) => update('is_special', value)} />
+          {form.is_special ? (
+            <Field title="Special type">
+              <select value={form.special_event_type} onChange={(event) => update('special_event_type', event.target.value as SpecialEventType)} className={input}>
+                {Object.entries(SPECIAL).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
               </select>
-            </div>
-
-            <div>
-              <label className={labelCls}>CA Referral Points Awarded</label>
-              <input
-                type="number"
-                min={0}
-                value={formData.ca_points}
-                onChange={(e) => update('ca_points', parseInt(e.target.value) || 0)}
-                placeholder="20"
-                className={inputCls}
-              />
-              <p className={`text-[11px] mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                Points credited to the Campus Ambassador when a user registers with their referral code.
-              </p>
-            </div>
+            </Field>
+          ) : <span className="hidden sm:block" />}
+          <div>
+            <Check title="Parent of other events" hint={subEvents ? `It has ${plural(subEvents, 'sub-event')}. People register for those, not for the parent.` : 'People register for its sub-events, not for the parent.'} checked={form.is_parent} onChange={(value) => { update('is_parent', value); if (value) update('parent_event_id', ''); }} />
+            {errors.is_parent && <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{errors.is_parent}</p>}
           </div>
-        )}
-      </div>
-
-      <EventHierarchyFields
-        eventId={initialData?.id}
-        subEventCount={initialData?.sub_events?.length || 0}
-        isParent={formData.is_parent}
-        parentEventId={formData.parent_event_id}
-        festDay={formData.fest_day}
-        requireAadhar={formData.require_aadhar}
-        edition={formData.edition}
-        errors={errors}
-        isDarkMode={isDarkMode}
-        inputCls={inputCls}
-        labelCls={labelCls}
-        onChange={update}
-      />
-
-      {/* ---- Toggles ---- */}
-      <div className="flex flex-wrap gap-8 mb-8">
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={formData.is_active}
-            onChange={(e) => update('is_active', e.target.checked)}
-            className="w-5 h-5 rounded border-2 border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-          <span className={`text-sm font-semibold ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-            Active (visible to users)
-          </span>
-        </label>
-        <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={formData.is_online}
-            onChange={(e) => update('is_online', e.target.checked)}
-            className="w-5 h-5 rounded border-2 border-gray-300 text-blue-600 focus:ring-blue-500"
-          />
-          <span className={`text-sm font-semibold ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-            Online Event
-          </span>
-        </label>
-      </div>
-
-      {/* ---- Links ---- */}
-      <h2 className={`text-sm font-bold uppercase tracking-wider mb-5 ${isDarkMode ? 'text-gray-500' : 'text-gray-400'}`}>
-        Links & Media
-      </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-        <div>
-          <label className={labelCls}>YouTube Video</label>
-          <input className={inputCls} value={formData.video} onChange={(e) => update('video', e.target.value)} placeholder="https://youtube.com/watch?v=..." />
+          <Field title="Part of" hint="A sub-event takes its special type from the parent.">
+            <select value={form.parent_event_id} disabled={form.is_parent} onChange={(event) => update('parent_event_id', event.target.value)} className={input}>
+              <option value="">No parent event</option>
+              {form.parent_event_id && !parents.some((event) => event.id === form.parent_event_id) && <option value={form.parent_event_id}>Parent chosen earlier</option>}
+              {parents.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}
+            </select>
+          </Field>
+          <Field title="Earlier edition" hint="Only for an old event, for example GARBA_2026. It is kept, but gives no ticket."><input {...text('edition')} maxLength={40} /></Field>
+          <Field title="Place in the list" needed error={errors.order} hint="Smaller numbers come first."><input type="number" {...text('order')} /></Field>
         </div>
-        <div>
-          <label className={labelCls}>External Registration Link</label>
-          <input className={inputCls} value={formData.registration_link} onChange={(e) => update('registration_link', e.target.value)} placeholder="https://forms.google.com/..." />
-        </div>
-        <div className="md:col-span-2">
-          <label className={labelCls}>{PAYMENT_LINK_LABEL}</label>
-          <input
-            type="url"
-            inputMode="url"
-            className={`${inputCls} ${errors.payment_link ? '!border-red-500' : ''}`}
-            value={formData.payment_link}
-            onChange={(e) => update('payment_link', e.target.value)}
-            placeholder={PAYMENT_LINK_PLACEHOLDER}
-          />
-          {errors.payment_link ? (
-            <p className={errorCls}>{errors.payment_link}</p>
-          ) : (
-            <p className={`text-[10px] mt-1 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`}>{PAYMENT_LINK_HINT}</p>
-          )}
-        </div>
-      </div>
+      </Section>
 
-      {/* ---- Poster Upload ---- */}
-      <div className="mb-10">
-        <label className={labelCls}>Event Poster</label>
-        <PosterUpload
-          currentPosterUrl={currentPosterUrl}
-          onFileSelect={setPosterFile}
-        />
-        <p className={`text-[10px] mt-2 ${isDarkMode ? 'text-gray-600' : 'text-gray-400'}`}>
-          Poster will be uploaded via the S3 presigned URL flow after saving the event.
-        </p>
-      </div>
+      <Section title="Links and poster">
+        <div className={grid}>
+          <Field title="Video" error={errors.video}><input type="url" {...text('video')} placeholder="https://" /></Field>
+          <Field title="Rulebook" error={errors.rulebook_url} hint="Link to the rules, for example a PDF on Google Drive."><input type="url" {...text('rulebook_url')} placeholder="https://" /></Field>
+          <Field title="Registration on another site" error={errors.registration_link}><input type="url" {...text('registration_link')} placeholder="https://" /></Field>
+          <Field title={PAYMENT_LINK_LABEL} error={errors.payment_link} hint={PAYMENT_LINK_HINT} className="sm:col-span-2"><input type="url" {...text('payment_link')} placeholder={PAYMENT_LINK_PLACEHOLDER} /></Field>
+          <div className="sm:col-span-2"><span className={label}>Poster</span><PosterUpload currentPosterUrl={posterUrl} onFileSelect={setPosterFile} /></div>
+        </div>
+      </Section>
 
-      {/* ---- Actions ---- */}
-      <div className={`flex justify-end gap-4 pt-6 border-t ${isDarkMode ? 'border-gray-700' : 'border-gray-100'}`}>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className={`px-6 py-3 rounded-xl text-sm font-bold transition-all ${
-            isDarkMode
-              ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          Cancel
-        </button>
-        <button
-          type="submit"
-          disabled={saving}
-          className={`px-8 py-3 rounded-xl text-sm font-bold transition-all flex items-center gap-2 min-w-[140px] justify-center disabled:opacity-50 disabled:cursor-not-allowed ${
-            isDarkMode
-              ? 'bg-blue-600 text-white hover:bg-blue-700'
-              : 'bg-[#EFF6FF] text-[#2563EB] hover:bg-[#DBEAFE]'
-          }`}
-        >
-          {saving ? (
-            <>
-              <FiLoader className="animate-spin" size={16} />
-              Saving…
-            </>
-          ) : isEditMode ? (
-            'Update Event'
-          ) : (
-            'Create Event'
-          )}
-        </button>
+      <div className="sticky bottom-0 z-10 -mx-3 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-canvas px-3 py-3 sm:mx-0 sm:px-0">
+        <Check title="Visible to everyone" checked={form.is_active} onChange={(value) => update('is_active', value)} />
+        <div className="flex gap-2">
+          <button type="button" className={secondary} onClick={goBack} disabled={saving}>Cancel</button>
+          <button type="submit" className={primary} disabled={saving}>{saving ? 'Saving' : initialData ? 'Save' : 'Create event'}</button>
+        </div>
       </div>
     </form>
   );

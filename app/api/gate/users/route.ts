@@ -1,96 +1,33 @@
-import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { NextResponse, type NextRequest } from 'next/server';
+import { callBackend } from '@/lib/backendProxy';
 
-const BASE = (process.env.BACKEND_URL ?? "").trim().replace(/\/+$/, "");
+type Row = Record<string, string | undefined>;
 
-export async function GET(req: NextRequest) {
-  try {
-    const session = await auth();
-    const token = (session as any)?.accessToken;
-    if (!token) {
-      return NextResponse.json(
-        { success: false, message: "Unauthorized" },
-        { status: 401 }
-      );
-    }
+/** Who is inside or outside one gate now. */
+export async function GET(request: NextRequest) {
+  const read = (name: string, fallback: string) => (request.nextUrl.searchParams.get(name) || fallback).trim().toUpperCase();
+  const gate = read('gate', 'MAIN_GATE');
+  const status = read('status', 'INSIDE');
+  const search = read('search', '').toLowerCase();
+  const field = gate === 'FEST_ARENA' ? 'festArena' : 'mainGate';
 
-    const { searchParams } = new URL(req.url);
-    const gate = (searchParams.get("gate") || "MAIN_GATE").toUpperCase().trim();
-    const status = (searchParams.get("status") || "INSIDE").toUpperCase().trim();
-    const search = (searchParams.get("search") || "").trim().toLowerCase();
+  const result = await callBackend(`/admin/users?gate=${encodeURIComponent(gate)}&status=${encodeURIComponent(status)}&all=true`);
+  if (result instanceof NextResponse) return result;
+  if (result.status !== 200) return NextResponse.json(result.data, { status: result.status });
 
-    // Query backend users endpoint with gate & status & all=true
-    const backendUrl = `${BASE}/admin/users?gate=${encodeURIComponent(gate)}&status=${encodeURIComponent(status)}&all=true`;
-
-    const res = await fetch(backendUrl, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      return NextResponse.json(
-        { success: false, message: err.message || `Backend error ${res.status}` },
-        { status: res.status }
-      );
-    }
-
-    const json = await res.json();
-    let rawList: any[] = json.data || json.users || [];
-
-    // Strict filtering: only users with matching gate status are included
-    const statusField = gate === "FEST_ARENA" ? "festArena_status" : "mainGate_status";
-    let filtered = rawList.filter((u: any) => {
-      const userGateStatus = u[statusField] ? String(u[statusField]).toUpperCase().trim() : null;
-      return userGateStatus === status;
-    });
-
-    // Optional text search filter
-    if (search) {
-      filtered = filtered.filter((u: any) => {
-        const name = (u.full_name || u.name || "").toLowerCase();
-        const email = (u.email_id || u.email || "").toLowerCase();
-        const phone = (u.phone_number || u.phone || "").toLowerCase();
-        const college = (u.collage_name || u.college_name || u.college || "").toLowerCase();
-        const anweshaId = (u.anwesha_id || "").toLowerCase();
-        return (
-          name.includes(search) ||
-          email.includes(search) ||
-          phone.includes(search) ||
-          college.includes(search) ||
-          anweshaId.includes(search)
-        );
-      });
-    }
-
-    const users = filtered.map((u: any) => ({
-      user_id: u.user_id || u.id || "",
-      name: u.full_name || u.name || "Unnamed",
-      email: u.email_id || u.email || "—",
-      phone: u.phone_number || u.phone || "—",
-      college: u.collage_name || u.college_name || u.college || "—",
-      anwesha_id: u.anwesha_id || "—",
+  const users = ((result.data.data || result.data.users || []) as Row[])
+    .filter((user) => (user[`${field}_status`] || '').trim().toUpperCase() === status)
+    .map((user) => ({
+      user_id: user.user_id || user.id || '',
+      name: user.full_name || user.name || 'No name',
+      email: user.email_id || user.email || '—',
+      phone: user.phone_number || user.phone || '—',
+      college: user.college_name || user.collage_name || user.college || '—',
+      anwesha_id: user.anwesha_id || '—',
       gate_status: status,
-      entry_time: gate === "FEST_ARENA" ? u.festArena_entryTime : u.mainGate_entryTime,
-      exit_time: gate === "FEST_ARENA" ? u.festArena_exitTime : u.mainGate_exitTime,
-    }));
-
-    return NextResponse.json({
-      success: true,
-      gate,
-      status,
-      total: users.length,
-      users,
-    });
-  } catch (error: any) {
-    console.error("Gate Users Fetch Error:", error);
-    return NextResponse.json(
-      { success: false, message: error?.message || "Server error fetching gate users" },
-      { status: 500 }
-    );
-  }
+      entry_time: user[`${field}_entryTime`],
+      exit_time: user[`${field}_exitTime`],
+    }))
+    .filter((user) => !search || [user.name, user.email, user.phone, user.college, user.anwesha_id].some((value) => value.toLowerCase().includes(search)));
+  return NextResponse.json({ success: true, gate, status, total: users.length, users });
 }

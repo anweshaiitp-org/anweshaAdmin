@@ -192,7 +192,7 @@ export async function generateDossierDocx({
   const imageMap = await preloadParticipantImages(participants, 4, onProgress);
 
   if (onProgress) {
-    onProgress({ current: total, total, message: 'Constructing Word document layout...' });
+    onProgress({ current: total, total, message: 'Making the Word file' });
   }
 
   const filterLabel =

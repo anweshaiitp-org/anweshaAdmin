@@ -42,6 +42,8 @@ export interface Event {
   is_active: boolean;            // Visibility toggle
   is_online: boolean;            // Online vs Offline mode
   registration_link?: string;    // External registration link (if any)
+  /** Web address of the rules, for example a PDF. */
+  rulebook_url?: string;
   payment_link?: string;
   order: number;                 // Custom sorting priority
   is_special?: boolean;          // Flag indicating special event / fest pass
@@ -81,7 +83,10 @@ export interface SubEventSummary {
 }
 
 /** Partial payload for creating/updating events */
-export type EventFormData = Omit<Event, 'id' | 'created_at' | 'updated_at' | 'sub_events'>;
+export type EventFormData = Omit<Event, 'id' | 'created_at' | 'updated_at' | 'sub_events'> & {
+  /** Only for a new event, and never changed after that. Left out: the backend makes one. */
+  id?: string;
+};
 
 /** Parsed organizer tuple */
 export type OrganizerEntry = [name: string, role: string];

@@ -30,7 +30,8 @@ export interface User {
   has_accommodation?: boolean;
   accomadation_selected?: boolean;
   accommodation_selected?: boolean;
-  created_at: string;
+  /** When the account was made. The backend has no `created_at` for people. */
+  time_of_registration?: string;
   updated_at: string;
 }
 

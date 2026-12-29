@@ -65,8 +65,8 @@ export default function WorkshopPosterField({ value, dark, disabled, onChange }:
         onChange={(event) => pick(event.target.files?.[0])}
       />
       {hasPoster ? (
-        <div className={`flex flex-col sm:flex-row gap-4 p-3 rounded-xl border ${dark ? 'border-gray-700 bg-gray-900/60' : 'border-gray-200 bg-gray-50'}`}>
-          <div className={`relative w-28 aspect-[3/4] rounded-lg overflow-hidden border shrink-0 ${dark ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-white'}`}>
+        <div className="flex flex-col sm:flex-row gap-4 p-3 rounded-lg border border-line bg-surface-2">
+          <div className="relative w-28 aspect-[3/4] rounded-lg overflow-hidden border shrink-0 border-line bg-surface">
             {previewUrl ? (
               <Image src={previewUrl} alt="Workshop poster preview" fill unoptimized sizes="112px" className="object-cover" />
             ) : (
@@ -79,7 +79,7 @@ export default function WorkshopPosterField({ value, dark, disabled, onChange }:
             {value.kind === 'file' ? (
               <>
                 <p className="text-sm font-semibold truncate" title={value.file.name}>{value.file.name}</p>
-                <p className={`text-xs ${festMuted(dark)}`}>{formatSize(value.file.size)} · Uploads when you save</p>
+                <p className={`text-xs ${festMuted(dark)}`}>{formatSize(value.file.size)}; uploads when you save</p>
               </>
             ) : (
               <>
@@ -120,14 +120,12 @@ export default function WorkshopPosterField({ value, dark, disabled, onChange }:
           }}
           onDragLeave={() => setDragOver(false)}
           onDrop={onDrop}
-          className={`flex flex-col items-center gap-2 p-6 rounded-xl border-2 border-dashed text-center transition-colors outline-none focus-visible:border-violet-500 ${
+          className={`flex flex-col items-center gap-2 p-6 rounded-lg border-2 border-dashed text-center transition-colors outline-none focus-visible:border-accent ${
             disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
           } ${
             dragOver
-              ? 'border-violet-500 bg-violet-500/10'
-              : dark
-              ? 'border-gray-700 hover:border-gray-600 bg-gray-900/40'
-              : 'border-gray-300 hover:border-gray-400 bg-gray-50'
+              ? 'border-accent bg-accent-soft'
+              : 'border-line hover:border-line bg-surface-2'
           }`}
         >
           <FiUploadCloud size={26} className={festMuted(dark)} />

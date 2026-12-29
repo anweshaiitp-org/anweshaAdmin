@@ -1,68 +1,44 @@
 import { useCallback, useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
-import {
-  fetchAccommodationRequests,
-  fetchAccommodationStats,
-  fetchRooms,
-  fetchAccommodationConfig
-} from '@/lib/accommodationService';
-import type {
-  FestAccommodationRequest,
-  AccommodationRequestCounts,
-  Room,
-  AccommodationConfig,
-  AccommodationStats
-} from '@/types/accommodation';
+import { useAccess } from '@/context/AccessContext';
+import { fetchAccommodationConfig, fetchAccommodationRequests, fetchAccommodationStats, fetchRooms } from '@/lib/accommodationService';
+import { errorText } from '@/lib/format';
+import type { AccommodationConfig, AccommodationStats, FestAccommodationRequest, Room } from '@/types/accommodation';
 
-export function useAccommodationData(enabled: boolean) {
-  const [stats, setStats] = useState<AccommodationStats | null>(null);
-  const [requests, setRequests] = useState<FestAccommodationRequest[]>([]);
-  const [counts, setCounts] = useState<AccommodationRequestCounts>({
-    total: 0,
-    unallotted: 0,
-    allotted: 0,
-    notified: 0
-  });
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [config, setConfig] = useState<AccommodationConfig | null>(null);
+interface Data { stats?: AccommodationStats; requests?: FestAccommodationRequest[]; rooms?: Room[]; config?: AccommodationConfig }
+type Part = keyof Data;
+
+/** Each part loads by itself: one that fails, or that this person may not see, does not hide the others. */
+export function useAccommodationData() {
+  const { can } = useAccess();
+  const mayStats = can('accommodation:stats:read');
+  const mayRequests = can(['accommodation:requests:read', 'accommodation:queue:read']);
+  const mayRooms = can('accommodation:rooms:read');
+  const mayConfig = can('accommodation:config:read');
+  const [data, setData] = useState<Data>({});
+  const [errors, setErrors] = useState<Partial<Record<Part, string>>>({});
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
 
-  const reload = useCallback(async (showSpinner = false) => {
-    if (showSpinner) setRefreshing(true);
-    try {
-      const [statsRes, reqRes, roomsRes, configRes] = await Promise.all([
-        fetchAccommodationStats().catch(() => null),
-        fetchAccommodationRequests({ allotted: 'all' }).catch(() => null),
-        fetchRooms().catch(() => null),
-        fetchAccommodationConfig().catch(() => null)
-      ]);
-      if (statsRes?.stats) setStats(statsRes.stats);
-      if (reqRes?.requests) setRequests(reqRes.requests);
-      if (reqRes?.counts) setCounts(reqRes.counts);
-      if (roomsRes?.rooms) setRooms(roomsRes.rooms);
-      if (configRes?.config) setConfig(configRes.config);
-      if (showSpinner) toast.success('Accommodation data refreshed');
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to load accommodation data');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+  const reload = useCallback(async () => {
+    setLoading(true);
+    const load = async (part: Part, allowed: boolean, ask: () => Promise<Data>) => {
+      if (!allowed) return;
+      try {
+        const value = await ask();
+        setData((previous) => ({ ...previous, ...value }));
+        setErrors((previous) => ({ ...previous, [part]: undefined }));
+      } catch (err) {
+        setErrors((previous) => ({ ...previous, [part]: errorText(err, 'This part could not be loaded.') }));
+      }
+    };
+    await Promise.all([
+      load('stats', mayStats, async () => ({ stats: (await fetchAccommodationStats()).stats })),
+      load('requests', mayRequests, async () => ({ requests: (await fetchAccommodationRequests({ allotted: 'all' })).requests || [] })),
+      load('rooms', mayRooms, async () => ({ rooms: (await fetchRooms()).rooms || [] })),
+      load('config', mayConfig, async () => ({ config: (await fetchAccommodationConfig()).config })),
+    ]);
+    setLoading(false);
+  }, [mayStats, mayRequests, mayRooms, mayConfig]);
+  useEffect(() => { void reload(); }, [reload]);
 
-  useEffect(() => {
-    if (enabled) reload();
-  }, [enabled, reload]);
-
-  return {
-    stats,
-    requests,
-    counts,
-    rooms,
-    config,
-    loading,
-    refreshing,
-    reload
-  };
+  return { data, errors, loading, reload, may: { stats: mayStats, requests: mayRequests, rooms: mayRooms } };
 }

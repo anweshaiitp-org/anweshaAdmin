@@ -39,7 +39,7 @@ export default function PaymentLinkRow({ category, value, saved, errors, dark, d
     <section className={`p-4 md:p-5 space-y-4 ${festCard(dark)}`}>
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-base font-bold">{PAYMENT_CATEGORY_LABELS[category]}</h3>
+          <h3 className="text-base font-semibold">{PAYMENT_CATEGORY_LABELS[category]}</h3>
           <p className={`text-xs mt-0.5 ${muted}`}>{PAYMENT_CATEGORY_HINTS[category]}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -70,7 +70,7 @@ export default function PaymentLinkRow({ category, value, saved, errors, dark, d
         {errors?.url ? (
           <p className="text-xs font-semibold text-rose-500 mt-1">{errors.url}</p>
         ) : (
-          <p className={`text-[11px] mt-1 ${muted}`}>Leave empty to keep AtomPay for this category.</p>
+          <p className={`text-xs mt-1 ${muted}`}>Leave empty to keep AtomPay for this category.</p>
         )}
       </div>
 
@@ -90,13 +90,13 @@ export default function PaymentLinkRow({ category, value, saved, errors, dark, d
           {errors?.instructions ? (
             <p className="text-xs font-semibold text-rose-500">{errors.instructions}</p>
           ) : strayInstructions ? (
-            <p className="flex items-start gap-1.5 text-[11px] font-medium text-amber-500">
+            <p className="flex items-start gap-1.5 text-xs font-medium text-amber-500">
               <FiAlertTriangle size={12} className="mt-0.5 shrink-0" /> Instructions are only shown with a link. They are dropped on save while the link is empty.
             </p>
           ) : (
-            <p className={`text-[11px] ${muted}`}>Shown to the payer on the payment page.</p>
+            <p className={`text-xs ${muted}`}>Shown to the payer on the payment page.</p>
           )}
-          <span className={`text-[11px] tabular-nums shrink-0 ${instructionsLength > PAYMENT_INSTRUCTIONS_LIMIT ? 'text-rose-500 font-semibold' : muted}`}>
+          <span className={`text-xs tabular-nums shrink-0 ${instructionsLength > PAYMENT_INSTRUCTIONS_LIMIT ? 'text-rose-500 font-semibold' : muted}`}>
             {instructionsLength}/{PAYMENT_INSTRUCTIONS_LIMIT}
           </span>
         </div>

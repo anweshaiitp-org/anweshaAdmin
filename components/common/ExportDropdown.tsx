@@ -1,121 +1,60 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { useAuth } from '@/context/AuthContext';
-import { FiDownload, FiChevronDown, FiFileText, FiTable, FiRefreshCw } from 'react-icons/fi';
+import React, { useEffect, useRef, useState } from 'react';
+import { FiDownload, FiFileText, FiRefreshCw, FiTable } from 'react-icons/fi';
 import type { ExportFormat } from '@/lib/exportUtils';
+import IconButton from '@/components/ui/IconButton';
+
+const FORMATS: { value: ExportFormat; name: string; icon: React.ElementType }[] = [
+  { value: 'csv', name: 'CSV', icon: FiTable },
+  { value: 'excel', name: 'Excel', icon: FiTable },
+  { value: 'pdf', name: 'PDF', icon: FiFileText },
+];
 
 interface ExportDropdownProps {
   label?: string;
-  onExport: (format: ExportFormat, onProgress: (msg: string) => void) => Promise<void>;
-  className?: string;
+  onExport: (format: ExportFormat, onProgress: (message: string) => void) => Promise<void>;
 }
 
-export default function ExportDropdown({
-  label = 'Export',
-  onExport,
-  className = ''
-}: ExportDropdownProps) {
-  const { isDarkMode } = useAuth();
-  const [isOpen, setIsOpen] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [statusMsg, setStatusMsg] = useState('');
-  const dropdownRef = useRef<HTMLDivElement>(null);
+export default function ExportDropdown({ label = 'Export', onExport }: ExportDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
+    if (!open) return;
+    const onDown = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  }, [open]);
 
-  const handleSelectFormat = async (format: ExportFormat) => {
-    setIsOpen(false);
-    setExporting(true);
-    setStatusMsg(`Preparing ${format.toUpperCase()} export...`);
-
+  const run = async (format: ExportFormat) => {
+    setOpen(false);
+    setProgress('Preparing the file');
     try {
-      await onExport(format, (msg) => setStatusMsg(msg));
+      await onExport(format, setProgress);
     } finally {
-      setExporting(false);
-      setStatusMsg('');
+      setProgress(null);
     }
   };
 
   return (
-    <div className={`relative inline-block ${className}`} ref={dropdownRef}>
-      <button
-        onClick={() => !exporting && setIsOpen(!isOpen)}
-        disabled={exporting}
-        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm ${
-          isDarkMode
-            ? 'bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700'
-            : 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200'
-        } ${exporting ? 'opacity-80 cursor-wait' : ''}`}
-      >
-        {exporting ? (
-          <>
-            <FiRefreshCw className="animate-spin text-blue-500" size={14} />
-            <span>{statusMsg || 'Exporting...'}</span>
-          </>
-        ) : (
-          <>
-            <FiDownload size={14} />
-            <span>{label}</span>
-            <FiChevronDown size={14} className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
-          </>
-        )}
-      </button>
-
-      {isOpen && !exporting && (
-        <div
-          className={`absolute right-0 mt-2 w-48 rounded-2xl shadow-xl border py-1.5 z-40 transition-all ${
-            isDarkMode
-              ? 'bg-gray-900 border-gray-800 text-white'
-              : 'bg-white border-gray-100 text-gray-800 shadow-lg'
-          }`}
-        >
-          <div className="px-3 py-1.5 border-b border-gray-700/40">
-            <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-              Select Format
-            </p>
-          </div>
-          <button
-            onClick={() => handleSelectFormat('csv')}
-            className={`w-full px-3.5 py-2 text-xs font-semibold flex items-center gap-2.5 transition-colors ${
-              isDarkMode
-                ? 'hover:bg-gray-800 text-emerald-400'
-                : 'hover:bg-emerald-50 text-emerald-700'
-            }`}
-          >
-            <FiTable size={15} />
-            <span>Export as .CSV</span>
-          </button>
-          <button
-            onClick={() => handleSelectFormat('excel')}
-            className={`w-full px-3.5 py-2 text-xs font-semibold flex items-center gap-2.5 transition-colors ${
-              isDarkMode
-                ? 'hover:bg-gray-800 text-green-400'
-                : 'hover:bg-green-50 text-green-700'
-            }`}
-          >
-            <FiTable size={15} />
-            <span>Export as .Excel (.xlsx)</span>
-          </button>
-          <button
-            onClick={() => handleSelectFormat('pdf')}
-            className={`w-full px-3.5 py-2 text-xs font-semibold flex items-center gap-2.5 transition-colors ${
-              isDarkMode
-                ? 'hover:bg-gray-800 text-rose-400'
-                : 'hover:bg-rose-50 text-rose-700'
-            }`}
-          >
-            <FiFileText size={15} />
-            <span>Export as .PDF</span>
-          </button>
+    <div ref={root} className="relative">
+      <IconButton icon={progress === null ? FiDownload : FiRefreshCw} spinning={progress !== null} label={progress ?? label} onClick={() => setOpen((value) => !value)} disabled={progress !== null} />
+      {progress !== null && <span role="status" className="sr-only">{progress}</span>}
+      {open && (
+        <div role="menu" aria-label={label} className="absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-xl">
+          <p className="px-3 py-1.5 text-xs text-ink-3">{label}</p>
+          {FORMATS.map((format) => (
+            <button key={format.value} role="menuitem" type="button" onClick={() => void run(format.value)} className="flex w-full items-center gap-2.5 px-3 py-2 text-sm hover:bg-surface-2">
+              <format.icon size={15} className="text-ink-3" aria-hidden /> {format.name}
+            </button>
+          ))}
         </div>
       )}
     </div>

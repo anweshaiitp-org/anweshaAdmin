@@ -1,77 +1,59 @@
+'use client';
+
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
 import { updateAccommodationConfig } from '@/lib/accommodationService';
+import { errorText } from '@/lib/format';
 import type { AccommodationConfig } from '@/types/accommodation';
-import ModalShell, { ModalFooter } from './ModalShell';
-import { inputCls, labelCls } from '../utils/styles';
+import Dialog from '@/components/ui/Dialog';
+import Field, { Check } from '@/components/ui/Field';
+import { control, primary, secondary } from '@/components/ui/styles';
 
-interface Props {
-  config: AccommodationConfig | null;
-  isDarkMode: boolean;
-  onClose: () => void;
-  onDone: () => void;
-}
+const NUMBERS = [
+  { name: 'cost_per_day', title: 'Price for a day (₹)', min: 0 },
+  { name: 'payment_deadline_hours', title: 'Hours to pay', min: 1 },
+  { name: 'global_male_capacity', title: 'Beds for men in total', min: 0 },
+  { name: 'global_female_capacity', title: 'Beds for women in total', min: 0 },
+] as const;
 
-export default function ConfigModal({ config, isDarkMode, onClose, onDone }: Props) {
-  const [form, setForm] = useState({
-    is_requests_open: config?.is_requests_open ?? true,
-    payment_deadline_hours: config?.payment_deadline_hours ?? 24,
-    cost_per_day: config?.cost_per_day ?? 200,
-    global_male_capacity: config?.global_male_capacity ?? 500,
-    global_female_capacity: config?.global_female_capacity ?? 300
-  });
-  const [submitting, setSubmitting] = useState(false);
+/** Opened only with settings that were really loaded, so nothing is overwritten with a guess. */
+export default function ConfigModal({ config, onClose, onDone }: { config: AccommodationConfig; onClose: () => void; onDone: () => void }) {
+  const [open, setOpen] = useState(config.is_requests_open);
+  const [values, setValues] = useState(() => Object.fromEntries(NUMBERS.map(({ name }) => [name, config[name] === undefined ? '' : String(config[name])])) as Record<(typeof NUMBERS)[number]['name'], string>);
+  const [saving, setSaving] = useState(false);
+  const changed = NUMBERS.filter(({ name }) => values[name] !== '' && Number(values[name]) !== config[name]);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    const id = toast.loading('Updating global configuration...');
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
     try {
-      await updateAccommodationConfig(form);
-      toast.success('Configuration updated successfully', { id });
-      onClose();
+      await updateAccommodationConfig({ ...(open !== config.is_requests_open && { is_requests_open: open }), ...Object.fromEntries(changed.map(({ name }) => [name, Number(values[name])])) });
+      toast.success('Settings saved.');
       onDone();
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to update config', { id });
-    } finally {
-      setSubmitting(false);
+    } catch (err) {
+      toast.error(errorText(err, 'The settings could not be saved.'));
+      setSaving(false);
     }
   };
 
-  const input = inputCls(isDarkMode);
-
   return (
-    <ModalShell isDarkMode={isDarkMode}>
-      <h3 className="text-xl font-black mb-1">Global Accommodation Settings</h3>
-      <p className="text-xs text-gray-500 mb-4">Adjust pricing, intake status, and payment windows.</p>
-
-      <form onSubmit={submit} className="space-y-4">
-        <div className="flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 dark:border-gray-700">
-          <div>
-            <span className="font-bold text-sm">Accept New Requests</span>
-            <p className="text-xs text-gray-500">Allow festival attendees to apply online</p>
-          </div>
-          <input
-            type="checkbox"
-            checked={form.is_requests_open}
-            onChange={(e) => setForm({ ...form, is_requests_open: e.target.checked })}
-            className="w-5 h-5 accent-teal-600 cursor-pointer"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className={labelCls}>Default Deadline (Hours)</label>
-            <input type="number" required min={1} value={form.payment_deadline_hours} onChange={(e) => setForm({ ...form, payment_deadline_hours: Number(e.target.value) })} className={input} />
-          </div>
-          <div>
-            <label className={labelCls}>Cost / Day (INR)</label>
-            <input type="number" required min={0} value={form.cost_per_day} onChange={(e) => setForm({ ...form, cost_per_day: Number(e.target.value) })} className={input} />
-          </div>
-        </div>
-
-        <ModalFooter onCancel={onClose} submitting={submitting} submitLabel="Save Settings" submittingLabel="Saving..." />
+    <Dialog
+      title="Accommodation settings"
+      onClose={onClose}
+      busy={saving}
+      footer={
+        <>
+          <button type="button" className={secondary} onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="submit" form="stay-settings" className={primary} disabled={saving || (changed.length === 0 && open === config.is_requests_open)}>{saving ? 'Saving' : 'Save'}</button>
+        </>
+      }
+    >
+      <form id="stay-settings" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        <Check title="Accept new requests" checked={open} onChange={setOpen} className="sm:col-span-2" />
+        {NUMBERS.map(({ name, title, min }) => (
+          <Field key={name} title={title} needed={config[name] !== undefined}><input type="number" min={min} step={1} required={config[name] !== undefined} value={values[name]} onChange={(event) => setValues({ ...values, [name]: event.target.value })} className={`${control} w-full`} /></Field>
+        ))}
       </form>
-    </ModalShell>
+    </Dialog>
   );
 }

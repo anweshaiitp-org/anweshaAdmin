@@ -33,7 +33,7 @@ function Row({ label, value, dark }: { label: string; value: React.ReactNode; da
 function OrderLink({ orderId, onOpen }: { orderId?: string; onOpen: (orderId: string) => void }) {
   if (!orderId) return <>—</>;
   return (
-    <button type="button" onClick={() => onOpen(orderId)} className="font-mono text-xs text-violet-500 hover:underline cursor-pointer">
+    <button type="button" onClick={() => onOpen(orderId)} className="font-mono text-xs text-accent-ink hover:underline">
       {orderId}
     </button>
   );
@@ -64,19 +64,19 @@ export default function EntitlementCard({ lookup, userId, dark, canManage, onCha
   return (
     <section className={`p-5 space-y-5 ${festCard(dark)}`}>
       <div className="flex items-start gap-3">
-        <div className="p-3 rounded-2xl bg-violet-500/10 text-violet-500 shrink-0">
+        <div className="p-3 rounded-lg bg-accent-soft text-accent-ink shrink-0">
           <FiUser size={20} />
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold truncate">{user?.full_name || 'Unknown user'}</h2>
+          <h2 className="text-lg font-semibold truncate">{user?.full_name || 'Unknown user'}</h2>
           <p className={`text-xs ${festMuted(dark)}`}>
-            <span className="font-mono text-violet-500">{user?.anwesha_id || entitlement?.anwesha_id || '—'}</span>
-            {user?.email_id ? ` · ${user.email_id}` : ''}
-            {user?.college_name ? ` · ${user.college_name}` : ''}
+            <span className="font-mono text-ink-2">{user?.anwesha_id || entitlement?.anwesha_id || '—'}</span>
+            {user?.email_id ? `, ${user.email_id}` : ''}
+            {user?.college_name ? `, ${user.college_name}` : ''}
           </p>
-          <p className={`text-[11px] font-mono mt-0.5 ${festMuted(dark)}`}>{userId}</p>
+          <p className={`text-xs font-mono mt-0.5 ${festMuted(dark)}`}>{userId}</p>
         </div>
-        <Link href={`/admin/users/${encodeURIComponent(userId)}`} className="inline-flex items-center gap-1 text-xs font-semibold text-violet-500 hover:underline shrink-0">
+        <Link href={`/admin/users/${encodeURIComponent(userId)}`} className="inline-flex items-center gap-1 text-xs font-semibold text-accent-ink hover:underline shrink-0">
           <FiExternalLink size={12} /> Profile
         </Link>
       </div>
@@ -90,7 +90,7 @@ export default function EntitlementCard({ lookup, userId, dark, canManage, onCha
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className={`p-4 ${festInner(dark)}`}>
             <div className="flex items-center justify-between mb-2">
-              <p className="flex items-center gap-2 text-sm font-bold"><FiTag size={14} className="text-violet-500" /> Pass</p>
+              <p className="flex items-center gap-2 text-sm font-semibold"><FiTag size={14} className="text-accent-ink" /> Pass</p>
               <EntitlementPill status={pass?.status} />
             </div>
             {pass ? (
@@ -105,7 +105,7 @@ export default function EntitlementCard({ lookup, userId, dark, canManage, onCha
           </div>
           <div className={`p-4 ${festInner(dark)}`}>
             <div className="flex items-center justify-between mb-2">
-              <p className="flex items-center gap-2 text-sm font-bold"><FiHome size={14} className="text-violet-500" /> Accommodation</p>
+              <p className="flex items-center gap-2 text-sm font-semibold"><FiHome size={14} className="text-accent-ink" /> Accommodation</p>
               <EntitlementPill status={stay?.status} />
             </div>
             {stay ? (
@@ -125,7 +125,7 @@ export default function EntitlementCard({ lookup, userId, dark, canManage, onCha
                 dark={dark}
                 label="Registration form"
                 value={
-                  <Link href={`/admin/forms/${encodeURIComponent(entitlement.form_id)}`} className="font-mono text-xs text-violet-500 hover:underline">
+                  <Link href={`/admin/forms/${encodeURIComponent(entitlement.form_id)}`} className="font-mono text-xs text-accent-ink hover:underline">
                     {entitlement.form_id}
                   </Link>
                 }
@@ -142,7 +142,7 @@ export default function EntitlementCard({ lookup, userId, dark, canManage, onCha
             <button
               type="button"
               onClick={() => setAction('revoke')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-md shadow-rose-600/20 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700"
             >
               <FiSlash size={15} /> Revoke pass
             </button>
@@ -150,7 +150,7 @@ export default function EntitlementCard({ lookup, userId, dark, canManage, onCha
             <button
               type="button"
               onClick={() => setAction('restore')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700"
             >
               <FiRotateCcw size={15} /> Restore pass
             </button>

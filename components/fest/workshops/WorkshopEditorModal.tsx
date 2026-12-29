@@ -2,12 +2,13 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiEdit3, FiPlus, FiRefreshCw, FiX } from 'react-icons/fi';
 import type { AdminWorkshop, WorkshopMode, WorkshopUpdatePayload } from '@/types/workshops';
 import { createWorkshop, updateWorkshop, uploadWorkshopPoster } from '@/lib/festService';
 import { errorMessage } from '@/lib/festFormat';
 import { PAYMENT_LINK_HINT, PAYMENT_LINK_LABEL, PAYMENT_LINK_PLACEHOLDER } from '@/lib/paymentLinks';
-import { festChip, festInput, festLabel, festMuted, festPrimaryButton } from '../styles';
+import { festArea, festChip, festInput, festLabel, festMuted } from '../styles';
+import Dialog from '@/components/ui/Dialog';
+import { primary, secondary } from '@/components/ui/styles';
 import WorkshopPosterField, { type PosterValue } from './WorkshopPosterField';
 import {
   draftFromWorkshop,
@@ -36,12 +37,12 @@ const MODE_HINTS: Record<WorkshopMode, string> = {
 };
 
 function Heading({ children }: { children: React.ReactNode }) {
-  return <h4 className="text-xs font-bold uppercase tracking-wider text-violet-500 pt-2">{children}</h4>;
+  return <h4 className="border-t border-line pt-4 text-sm font-semibold first:border-0 first:pt-0">{children}</h4>;
 }
 
 function FieldError({ message, hint, dark }: { message?: string; hint?: string; dark: boolean }) {
   if (message) return <p className="text-xs font-semibold text-rose-500 mt-1">{message}</p>;
-  return hint ? <p className={`text-[11px] mt-1 ${festMuted(dark)}`}>{hint}</p> : null;
+  return hint ? <p className={`text-xs mt-1 ${festMuted(dark)}`}>{hint}</p> : null;
 }
 
 const initialPoster = (workshop: AdminWorkshop | null): PosterValue =>
@@ -65,14 +66,6 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
     const url = poster.preview;
     return () => URL.revokeObjectURL(url);
   }, [poster]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [busy, onClose]);
 
   const patch = (update: Partial<WorkshopDraft>) => setDraft((current) => ({ ...current, ...update }));
 
@@ -126,7 +119,7 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
     if (busy) return;
     setShowErrors(true);
     if (Object.keys(errors).length) {
-      toast.error('Fix the highlighted fields');
+      toast.error('Correct the marked fields.');
       return;
     }
     setPhase(poster.kind === 'file' && uploadedRef.current?.file !== poster.file ? 'uploading' : 'saving');
@@ -138,35 +131,27 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
     }
   };
 
-  const submitLabel = phase === 'uploading' ? 'Uploading poster…' : phase === 'saving' ? 'Saving…' : editing ? 'Save changes' : 'Create workshop';
+  const submitLabel = phase === 'uploading' ? 'Uploading poster' : phase === 'saving' ? 'Saving' : editing ? 'Save changes' : 'Create workshop';
   const muted = festMuted(dark);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className={`w-full max-w-2xl my-8 rounded-2xl border shadow-2xl ${dark ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900'}`}
-      >
-        <div className={`flex items-center justify-between gap-3 px-6 py-4 border-b ${dark ? 'border-gray-700' : 'border-gray-200'}`}>
-          <div className="min-w-0">
-            <h3 id={titleId} className="text-lg font-bold flex items-center gap-2">
-              {editing ? <FiEdit3 className="text-violet-500" /> : <FiPlus className="text-violet-500" />}
-              {editing ? 'Edit workshop' : 'New workshop'}
-            </h3>
-            {workshop && <p className={`text-xs mt-0.5 truncate font-mono ${muted}`}>{workshop.workshop_id}</p>}
-          </div>
-          <button type="button" onClick={onClose} disabled={busy} title="Close" className={`p-1 rounded-full cursor-pointer disabled:opacity-50 ${muted}`}>
-            <FiX size={20} />
-          </button>
-        </div>
-
-        <form onSubmit={submit} noValidate className="px-6 py-5 space-y-4 max-h-[75vh] overflow-y-auto">
+    <Dialog
+      title={editing ? 'Edit workshop' : 'New workshop'}
+      onClose={onClose}
+      busy={busy}
+      wide
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={busy} className={secondary}>Cancel</button>
+          <button type="submit" form="workshop" disabled={busy} className={primary}>{submitLabel}</button>
+        </>
+      }
+    >
+      <form id="workshop" onSubmit={submit} noValidate className="space-y-4">
           <Heading>Details</Heading>
           <div>
-            <label htmlFor={`${titleId}-title`} className={festLabel}>Title *</label>
-            <input
+            <label htmlFor={`${titleId}-title`} className={`${festLabel} needed`}>Title</label>
+            <input aria-required
               id={`${titleId}-title`}
               value={draft.title}
               disabled={busy}
@@ -195,35 +180,35 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
               value={draft.description}
               disabled={busy}
               onChange={(event) => patch({ description: event.target.value })}
-              placeholder="What participants will learn, prerequisites, what to bring…"
-              className={festInput(dark)}
+              placeholder="What participants will learn, prerequisites, what to bring"
+              className={festArea}
             />
           </div>
 
-          <Heading>Schedule & venue</Heading>
+          <Heading>Dates and venue</Heading>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor={`${titleId}-start`} className={festLabel}>Start date *</label>
-              <input
+              <label htmlFor={`${titleId}-start`} className={`${festLabel} needed`}>Start date</label>
+              <input aria-required
                 id={`${titleId}-start`}
                 type="date"
                 value={draft.start_date}
                 disabled={busy}
                 onChange={(event) => changeStart(event.target.value)}
-                className={`${festInput(dark, { invalid: Boolean(visibleErrors.start_date) })} ${dark ? '[color-scheme:dark]' : ''}`}
+                className={`${festInput(dark, { invalid: Boolean(visibleErrors.start_date) })} `}
               />
               <FieldError message={visibleErrors.start_date} dark={dark} />
             </div>
             <div>
-              <label htmlFor={`${titleId}-end`} className={festLabel}>End date *</label>
-              <input
+              <label htmlFor={`${titleId}-end`} className={`${festLabel} needed`}>End date</label>
+              <input aria-required
                 id={`${titleId}-end`}
                 type="date"
                 value={draft.end_date}
                 min={draft.start_date || undefined}
                 disabled={busy}
                 onChange={(event) => patch({ end_date: event.target.value })}
-                className={`${festInput(dark, { invalid: Boolean(visibleErrors.end_date) })} ${dark ? '[color-scheme:dark]' : ''}`}
+                className={`${festInput(dark, { invalid: Boolean(visibleErrors.end_date) })} `}
               />
               <FieldError message={visibleErrors.end_date} dark={dark} />
             </div>
@@ -236,7 +221,7 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
                 value={draft.duration_label}
                 disabled={busy}
                 onChange={(event) => patch({ duration_label: event.target.value })}
-                placeholder="2 Days | 6-10 hours"
+                placeholder="2 days, 6 to 10 hours"
                 className={festInput(dark)}
               />
             </div>
@@ -254,7 +239,7 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
             </div>
           </div>
 
-          <Heading>Modes & fees</Heading>
+          <Heading><span className="needed">Modes and fees</span></Heading>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {WORKSHOP_MODES.map((mode) => {
               const checked = draft.modes.includes(mode);
@@ -262,8 +247,8 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
               return (
                 <div
                   key={mode}
-                  className={`p-3 rounded-xl border space-y-3 transition-colors ${
-                    checked ? 'border-violet-500/60 bg-violet-500/5' : dark ? 'border-gray-700' : 'border-gray-200'
+                  className={`p-3 rounded-lg border space-y-3 transition-colors ${
+                    checked ? 'border-accent bg-accent-soft' : 'border-line'
                   }`}
                 >
                   <label className={`flex items-start gap-3 ${busy ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
@@ -272,19 +257,19 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
                       checked={checked}
                       disabled={busy}
                       onChange={() => toggleMode(mode)}
-                      className="mt-0.5 h-4 w-4 accent-violet-600 cursor-pointer"
+                      className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
                     />
                     <span>
-                      <span className="block text-sm font-bold">{WORKSHOP_MODE_LABELS[mode]}</span>
-                      <span className={`block text-[11px] ${muted}`}>{MODE_HINTS[mode]}</span>
+                      <span className="block text-sm font-semibold">{WORKSHOP_MODE_LABELS[mode]}</span>
+                      <span className={`block text-xs ${muted}`}>{MODE_HINTS[mode]}</span>
                     </span>
                   </label>
                   {checked && (
                     <div>
-                      <label htmlFor={`${titleId}-${field}`} className={festLabel}>{WORKSHOP_MODE_LABELS[mode]} fee *</label>
+                      <label htmlFor={`${titleId}-${field}`} className={`${festLabel} needed`}>{WORKSHOP_MODE_LABELS[mode]} fee</label>
                       <div className="relative">
                         <span className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold ${muted}`}>₹</span>
-                        <input
+                        <input aria-required
                           id={`${titleId}-${field}`}
                           type="number"
                           min={0}
@@ -326,8 +311,8 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
             <FieldError dark={dark} hint={WORKSHOP_STATUS_HINTS[draft.status]} />
           </div>
           <div className="sm:w-1/2">
-            <label htmlFor={`${titleId}-order`} className={festLabel}>Display order</label>
-            <input
+            <label htmlFor={`${titleId}-order`} className={`${festLabel} needed`}>Display order</label>
+            <input aria-required
               id={`${titleId}-order`}
               type="number"
               min={0}
@@ -359,25 +344,7 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
 
           <Heading>Poster</Heading>
           <WorkshopPosterField value={poster} dark={dark} disabled={busy} onChange={setPoster} />
-
-          <div className={`flex justify-end gap-3 pt-4 border-t ${dark ? 'border-gray-700' : 'border-gray-200'}`}>
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={busy}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-50 ${
-                dark ? 'bg-gray-700 hover:bg-gray-600 text-gray-200' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-              }`}
-            >
-              Cancel
-            </button>
-            <button type="submit" disabled={busy} className={festPrimaryButton}>
-              {busy && <FiRefreshCw className="animate-spin" size={14} />}
-              {submitLabel}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </Dialog>
   );
 }

@@ -1,23 +1,47 @@
-import { NextResponse } from 'next/server';
+import 'server-only';
+import { NextResponse, type NextRequest } from 'next/server';
 import { auth } from '@/auth';
 
-/** Calls the backend as the signed-in admin and passes its answer on. */
-export async function proxyToBackend(path: string, init: { method: 'GET' | 'POST'; body?: string }) {
-  const session = await auth();
-  const token = (session as { accessToken?: string } | null)?.accessToken;
-  if (!token) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+interface Options { method?: Method; body?: string; timeoutMs?: number }
 
+const json = (status: number, message: string) => NextResponse.json({ success: false, message }, { status });
+
+/** Calls the backend as the signed-in person. Failures come back as an answer that a page can show. */
+export async function callBackend(path: string, { method = 'GET', body, timeoutMs = 29_000 }: Options = {}): Promise<{ status: number; data: Record<string, unknown> } | NextResponse> {
+  const session = await auth();
+  if (!session?.accessToken) return json(401, 'Your session has ended. Sign in again.');
   try {
-    const res = await fetch(`${(process.env.BACKEND_URL || '').trim().replace(/\/+$/, '')}${path}`, {
-      method: init.method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: init.body,
-      cache: 'no-store'
+    const response = await fetch(`${(process.env.BACKEND_URL || '').trim().replace(/\/+$/, '')}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${session.accessToken}`, 'Content-Type': 'application/json' },
+      body: body || undefined,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(timeoutMs),
     });
-    const data = await res.json().catch(() => ({ success: false, message: 'The server gave an unreadable answer' }));
-    return NextResponse.json(data, { status: res.status });
+    const data = await response.json().catch(() => ({ success: false, message: 'The server gave an unreadable answer.' }));
+    return { status: response.status, data };
   } catch (error) {
-    console.error(`Backend request to ${path} failed:`, error);
-    return NextResponse.json({ success: false, message: 'Could not reach the server' }, { status: 502 });
+    console.error(`Backend request to ${path.split('?')[0]} failed:`, error instanceof Error ? error.message : error);
+    return error instanceof Error && error.name === 'TimeoutError'
+      ? json(504, 'The server took too long to answer. Try again.')
+      : json(502, 'The server cannot be reached. Try again.');
   }
+}
+
+/** Passes the backend's answer on unchanged. */
+export async function proxyToBackend(path: string, options: Options = {}) {
+  const result = await callBackend(path, options);
+  return result instanceof NextResponse ? result : NextResponse.json(result.data, { status: result.status });
+}
+
+/** Everything below one address of the backend, for a `[...path]` route. */
+export function forwardBelow(base: string, allowed: (segments: string[]) => boolean = () => true) {
+  return async (request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) => {
+    const segments = ((await params).path || []).filter(Boolean);
+    if (segments.length === 0 || segments.some((part) => part === '.' || part === '..') || !allowed(segments)) return json(404, 'This address does not exist.');
+    const method = request.method as Method;
+    const body = method === 'GET' ? undefined : await request.text();
+    return proxyToBackend(`${base}/${segments.map(encodeURIComponent).join('/')}${request.nextUrl.search}`, { method, body });
+  };
 }

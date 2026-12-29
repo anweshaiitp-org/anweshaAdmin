@@ -40,8 +40,8 @@ export default function RejectPaymentDialog({ payment, dark, busy, onReject, onC
       }
     >
       <div>
-        <label htmlFor={`${id}-reason`} className={festLabel}>Reason (emailed to the payer)</label>
-        <textarea
+        <label htmlFor={`${id}-reason`} className={`${festLabel} needed`}>Reason (emailed to the payer)</label>
+        <textarea aria-required
           id={`${id}-reason`}
           rows={3}
           maxLength={REJECT_REASON_LIMIT}
@@ -52,8 +52,8 @@ export default function RejectPaymentDialog({ payment, dark, busy, onReject, onC
           className={festInput(dark, { invalid: tooLong })}
         />
         <div className="flex justify-between gap-3 mt-1">
-          <p className={`text-[11px] ${festMuted(dark)}`}>Be specific so the payer knows what to fix.</p>
-          <span className={`text-[11px] tabular-nums ${tooLong ? 'text-rose-500 font-semibold' : festMuted(dark)}`}>
+          <p className={`text-xs ${festMuted(dark)}`}>Be specific so the payer knows what to fix.</p>
+          <span className={`text-xs tabular-nums ${tooLong ? 'text-rose-500 font-semibold' : festMuted(dark)}`}>
             {trimmed.length}/{REJECT_REASON_LIMIT}
           </span>
         </div>

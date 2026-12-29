@@ -1,21 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import type { NextRequest } from 'next/server';
+import { proxyToBackend } from '@/lib/backendProxy';
 
-const BACKEND_URL = process.env.BACKEND_URL;
+type Context = { params: Promise<{ eventId: string }> };
+const path = async ({ params }: Context) => `/events/${encodeURIComponent(decodeURIComponent((await params).eventId))}/poster/upload-url`;
 
-export async function GET(req: NextRequest, { params }: { params: Promise<{ eventId: string }> }) {
-  const { eventId } = await params;
-  const decodedId = decodeURIComponent(eventId);
-  const session = await auth();
-  const token = (session as any)?.accessToken;
-  
-  const url = `${BACKEND_URL}/events/${encodeURIComponent(decodedId)}/poster/upload-url${req.nextUrl.search}`;
-  
-  const res = await fetch(url, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store'
-  });
-  
-  const data = await res.json();
-  return NextResponse.json(data, { status: res.status });
+export async function GET(request: NextRequest, context: Context) {
+  return proxyToBackend((await path(context)) + request.nextUrl.search);
 }

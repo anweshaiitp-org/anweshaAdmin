@@ -31,26 +31,26 @@ type Dialog = 'confirm' | 'reject' | null;
 
 const STALE_CODES = ['ALREADY_CONFIRMED', 'PAYMENT_CLOSED', 'NOT_SUBMITTED'];
 
-const linkClass = 'text-violet-500 hover:underline break-all';
+const linkClass = 'text-accent-ink hover:underline break-all';
 
 const dangerButton =
-  'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-rose-500/40 text-sm font-bold text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-rose-500/40 text-sm font-semibold text-rose-500 hover:bg-rose-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 function OutcomeBanner({ notice }: { notice: OutcomeInfo }) {
   const Icon = notice.attention ? FiAlertTriangle : FiCheckCircle;
   return (
     <div
       role={notice.attention ? 'alert' : 'status'}
-      className={`p-4 rounded-xl border space-y-1.5 ${
+      className={`p-4 rounded-lg border space-y-1.5 ${
         notice.attention ? 'border-rose-500/40 bg-rose-500/10 text-rose-500' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-500'
       }`}
     >
-      <p className="flex items-center gap-2 text-sm font-bold">
+      <p className="flex items-center gap-2 text-sm font-semibold">
         <Icon size={16} className="shrink-0" /> {notice.title}
       </p>
       <p className="text-xs leading-relaxed">{notice.detail}</p>
       {notice.link && (
-        <Link href={notice.link.href} className="inline-flex items-center gap-1 text-xs font-bold underline underline-offset-2">
+        <Link href={notice.link.href} className="inline-flex items-center gap-1 text-xs font-semibold underline underline-offset-2">
           {notice.link.label} <FiArrowRight size={12} />
         </Link>
       )}
@@ -70,11 +70,11 @@ function Screenshot({ url, hasScreenshot, dark }: { url: string | null; hasScree
         target="_blank"
         rel="noopener noreferrer"
         title="Open full size in a new tab"
-        className={`relative block w-full h-96 rounded-xl overflow-hidden border ${dark ? 'border-gray-700 bg-gray-950' : 'border-gray-200 bg-gray-100'}`}
+        className="relative block w-full h-96 rounded-lg overflow-hidden border border-line bg-surface-2"
       >
         <Image src={url} alt="Payment screenshot submitted by the payer" fill unoptimized sizes="(max-width: 640px) 100vw, 560px" className="object-contain" />
       </a>
-      <p className={`text-[11px] ${muted}`}>Click to open full size. The image link expires after 15 minutes; refresh if it stops loading.</p>
+      <p className={`text-xs ${muted}`}>Click to open full size. The image link expires after 15 minutes; refresh if it stops loading.</p>
     </div>
   );
 }
@@ -111,8 +111,8 @@ function DrawerBody({
       {notice && <OutcomeBanner notice={notice} />}
 
       {payment.verification_status === 'REJECTED' && payment.rejection_reason && (
-        <div className={`p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs space-y-1 break-words ${dark ? 'text-amber-400' : 'text-amber-600'}`}>
-          <p className="font-bold uppercase tracking-wider">Rejection reason sent to the payer</p>
+        <div className="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs space-y-1 break-words text-amber-700 dark:text-amber-300">
+          <p className="font-semibold">Rejection reason sent to the payer</p>
           <p className="text-sm whitespace-pre-wrap">{payment.rejection_reason}</p>
         </div>
       )}
@@ -132,7 +132,7 @@ function DrawerBody({
             )}
           </div>
           {payment.verification_status !== 'SUBMITTED' && (
-            <p className={`text-[11px] ${muted}`}>
+            <p className={`text-xs ${muted}`}>
               {payment.verification_status === 'REJECTED'
                 ? 'Already rejected. Confirm only if the payer has since shown you a valid Razorpay payment.'
                 : 'The payer has not submitted a payment ID yet. Confirm only if you found their payment on Razorpay.'}
@@ -147,7 +147,7 @@ function DrawerBody({
 
       <Section title="Proof from the payer">
         <div className={`p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 ${festInner(dark)}`}>
-          <Field dark={dark} label="Razorpay payment ID" value={<CopyValue value={payment.external_payment_id} label="Razorpay ID" dark={dark} fallback="Not submitted" />} />
+          <Field dark={dark} label="Razorpay payment ID" value={<CopyValue value={payment.external_payment_id} label="Razorpay ID" fallback="Not submitted" />} />
           <Field dark={dark} label="Submitted" value={payment.submitted_at ? formatIST(payment.submitted_at) : undefined} />
           <div className="sm:col-span-2">
             <Field dark={dark} label="Payer note" value={payment.payer_note ? <span className="whitespace-pre-wrap">{payment.payer_note}</span> : undefined} />
@@ -168,11 +168,11 @@ function DrawerBody({
 
       <Section title="Payment">
         <div className={`p-4 grid grid-cols-2 gap-3 ${festInner(dark)}`}>
-          <Field dark={dark} label="Amount due" value={<span className="font-bold">{formatINR(payment.amount)}</span>} />
+          <Field dark={dark} label="Amount due" value={<span className="font-semibold">{formatINR(payment.amount)}</span>} />
           <Field dark={dark} label="Amount received" value={typeof payment.amount_paid === 'number' ? formatINR(payment.amount_paid) : undefined} />
           <Field dark={dark} label="For" value={payment.label} />
           <Field dark={dark} label="Type" value={DOMAIN_LABELS[payment.domain] || payment.domain} />
-          <Field dark={dark} label="Payment ID" value={<CopyValue value={payment.payment_id} label="Payment ID" dark={dark} />} />
+          <Field dark={dark} label="Payment ID" value={<CopyValue value={payment.payment_id} label="Payment ID" />} />
           <Field dark={dark} label="Reference" value={payment.reference_id} mono />
           {payment.team_id && <Field dark={dark} label="Team" value={payment.team_id} mono />}
           <Field dark={dark} label="Started" value={formatIST(payment.created_at)} />
@@ -205,16 +205,16 @@ function DrawerBody({
             <Field dark={dark} label="Order" value={booking.order_id} mono />
             <Field dark={dark} label="Status" value={<OrderStatusPill status={booking.status} />} />
             <Field dark={dark} label="Channel" value={CHANNEL_LABELS[booking.channel] || booking.channel} />
-            <Field dark={dark} label="Total" value={<span className="font-bold">{formatINR(booking.total_amount)}</span>} />
+            <Field dark={dark} label="Total" value={<span className="font-semibold">{formatINR(booking.total_amount)}</span>} />
             <Field dark={dark} label="Held until" value={booking.hold_expires_at ? formatIST(booking.hold_expires_at) : undefined} />
           </div>
           {booking.items.length > 0 && (
-            <div className={`divide-y ${dark ? 'divide-gray-700/60' : 'divide-gray-200'} ${festInner(dark)}`}>
+            <div className={`divide-y divide-line ${festInner(dark)}`}>
               {booking.items.map((item, index) => (
                 <div key={`${item.kind}-${index}`} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
                   <div className="min-w-0">
                     <p className="font-medium">{item.label}</p>
-                    <p className={`text-[11px] ${muted}`}>{item.kind.replace(/_/g, ' ').toLowerCase()}</p>
+                    <p className={`text-xs ${muted}`}>{item.kind.replace(/_/g, ' ').toLowerCase()}</p>
                   </div>
                   <span className="font-semibold tabular-nums shrink-0">{formatINR(item.amount)}</span>
                 </div>
@@ -303,14 +303,14 @@ function DrawerPanel({ paymentId, dark, onClose, onChanged }: ExternalPaymentDra
     >
       {loading && !detail ? (
         <div className="py-20 text-center">
-          <FiRefreshCw className="animate-spin mx-auto mb-3 text-violet-500" size={28} />
-          <p className={`text-sm ${festMuted(dark)}`}>Loading payment…</p>
+          <FiRefreshCw className="animate-spin mx-auto mb-3 text-accent-ink" size={28} />
+          <p className={`text-sm ${festMuted(dark)}`}>Loading payment</p>
         </div>
       ) : error && !detail ? (
         <div className="py-16 text-center space-y-3">
           <FiAlertTriangle className="mx-auto text-rose-500" size={28} />
           <p className="text-sm">{error}</p>
-          <button type="button" onClick={reload} className="text-xs font-semibold text-violet-500 hover:underline cursor-pointer">
+          <button type="button" onClick={reload} className="text-xs font-semibold text-accent-ink hover:underline">
             Try again
           </button>
         </div>

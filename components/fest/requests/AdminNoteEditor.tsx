@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import toast from 'react-hot-toast';
 import { FiRefreshCw, FiSave } from 'react-icons/fi';
 import type { TeamRequest } from '@/types/fest';
@@ -22,6 +23,7 @@ export default function AdminNoteEditor({ request, dark, canManage, onUpdated }:
   const [note, setNote] = useState(saved);
   const [saving, setSaving] = useState(false);
   const dirty = note.trim() !== saved.trim();
+  useUnsaved(dirty && !saving);
 
   if (!canManage) {
     return saved ? (
@@ -59,7 +61,7 @@ export default function AdminNoteEditor({ request, dark, canManage, onUpdated }:
         className={festInput(dark)}
       />
       <div className="flex items-center justify-between gap-2">
-        <span className={`text-[11px] tabular-nums ${festMuted(dark)}`}>
+        <span className={`text-xs tabular-nums ${festMuted(dark)}`}>
           {note.length}/{NOTE_LIMIT}
           {dirty && <span className="ml-2 font-semibold text-amber-500">Unsaved changes</span>}
         </span>

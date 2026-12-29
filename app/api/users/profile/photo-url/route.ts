@@ -1,25 +1,4 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/auth';
+import type { NextRequest } from 'next/server';
+import { proxyToBackend } from '@/lib/backendProxy';
 
-const BACKEND_URL = process.env.BACKEND_URL;
-
-export async function GET() {
-  try {
-    const session = await auth();
-    const token = (session as any)?.accessToken;
-
-    if (!token) {
-      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
-    }
-
-    const res = await fetch(`${BACKEND_URL}/users/profile/photo-url`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-    });
-
-    const data = await res.json();
-    return NextResponse.json(data, { status: res.status });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, message: error.message || 'Server Error' }, { status: 500 });
-  }
-}
+export const GET = (req: NextRequest) => proxyToBackend(`/users/profile/photo-url${req.nextUrl.search}`);

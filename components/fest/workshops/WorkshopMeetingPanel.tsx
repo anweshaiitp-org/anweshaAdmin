@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useId, useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import toast from 'react-hot-toast';
 import { FiExternalLink, FiLink, FiPower, FiRefreshCw, FiSave, FiVideo } from 'react-icons/fi';
 import type { AdminWorkshop } from '@/types/workshops';
@@ -35,6 +36,7 @@ export default function WorkshopMeetingPanel({ workshop, dark, onUpdated }: Work
 
   const trimmed = link.trim();
   const dirty = trimmed !== saved;
+  useUnsaved(dirty && busy === null);
   const invalid = trimmed !== '' && !isHttpsUrl(trimmed);
   const live = workshop.meeting_live;
   const onlineCount = workshop.stats.online;
@@ -90,7 +92,7 @@ export default function WorkshopMeetingPanel({ workshop, dark, onUpdated }: Work
   return (
     <section className={`p-4 space-y-3 ${festInner(dark)}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-500">
+        <h4 className="flex items-center gap-2 text-xs font-semibold text-accent-ink">
           <FiVideo size={14} /> Online meeting
         </h4>
         {live ? <LiveBadge /> : <StatusPill tone="gray" label="Not live" />}
@@ -98,7 +100,7 @@ export default function WorkshopMeetingPanel({ workshop, dark, onUpdated }: Work
 
       <div className="flex flex-col md:flex-row gap-2">
         <div className="relative flex-1 min-w-0">
-          <FiLink className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={15} />
+          <FiLink className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" size={15} />
           <label htmlFor={inputId} className="sr-only">Meeting link</label>
           <input
             id={inputId}
@@ -150,8 +152,8 @@ export default function WorkshopMeetingPanel({ workshop, dark, onUpdated }: Work
           type="button"
           onClick={() => setConfirming(true)}
           disabled={activateBlocked || busy !== null}
-          className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white shadow-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 ${
-            live ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
+          className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0 ${
+            live ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
           }`}
         >
           {busy === 'live' ? <FiRefreshCw size={13} className="animate-spin" /> : <FiPower size={13} />}

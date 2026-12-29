@@ -1,27 +1,191 @@
 @import "tailwindcss";
-/* @plugin "@tailwindcss/typography";
+@plugin "@tailwindcss/typography";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* `dark:` follows the portal's own switch, not the computer's setting. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/*
+ * One palette for the whole portal. Pages use many Tailwind colour names; each family is mapped here to a single ramp,
+ * so changing a value below changes it everywhere.
+ *   gray, slate, zinc, neutral  -> neutral
+ *   blue, indigo, violet, ...   -> brand
+ *   emerald, green              -> success    amber, yellow, orange -> warning    rose, red -> danger
+ */
+@theme {
+  --n-50: #f7f8fa;  --n-100: #eff1f5; --n-200: #e3e6ec; --n-300: #cdd2dc; --n-400: #949dae;
+  --n-500: #667085; --n-600: #475166; --n-700: #2b3240; --n-800: #1a1f29; --n-900: #12161d; --n-950: #0b0e13;
+  --b-50: #eef4ff;  --b-100: #dbe7fe; --b-200: #bfd4fd; --b-300: #93b6fb; --b-400: #6494f7;
+  --b-500: #3b73ee; --b-600: #2458d8; --b-700: #1e47b0; --b-800: #1d3d8d; --b-900: #1c3670; --b-950: #142145;
+  --s-50: #ecfaf3;  --s-100: #d2f3e2; --s-200: #a8e5c8; --s-300: #70d1a6; --s-400: #3db682;
+  --s-500: #1b9a67; --s-600: #117c53; --s-700: #0f6345; --s-800: #104f39; --s-900: #0e4130; --s-950: #06251b;
+  --w-50: #fff8eb;  --w-100: #feedc7; --w-200: #fdd98a; --w-300: #fbc04d; --w-400: #f5a524;
+  --w-500: #d9860c; --w-600: #b26507; --w-700: #8e4a0b; --w-800: #743b10; --w-900: #613211; --w-950: #381905;
+  --d-50: #fef2f3;  --d-100: #fde3e5; --d-200: #fbccd0; --d-300: #f7a4ab; --d-400: #f06e79;
+  --d-500: #e2434f; --d-600: #c92a3a; --d-700: #a81f2f; --d-800: #8c1d2c; --d-900: #771d2a; --d-950: #420b13;
+
+  --color-gray-50: var(--n-50);   --color-gray-100: var(--n-100); --color-gray-200: var(--n-200); --color-gray-300: var(--n-300);
+  --color-gray-400: var(--n-400); --color-gray-500: var(--n-500); --color-gray-600: var(--n-600); --color-gray-700: var(--n-700);
+  --color-gray-800: var(--n-800); --color-gray-900: var(--n-900); --color-gray-950: var(--n-950);
+  --color-slate-50: var(--n-50);   --color-slate-100: var(--n-100); --color-slate-200: var(--n-200); --color-slate-300: var(--n-300);
+  --color-slate-400: var(--n-400); --color-slate-500: var(--n-500); --color-slate-600: var(--n-600); --color-slate-700: var(--n-700);
+  --color-slate-800: var(--n-800); --color-slate-900: var(--n-900); --color-slate-950: var(--n-950);
+  --color-zinc-50: var(--n-50);   --color-zinc-100: var(--n-100); --color-zinc-200: var(--n-200); --color-zinc-300: var(--n-300);
+  --color-zinc-400: var(--n-400); --color-zinc-500: var(--n-500); --color-zinc-600: var(--n-600); --color-zinc-700: var(--n-700);
+  --color-zinc-800: var(--n-800); --color-zinc-900: var(--n-900); --color-zinc-950: var(--n-950);
+  --color-neutral-50: var(--n-50);   --color-neutral-100: var(--n-100); --color-neutral-200: var(--n-200); --color-neutral-300: var(--n-300);
+  --color-neutral-400: var(--n-400); --color-neutral-500: var(--n-500); --color-neutral-600: var(--n-600); --color-neutral-700: var(--n-700);
+  --color-neutral-800: var(--n-800); --color-neutral-900: var(--n-900); --color-neutral-950: var(--n-950);
+  --color-blue-50: var(--b-50); --color-blue-100: var(--b-100); --color-blue-200: var(--b-200); --color-blue-300: var(--b-300); --color-blue-400: var(--b-400); --color-blue-500: var(--b-500); --color-blue-600: var(--b-600); --color-blue-700: var(--b-700); --color-blue-800: var(--b-800); --color-blue-900: var(--b-900); --color-blue-950: var(--b-950);
+  --color-indigo-50: var(--b-50); --color-indigo-100: var(--b-100); --color-indigo-200: var(--b-200); --color-indigo-300: var(--b-300); --color-indigo-400: var(--b-400); --color-indigo-500: var(--b-500); --color-indigo-600: var(--b-600); --color-indigo-700: var(--b-700); --color-indigo-800: var(--b-800); --color-indigo-900: var(--b-900); --color-indigo-950: var(--b-950);
+  --color-violet-50: var(--b-50); --color-violet-100: var(--b-100); --color-violet-200: var(--b-200); --color-violet-300: var(--b-300); --color-violet-400: var(--b-400); --color-violet-500: var(--b-500); --color-violet-600: var(--b-600); --color-violet-700: var(--b-700); --color-violet-800: var(--b-800); --color-violet-900: var(--b-900); --color-violet-950: var(--b-950);
+  --color-purple-50: var(--b-50); --color-purple-100: var(--b-100); --color-purple-200: var(--b-200); --color-purple-300: var(--b-300); --color-purple-400: var(--b-400); --color-purple-500: var(--b-500); --color-purple-600: var(--b-600); --color-purple-700: var(--b-700); --color-purple-800: var(--b-800); --color-purple-900: var(--b-900); --color-purple-950: var(--b-950);
+  --color-fuchsia-50: var(--b-50); --color-fuchsia-100: var(--b-100); --color-fuchsia-200: var(--b-200); --color-fuchsia-300: var(--b-300); --color-fuchsia-400: var(--b-400); --color-fuchsia-500: var(--b-500); --color-fuchsia-600: var(--b-600); --color-fuchsia-700: var(--b-700); --color-fuchsia-800: var(--b-800); --color-fuchsia-900: var(--b-900); --color-fuchsia-950: var(--b-950);
+  --color-sky-50: var(--b-50); --color-sky-100: var(--b-100); --color-sky-200: var(--b-200); --color-sky-300: var(--b-300); --color-sky-400: var(--b-400); --color-sky-500: var(--b-500); --color-sky-600: var(--b-600); --color-sky-700: var(--b-700); --color-sky-800: var(--b-800); --color-sky-900: var(--b-900); --color-sky-950: var(--b-950);
+  --color-cyan-50: var(--b-50); --color-cyan-100: var(--b-100); --color-cyan-200: var(--b-200); --color-cyan-300: var(--b-300); --color-cyan-400: var(--b-400); --color-cyan-500: var(--b-500); --color-cyan-600: var(--b-600); --color-cyan-700: var(--b-700); --color-cyan-800: var(--b-800); --color-cyan-900: var(--b-900); --color-cyan-950: var(--b-950);
+  --color-teal-50: var(--b-50); --color-teal-100: var(--b-100); --color-teal-200: var(--b-200); --color-teal-300: var(--b-300); --color-teal-400: var(--b-400); --color-teal-500: var(--b-500); --color-teal-600: var(--b-600); --color-teal-700: var(--b-700); --color-teal-800: var(--b-800); --color-teal-900: var(--b-900); --color-teal-950: var(--b-950);
+  --color-pink-50: var(--b-50); --color-pink-100: var(--b-100); --color-pink-200: var(--b-200); --color-pink-300: var(--b-300); --color-pink-400: var(--b-400); --color-pink-500: var(--b-500); --color-pink-600: var(--b-600); --color-pink-700: var(--b-700); --color-pink-800: var(--b-800); --color-pink-900: var(--b-900); --color-pink-950: var(--b-950);
+  --color-emerald-50: var(--s-50);   --color-emerald-100: var(--s-100); --color-emerald-200: var(--s-200); --color-emerald-300: var(--s-300);
+  --color-emerald-400: var(--s-400); --color-emerald-500: var(--s-500); --color-emerald-600: var(--s-600); --color-emerald-700: var(--s-700);
+  --color-emerald-800: var(--s-800); --color-emerald-900: var(--s-900); --color-emerald-950: var(--s-950);
+  --color-green-50: var(--s-50);   --color-green-100: var(--s-100); --color-green-200: var(--s-200); --color-green-300: var(--s-300);
+  --color-green-400: var(--s-400); --color-green-500: var(--s-500); --color-green-600: var(--s-600); --color-green-700: var(--s-700);
+  --color-green-800: var(--s-800); --color-green-900: var(--s-900); --color-green-950: var(--s-950);
+  --color-amber-50: var(--w-50); --color-amber-100: var(--w-100); --color-amber-200: var(--w-200); --color-amber-300: var(--w-300); --color-amber-400: var(--w-400); --color-amber-500: var(--w-500); --color-amber-600: var(--w-600); --color-amber-700: var(--w-700); --color-amber-800: var(--w-800); --color-amber-900: var(--w-900); --color-amber-950: var(--w-950);
+  --color-yellow-50: var(--w-50); --color-yellow-100: var(--w-100); --color-yellow-200: var(--w-200); --color-yellow-300: var(--w-300); --color-yellow-400: var(--w-400); --color-yellow-500: var(--w-500); --color-yellow-600: var(--w-600); --color-yellow-700: var(--w-700); --color-yellow-800: var(--w-800); --color-yellow-900: var(--w-900); --color-yellow-950: var(--w-950);
+  --color-orange-50: var(--w-50); --color-orange-100: var(--w-100); --color-orange-200: var(--w-200); --color-orange-300: var(--w-300); --color-orange-400: var(--w-400); --color-orange-500: var(--w-500); --color-orange-600: var(--w-600); --color-orange-700: var(--w-700); --color-orange-800: var(--w-800); --color-orange-900: var(--w-900); --color-orange-950: var(--w-950);
+  --color-rose-50: var(--d-50); --color-rose-100: var(--d-100); --color-rose-200: var(--d-200); --color-rose-300: var(--d-300); --color-rose-400: var(--d-400); --color-rose-500: var(--d-500); --color-rose-600: var(--d-600); --color-rose-700: var(--d-700); --color-rose-800: var(--d-800); --color-rose-900: var(--d-900); --color-rose-950: var(--d-950);
+  --color-red-50: var(--d-50); --color-red-100: var(--d-100); --color-red-200: var(--d-200); --color-red-300: var(--d-300); --color-red-400: var(--d-400); --color-red-500: var(--d-500); --color-red-600: var(--d-600); --color-red-700: var(--d-700); --color-red-800: var(--d-800); --color-red-900: var(--d-900); --color-red-950: var(--d-950);
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 7px; --radius-xl: 8px; --radius-2xl: 10px; --radius-3xl: 12px; --radius-4xl: 14px;
+  --font-weight-black: 650; --font-weight-extrabold: 650; --font-weight-bold: 600; --font-weight-semibold: 550;
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-md: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-lg: 0 6px 16px -4px rgb(16 24 40 / 0.1), 0 2px 6px -2px rgb(16 24 40 / 0.05);
+  --shadow-xl: 0 14px 32px -8px rgb(16 24 40 / 0.16), 0 4px 10px -4px rgb(16 24 40 / 0.06);
+  --shadow-2xl: 0 24px 56px -12px rgb(16 24 40 / 0.26);
+  --tracking-wider: 0.03em; --tracking-widest: 0.05em;
+}
+
+/* What the shell and the shared components are built from. */
+:root {
+  color-scheme: light;
+  --canvas: var(--n-50);
+  --surface: #ffffff;
+  --surface-2: var(--n-100);
+  --line: var(--n-200);
+  --line-strong: var(--n-300);
+  --ink: var(--n-900);
+  --ink-2: var(--n-600);
+  --ink-3: var(--n-500);
+  --accent: var(--b-600);
+  --accent-ink: var(--b-700);
+  --accent-soft: var(--b-50);
+}
+.dark {
+  color-scheme: dark;
+  --canvas: var(--n-950);
+  --surface: var(--n-900);
+  --surface-2: var(--n-800);
+  --line: #232936;
+  --line-strong: #353d4c;
+  --ink: #eef0f4;
+  --ink-2: #b3bac7;
+  --ink-3: #8b94a5;
+  --accent: var(--b-500);
+  --accent-ink: var(--b-300);
+  --accent-soft: rgb(59 115 238 / 0.14);
+}
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); font-feature-settings: "cv11", "ss01"; }
+  button:not(:disabled), [role="button"], select, label[for], summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  table { font-variant-numeric: tabular-nums; }
+  ::selection { background: rgb(59 115 238 / 0.22); }
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
+
+/* On phones a field smaller than 16px makes iOS zoom the page. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+}
+
+@keyframes ui-shimmer { to { background-position: -200% 0; } }
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 45%, var(--surface-2) 65%) 0 0 / 200% 100%;
+  animation: ui-shimmer 1.4s linear infinite;
+}
+@keyframes ui-progress { 0% { transform: scaleX(0.04); } 40% { transform: scaleX(0.55); } 100% { transform: scaleX(0.92); } }
+.route-progress { transform-origin: left; animation: ui-progress 6s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }
+
+/* Light motion: short, and only where something appears. No fill, so nothing keeps a transform that breaks sticky parts. */
+@keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ui-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes ui-sheet { from { transform: translateY(100%); } }
+@keyframes ui-from-left { from { transform: translateX(-100%); } }
+@keyframes ui-from-right { from { transform: translateX(100%); } }
+.motion-fade { animation: ui-fade 0.16s ease-out; }
+.motion-page { animation: ui-rise 0.22s cubic-bezier(0.2, 0.7, 0.3, 1); }
+.motion-pop { animation: ui-pop 0.14s ease-out; transform-origin: top right; }
+.motion-left { animation: ui-from-left 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.motion-right { animation: ui-from-right 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.motion-dialog { animation: ui-sheet 0.24s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@media (min-width: 640px) { .motion-dialog { animation: ui-rise 0.18s cubic-bezier(0.2, 0.7, 0.3, 1); } }
+tbody > tr, li > a { transition: background-color 0.12s; }
+button:active:not(:disabled) { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* The red star after the name of a field that must be filled in. Screen readers get aria-required instead. */
+.needed::after { content: ' *'; content: ' *' / ''; color: #e11d48; font-weight: 600; }
+.dark .needed::after { color: #fb7185; }
+
+/* Bars that stick below the top bar make room for a warning there */
+body:has([data-notice]) .below-top { top: 6.75rem; }
+
+/* Tables on phones, see components/shell/PhoneTables.tsx */
+@media (max-width: 639px) {
+  table.stack, table.stack > tbody { display: block; width: 100%; min-width: 0 !important; }
+  table.stack { white-space: normal; }
+  table.stack > thead { display: none; }
+  table.stack > tbody > tr { display: block; padding: 10px 14px; }
+  table.stack > tbody > tr > td { display: block; padding: 4px 0; text-align: left; }
+  table.stack > tbody > tr > td[data-label]:not([data-label=""]):not(:first-child) {
+    display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 2px 10px; min-height: 28px; text-align: right; overflow-wrap: anywhere;
   }
+  table.stack > tbody > tr > td[data-label]:not([data-label=""]):not(:first-child)::before {
+    content: attr(data-label); flex-shrink: 0; margin-right: auto; padding-right: 6px; font-size: 12px; font-weight: 500; color: var(--ink-3); text-align: left;
+  }
+  /* Cells that show their own name, with the star of a needed field */
+  table.stack > tbody > tr > td.own-label[data-label]::before { content: none !important; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-} */
+/* A 3px scrollbar for the menu. Firefox keeps its own thin one. */
+@supports selector(::-webkit-scrollbar) {
+  .slim-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+  .slim-scroll::-webkit-scrollbar { width: 3px; }
+  .slim-scroll::-webkit-scrollbar-track { background: transparent; }
+  .slim-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+}

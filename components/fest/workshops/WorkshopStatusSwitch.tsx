@@ -10,17 +10,16 @@ import { WORKSHOP_STATUS_HINTS, WORKSHOP_STATUS_LABELS, WORKSHOP_STATUSES } from
 
 interface WorkshopStatusSwitchProps {
   workshop: AdminWorkshop;
-  dark: boolean;
   onUpdated: (workshop: AdminWorkshop) => void;
 }
 
 const ACTIVE_TONES: Record<WorkshopStatus, string> = {
-  DRAFT: 'bg-gray-600 text-white',
-  OPEN: 'bg-emerald-600 text-white',
-  CLOSED: 'bg-amber-500 text-white'
+  DRAFT: 'bg-surface text-ink',
+  OPEN: 'bg-surface text-emerald-700 dark:text-emerald-300',
+  CLOSED: 'bg-surface text-amber-700 dark:text-amber-300'
 };
 
-export default function WorkshopStatusSwitch({ workshop, dark, onUpdated }: WorkshopStatusSwitchProps) {
+export default function WorkshopStatusSwitch({ workshop, onUpdated }: WorkshopStatusSwitchProps) {
   const [pending, setPending] = useState<WorkshopStatus | null>(null);
 
   const change = async (status: WorkshopStatus) => {
@@ -41,7 +40,7 @@ export default function WorkshopStatusSwitch({ workshop, dark, onUpdated }: Work
     <div
       role="radiogroup"
       aria-label={`Status of ${workshop.title}`}
-      className={`inline-flex items-center p-1 rounded-xl border ${dark ? 'bg-gray-900 border-gray-700' : 'bg-gray-100 border-gray-200'}`}
+      className="inline-flex items-center p-1 rounded-lg border bg-surface-2 border-line"
     >
       {WORKSHOP_STATUSES.map((status) => {
         const active = workshop.status === status;
@@ -54,8 +53,8 @@ export default function WorkshopStatusSwitch({ workshop, dark, onUpdated }: Work
             title={WORKSHOP_STATUS_HINTS[status]}
             disabled={pending !== null}
             onClick={() => void change(status)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed ${
-              active ? `${ACTIVE_TONES[status]} shadow` : dark ? 'text-gray-400 hover:text-white' : 'text-gray-600 hover:text-gray-900'
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:cursor-not-allowed ${
+              active ? `${ACTIVE_TONES[status]} shadow-sm` : 'text-ink-2 hover:text-ink'
             }`}
           >
             {pending === status && <FiRefreshCw size={11} className="animate-spin" />}

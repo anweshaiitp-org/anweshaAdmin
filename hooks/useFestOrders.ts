@@ -4,7 +4,7 @@ import type { AdminFestOrder, OrderStatus } from '@/types/fest';
 import { fetchAllFestOrders, fetchFestOrders } from '@/lib/festService';
 import { errorMessage, needsFulfilmentAttention } from '@/lib/festFormat';
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 100;
 
 const mergeOrders = (current: AdminFestOrder[], incoming: AdminFestOrder[]) => {
   const seen = new Set(current.map((order) => order.order_id));
@@ -14,15 +14,26 @@ const mergeOrders = (current: AdminFestOrder[], incoming: AdminFestOrder[]) => {
 export const replaceOrder = (orders: AdminFestOrder[], updated: AdminFestOrder) =>
   orders.map((order) => (order.order_id === updated.order_id ? updated : order));
 
+/** The orders loaded so far, kept for a moment so that coming back shows the same long list and not only its first part. */
+interface KeptOrders { orders: AdminFestOrder[]; cursor?: string; at: number }
+const KEEP_MS = 120_000;
+const keptOrders = new Map<OrderStatus, KeptOrders>();
+
 export function usePagedOrders(status: OrderStatus) {
-  const [orders, setOrders] = useState<AdminFestOrder[]>([]);
-  const [cursor, setCursor] = useState<string | undefined>();
-  const [loading, setLoading] = useState(true);
+  const [start] = useState(() => {
+    const kept = keptOrders.get(status);
+    return kept && Date.now() - kept.at < KEEP_MS ? kept : null;
+  });
+  const [orders, setOrders] = useState<AdminFestOrder[]>(start?.orders || []);
+  const [cursor, setCursor] = useState<string | undefined>(start?.cursor);
+  const [loading, setLoading] = useState(!start);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [version, setVersion] = useState(0);
 
+  useEffect(() => { if (!loading) keptOrders.set(status, { orders, cursor, at: Date.now() }); }, [status, orders, cursor, loading]);
   useEffect(() => {
+    if (start && version === 0) return;
     let active = true;
     fetchFestOrders({ status, limit: PAGE_SIZE })
       .then((page) => {
@@ -40,7 +51,7 @@ export function usePagedOrders(status: OrderStatus) {
     return () => {
       active = false;
     };
-  }, [status, version]);
+  }, [status, version, start]);
 
   const refresh = useCallback(() => {
     setLoading(true);

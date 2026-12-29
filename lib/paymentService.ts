@@ -1,9 +1,11 @@
 import type { PaymentAnalyticsResponse, PaymentListResponse, PaymentDetailResponse, AdminUpdatePaymentPayload } from '@/types/payment';
 
-// Assumes you have created Next.js App Router API routes that call your Lambda/Backend
+const failure = async (res: Response, fallback: string): Promise<string> =>
+  (await res.json().catch(() => null))?.message || fallback;
+
 export const fetchPaymentAnalytics = async (): Promise<PaymentAnalyticsResponse> => {
   const res = await fetch('/api/admin/payment/analytics');
-  if (!res.ok) throw new Error('Failed to fetch payment analytics');
+  if (!res.ok) throw new Error(await failure(res, 'The payment statistics could not be loaded.'));
   return res.json();
 };
 
@@ -13,6 +15,7 @@ export interface PaymentListFilterParams {
   domain?: string;
   status?: string;
   id_card_status?: string;
+  /** An Anwesha ID, or the merchant's transaction ID. */
   search?: string;
 }
 
@@ -24,10 +27,11 @@ export const fetchPaymentList = async (params: PaymentListFilterParams = {}): Pr
   if (domain && domain !== 'ALL') url.searchParams.append('domain', domain);
   if (status && status !== 'ALL') url.searchParams.append('status', status);
   if (id_card_status && id_card_status !== 'ALL') url.searchParams.append('id_card_status', id_card_status);
-  if (search) url.searchParams.append('search', search);
+  // The server finds payments by the person's Anwesha ID or by the whole transaction ID
+  if (search) url.searchParams.append(/^ANW/i.test(search) ? 'anwesha_id' : 'merch_txn_id', /^ANW/i.test(search) ? search.toUpperCase() : search);
 
   const res = await fetch(url.toString());
-  if (!res.ok) throw new Error('Failed to fetch payment list');
+  if (!res.ok) throw new Error(await failure(res, 'The payments could not be loaded.'));
   return res.json();
 };
 
@@ -43,7 +47,7 @@ export const fetchPaymentDetails = async (paymentId: string): Promise<PaymentDet
 export const adminUpdatePayment = async (
   paymentId: string,
   payload: AdminUpdatePaymentPayload
-): Promise<{ success: boolean; message: string; payment?: any }> => {
+): Promise<{ success: boolean; message: string; payment?: unknown }> => {
   const res = await fetch(`/api/admin/payment/${encodeURIComponent(paymentId)}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },

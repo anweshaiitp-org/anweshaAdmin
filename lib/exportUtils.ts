@@ -6,6 +6,7 @@ import { fetchUsers } from '@/lib/userService';
 import { fetchAllRegistrations, fetchEventRegistrationsPaginated } from '@/lib/registrationService';
 import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
 import { fetchPaymentList } from '@/lib/paymentService';
+import type { User, UserListResponse } from '@/types/users';
 import { toast } from 'react-hot-toast';
 
 export type ExportFormat = 'csv' | 'pdf' | 'excel';
@@ -81,7 +82,7 @@ export const downloadPDF = (
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  doc.text("ANWESHA '27 — ADMIN DATA EXPORT", 24, 28);
+  doc.text("Anwesha 2027", 24, 28);
 
   // Subtitle & Metadata
   doc.setTextColor(30, 41, 59);
@@ -91,7 +92,7 @@ export const downloadPDF = (
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
-  doc.text(`${subtitle} • Generated on ${timestamp} • Total Records: ${rows.length}`, 24, 82);
+  doc.text(`${subtitle ? `${subtitle}, ` : ''}${rows.length} rows, made on ${timestamp}`, 24, 82);
 
   // Table
   autoTable(doc, {
@@ -126,438 +127,149 @@ export const downloadPDF = (
   doc.save(filename.endsWith('.pdf') ? filename : `${filename}.pdf`);
 };
 
-// ==========================================
-// 2. FULL DATA EXPORT HANDLERS ("ALL MEANS ALL")
-// ==========================================
+type Cell = string | number | boolean | null | undefined;
 
-/**
- * Exports ALL Users across all pagination pages
- */
-export const exportAllUsers = async (format: ExportFormat, onProgress?: (msg: string) => void) => {
+const today = () => new Date().toISOString().split('T')[0];
+const time = (value?: string | null) => (value ? new Date(value).toLocaleString() : '');
+
+function save(format: ExportFormat, file: string, title: string, headers: string[], rows: Cell[][]) {
+  const name = `${file}_${today()}`;
+  if (format === 'csv') downloadCSV(name, headers, rows);
+  else if (format === 'excel') downloadExcel(name, 'Data', headers, rows);
+  else downloadPDF(title, '', headers, rows.map((row) => row.map((cell) => cell ?? '')) as Parameters<typeof downloadPDF>[3], name);
+}
+
+/** Runs one export. Nothing is saved when any part of the data could not be loaded. */
+async function run(what: string, work: () => Promise<number>) {
   try {
-    if (onProgress) onProgress('Fetching all users...');
-    const allUsers: any[] = [];
-    let currentKey: string | undefined = undefined;
-    let pageCount = 0;
+    const count = await work();
+    if (count) toast.success(`${count} ${what} saved.`);
+    else toast.error(`There are no ${what} to export.`);
+  } catch (error) {
+    toast.error(`Nothing was exported. ${error instanceof Error ? error.message : 'Please try again.'}`);
+  }
+}
 
+function check(res: { success: boolean; message?: string }) {
+  if (!res.success) throw new Error(res.message || 'The list could not be loaded.');
+}
+
+export const exportAllUsers = (format: ExportFormat, onProgress?: (msg: string) => void) =>
+  run('users', async () => {
+    const users: User[] = [];
+    let key: string | undefined;
     do {
-      pageCount++;
-      if (onProgress) onProgress(`Fetching users batch ${pageCount}...`);
-      const res: any = await fetchUsers({ limit: 100, lastKey: currentKey });
-      if (res.success && Array.isArray(res.users)) {
-        allUsers.push(...res.users);
-      }
-      currentKey = res.pagination?.nextLastKey;
-    } while (currentKey);
-
-    if (allUsers.length === 0) {
-      toast.error('No users available to export');
-      return;
+      onProgress?.(`Loaded ${users.length}`);
+      const res: UserListResponse = await fetchUsers({ limit: 100, lastKey: key });
+      check(res);
+      users.push(...res.users);
+      key = res.pagination?.nextLastKey;
+    } while (key);
+    if (users.length) {
+      save(format, 'anwesha_users', 'Users',
+        ['Anwesha ID', 'Name', 'Email', 'Phone', 'College', 'Role', 'User type', 'Email verified', 'ID card', 'Registered on'],
+        users.map((u) => [u.anwesha_id, u.full_name, u.email_id, u.phone_number, u.college_name || u.collage_name, u.role, u.user_type, u.is_email_verified ? 'Yes' : 'No', u.id_card_status, time(u.time_of_registration)]));
     }
+    return users.length;
+  });
 
-    const headers = [
-      'Anwesha ID',
-      'Full Name',
-      'Email',
-      'Phone Number',
-      'College Name',
-      'Role',
-      'User Type',
-      'Email Verified',
-      'ID Card Status',
-      'Registered At'
-    ];
+interface AnyRegistration {
+  registration_type?: string; registration_id?: string; event_id?: string; event_name?: string; is_special?: boolean;
+  anwesha_id?: string; full_name?: string; email_id?: string; phone_number?: string; college_name?: string; collage_name?: string;
+  team_id?: string; team_name?: string; leader_anwesha_id?: string; member_count?: number; current_team_size?: number;
+  members?: { anwesha_id?: string; full_name?: string }[]; payment_status?: string; date_of_registration?: string;
+}
 
-    const rows = allUsers.map(u => [
-      u.anwesha_id || 'N/A',
-      u.full_name || 'N/A',
-      u.email_id || 'N/A',
-      u.phone_number || 'N/A',
-      u.college_name || 'N/A',
-      u.role || 'USER',
-      u.user_type || 'NON_IITP',
-      u.is_email_verified ? 'Yes' : 'No',
-      u.id_card_status || 'PENDING',
-      u.created_at ? new Date(u.created_at).toLocaleString() : 'N/A'
-    ]);
-
-    const dateStr = new Date().toISOString().split('T')[0];
-    const filename = `anwesha_all_users_${dateStr}`;
-
-    if (format === 'csv') {
-      downloadCSV(filename, headers, rows);
-    } else {
-      downloadPDF('All Registered Users Catalog', 'Complete export of fest registered user profiles', headers, rows, filename);
-    }
-
-    toast.success(`Successfully exported ${allUsers.length} users!`);
-  } catch (err: any) {
-    toast.error(`Export failed: ${err?.message || 'Error fetching users'}`);
+async function allPages(load: (page: number) => Promise<{ success: boolean; data: unknown[]; total_registrations: number }>, onProgress?: (msg: string) => void) {
+  const rows: AnyRegistration[] = [];
+  for (let page = 1; ; page++) {
+    const res = await load(page);
+    check(res);
+    const items = (res.data || []) as AnyRegistration[];
+    rows.push(...items);
+    onProgress?.(`Loaded ${rows.length}`);
+    if (!items.length || rows.length >= res.total_registrations) return rows;
   }
-};
+}
 
-/**
- * Exports ALL Registrations (Solo + Teams across all events)
- */
-export const exportAllRegistrations = async (format: ExportFormat, onProgress?: (msg: string) => void) => {
-  try {
-    if (onProgress) onProgress('Fetching all registrations...');
-    const allRegistrations: any[] = [];
-    let page = 1;
-    let hasMore = true;
-
-    while (hasMore) {
-      if (onProgress) onProgress(`Fetching registrations page ${page}...`);
-      const res = await fetchAllRegistrations(page, 100);
-      const items = res.data || (res as any).registrations || [];
-      if (res.success && Array.isArray(items)) {
-        allRegistrations.push(...items);
-        if (allRegistrations.length >= res.total_registrations || items.length === 0) {
-          hasMore = false;
-        } else {
-          page++;
-        }
-      } else {
-        hasMore = false;
-      }
+export const exportAllRegistrations = (format: ExportFormat, onProgress?: (msg: string) => void) =>
+  run('registrations', async () => {
+    const rows = await allPages((page) => fetchAllRegistrations(page, 100), onProgress);
+    if (rows.length) {
+      save(format, 'anwesha_registrations', 'Registrations',
+        ['Type', 'Event ID', 'Event', 'Special', 'Anwesha ID', 'Name or team', 'People', 'Payment', 'Registered'],
+        rows.map((r) => {
+          const solo = r.registration_type === 'solo';
+          return [solo ? 'Solo' : 'Team', r.event_id, r.event_name, r.is_special ? 'Yes' : 'No', solo ? r.anwesha_id : r.leader_anwesha_id, solo ? r.full_name : r.team_name, solo ? 1 : r.member_count, r.payment_status, time(r.date_of_registration)];
+        }));
     }
+    return rows.length;
+  });
 
-    if (allRegistrations.length === 0) {
-      toast.error('No registrations found to export');
-      return;
-    }
-
-    const headers = [
-      'Type',
-      'Event ID',
-      'Event Name',
-      'Is Special Pass',
-      'Anwesha / Leader ID',
-      'Participant / Team Name',
-      'Members Count',
-      'Payment Status',
-      'Registration Date'
-    ];
-
-    const rows = allRegistrations.map(r => [
-      r.registration_type === 'solo' ? 'SOLO' : 'TEAM',
-      r.event_id || 'N/A',
-      r.event_name || 'N/A',
-      r.is_special ? 'YES' : 'NO',
-      r.registration_type === 'solo' ? r.anwesha_id : r.leader_anwesha_id,
-      r.registration_type === 'solo' ? (r.full_name || 'Solo Participant') : (r.team_name || 'Team'),
-      r.registration_type === 'solo' ? 1 : (r.member_count || 1),
-      r.payment_status || 'UNPAID',
-      r.date_of_registration ? new Date(r.date_of_registration).toLocaleString() : 'N/A'
-    ]);
-
-    const dateStr = new Date().toISOString().split('T')[0];
-    const filename = `anwesha_all_registrations_${dateStr}`;
-
-    if (format === 'csv') {
-      downloadCSV(filename, headers, rows);
-    } else {
-      downloadPDF('All Event Registrations Master Report', 'Comprehensive registry of solo participants and team entries', headers, rows, filename);
-    }
-
-    toast.success(`Successfully exported ${allRegistrations.length} registrations!`);
-  } catch (err: any) {
-    toast.error(`Export failed: ${err?.message || 'Error fetching registrations'}`);
-  }
-};
-
-/**
- * Exports Registrations for a specific Event
- */
-export const exportEventRegistrations = async (
-  eventId: string,
-  eventName: string,
-  format: ExportFormat,
-  onProgress?: (msg: string) => void
-) => {
-  try {
-    if (onProgress) onProgress(`Fetching registrations for ${eventName}...`);
-    const allItems: any[] = [];
-    let page = 1;
-    let hasMore = true;
-    let regType = 'solo';
-
-    while (hasMore) {
+export const exportEventRegistrations = (eventId: string, eventName: string, format: ExportFormat, onProgress?: (msg: string) => void) =>
+  run('registrations', async () => {
+    let team = false;
+    const rows = await allPages(async (page) => {
       const res = await fetchEventRegistrationsPaginated(eventId, page, 100);
-      if (res.success && Array.isArray(res.data)) {
-        regType = res.registration_type || 'solo';
-        allItems.push(...res.data);
-        if (allItems.length >= res.total_registrations || res.data.length === 0) {
-          hasMore = false;
-        } else {
-          page++;
-        }
+      team = res.registration_type === 'team';
+      return res;
+    }, onProgress);
+    if (rows.length) {
+      const file = `anwesha_${eventName.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      if (team) {
+        save(format, file, eventName, ['Team ID', 'Team', 'Leader', 'Members', 'People', 'Payment', 'Registered'],
+          rows.map((t) => [t.team_id, t.team_name, t.leader_anwesha_id, (t.members || []).map((m) => m.anwesha_id || m.full_name).join(', '), t.member_count || t.current_team_size, t.payment_status, time(t.date_of_registration)]));
       } else {
-        hasMore = false;
+        save(format, file, eventName, ['Registration ID', 'Anwesha ID', 'Name', 'Email', 'Phone', 'College', 'Payment', 'Registered'],
+          rows.map((s) => [s.registration_id, s.anwesha_id, s.full_name, s.email_id, s.phone_number, s.college_name || s.collage_name, s.payment_status, time(s.date_of_registration)]));
       }
     }
+    return rows.length;
+  });
 
-    if (allItems.length === 0) {
-      toast.error(`No registrations found for ${eventName}`);
-      return;
+export const exportAllEvents = (format: ExportFormat) =>
+  run('events', async () => {
+    const [regular, special] = await Promise.all([fetchEvents(), fetchSpecialEvents()]);
+    check(regular);
+    check(special);
+    const rows = [...special.events.map((event) => ({ event, special: true })), ...regular.events.map((event) => ({ event, special: false }))];
+    if (rows.length) {
+      save(format, 'anwesha_events', 'Events',
+        ['Event ID', 'Name', 'Type', 'Fee (INR)', 'Smallest team', 'Largest team', 'Venue', 'Starts', 'Ends', 'Registration closes'],
+        rows.map(({ event: e, special: s }) => [e.id, e.name, s ? e.special_event_type || 'Special' : 'Regular', e.registration_fee ?? 0, e.min_team_size || 1, e.max_team_size || 1, e.venue, time(e.start_time), time(e.end_time), time(e.registration_deadline)]));
     }
+    return rows.length;
+  });
 
-    const isSolo = regType === 'solo';
-    const headers = isSolo
-      ? [
-          'Type',
-          'Registration ID',
-          'Anwesha ID',
-          'Participant Name',
-          'Email',
-          'Phone Number',
-          'College',
-          'Payment Status',
-          'Registered Date'
-        ]
-      : [
-          'Type',
-          'Team ID',
-          'Team Name',
-          'Leader Anwesha ID',
-          'Team Members',
-          'Member Count',
-          'Payment Status',
-          'Registered Date'
-        ];
-
-    const rows = isSolo
-      ? allItems.map(s => [
-          'SOLO',
-          s.registration_id || 'N/A',
-          s.anwesha_id || 'N/A',
-          s.full_name || 'Solo Participant',
-          s.email_id || 'N/A',
-          s.phone_number || 'N/A',
-          s.collage_name || s.college_name || 'N/A',
-          s.payment_status || 'UNPAID',
-          s.date_of_registration ? new Date(s.date_of_registration).toLocaleString() : 'N/A'
-        ])
-      : allItems.map(t => [
-          'TEAM',
-          t.team_id || 'N/A',
-          t.team_name || 'Team Entry',
-          t.leader_anwesha_id || 'N/A',
-          Array.isArray(t.members) ? t.members.map((m: any) => `${m.anwesha_id || m.full_name}`).join(', ') : 'N/A',
-          t.member_count || t.current_team_size || 1,
-          t.payment_status || 'UNPAID',
-          t.date_of_registration ? new Date(t.date_of_registration).toLocaleString() : 'N/A'
-        ]);
-
-    const dateStr = new Date().toISOString().split('T')[0];
-    const sanitizedName = eventName.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const filename = `anwesha_reg_${sanitizedName}_${dateStr}`;
-
-    if (format === 'csv') {
-      downloadCSV(filename, headers, rows);
-    } else {
-      downloadPDF(`Registrations: ${eventName}`, `Event ID: ${eventId} • Specific Registrations Export`, headers, rows, filename);
-    }
-
-    toast.success(`Successfully exported ${allItems.length} registrations for ${eventName}!`);
-  } catch (err: any) {
-    toast.error(`Export failed: ${err?.message || 'Error exporting event registrations'}`);
-  }
-};
-
-/**
- * Exports ALL Events (Regular + Special Passes)
- */
-export const exportAllEvents = async (format: ExportFormat, onProgress?: (msg: string) => void) => {
-  try {
-    if (onProgress) onProgress('Fetching regular and special events...');
-    const [regularRes, specialRes] = await Promise.all([
-      fetchEvents().catch(() => ({ success: true, events: [] })),
-      fetchSpecialEvents().catch(() => ({ success: true, events: [] }))
-    ]);
-
-    const regularEvents = (regularRes as any)?.events || [];
-    const specialEvents = (specialRes as any)?.events || [];
-
-    const combinedEvents = [
-      ...specialEvents.map((e: any) => ({ ...e, is_special: true })),
-      ...regularEvents.map((e: any) => ({ ...e, is_special: false }))
-    ];
-
-    if (combinedEvents.length === 0) {
-      toast.error('No events available to export');
-      return;
-    }
-
-    const headers = [
-      'Event ID',
-      'Event Name',
-      'Special / Pass Type',
-      'Registration Fee (INR)',
-      'Min Team Size',
-      'Max Team Size',
-      'Venue',
-      'Start Date & Time',
-      'End Date & Time',
-      'Registration Deadline'
-    ];
-
-    const rows = combinedEvents.map(e => [
-      e.id,
-      e.name,
-      e.is_special ? (e.special_event_type || 'SPECIAL PASS') : 'REGULAR',
-      e.registration_fee ?? 0,
-      e.min_team_size || 1,
-      e.max_team_size || 1,
-      e.venue || 'TBA',
-      e.start_time ? new Date(e.start_time).toLocaleString() : 'TBA',
-      e.end_time ? new Date(e.end_time).toLocaleString() : 'TBA',
-      e.registration_deadline ? new Date(e.registration_deadline).toLocaleString() : 'TBA'
-    ]);
-
-    const dateStr = new Date().toISOString().split('T')[0];
-    const filename = `anwesha_all_events_${dateStr}`;
-
-    if (format === 'csv') {
-      downloadCSV(filename, headers, rows);
-    } else {
-      downloadPDF('All Anwesha 2027 Events & Passes', 'Complete catalog of regular competitions, pro-nites, and special passes', headers, rows, filename);
-    }
-
-    toast.success(`Successfully exported ${combinedEvents.length} events!`);
-  } catch (err: any) {
-    toast.error(`Export failed: ${err?.message || 'Error fetching events'}`);
-  }
-};
-
-/**
- * Exports ALL Payments (across all cursor pages)
- */
-export const exportAllPayments = async (format: ExportFormat, onProgress?: (msg: string) => void) => {
-  try {
-    if (onProgress) onProgress('Fetching all payment transactions...');
-    const allPayments: any[] = [];
+export const exportAllPayments = (format: ExportFormat, onProgress?: (msg: string) => void) =>
+  run('payments', async () => {
+    const payments: Awaited<ReturnType<typeof fetchPaymentList>>['payments'] = [];
     let cursor: string | null = null;
-    let pageCount = 0;
-
     do {
-      pageCount++;
-      if (onProgress) onProgress(`Fetching payments batch ${pageCount}...`);
-      const res = await fetchPaymentList({ limit: 100, cursor });
-      if (res.success && Array.isArray(res.payments)) {
-        allPayments.push(...res.payments);
-      }
+      const res: Awaited<ReturnType<typeof fetchPaymentList>> = await fetchPaymentList({ limit: 100, cursor });
+      check(res);
+      payments.push(...res.payments);
       cursor = res.next_cursor;
+      onProgress?.(`Loaded ${payments.length}`);
     } while (cursor);
-
-    if (allPayments.length === 0) {
-      toast.error('No payments found to export');
-      return;
+    if (payments.length) {
+      save(format, 'anwesha_payments', 'Payments',
+        ['Payment ID', 'Merchant ID', 'Anwesha ID', 'Name', 'For', 'Event or team', 'Amount (INR)', 'Paid (INR)', 'Status', 'Mode', 'Bank', 'Reason it failed', 'Date'],
+        payments.map((p) => [p.paymentId, p.merch_txn_id, p.anwesha_id, p.full_name, p.domain?.replace(/_/g, ' '), p.event_id || p.team_id, p.amount, p.amount_paid, p.payment_status, p.payment_mode, p.bank_name, p.failure_reason, time(p.created_at)]));
     }
+    return payments.length;
+  });
 
-    const headers = [
-      'Payment ID',
-      'Merchant Txn ID',
-      'Anwesha ID',
-      'Payer Full Name',
-      'Purpose / Domain',
-      'Event / Ref ID',
-      'Amount (INR)',
-      'Amount Paid (INR)',
-      'Status',
-      'Payment Mode',
-      'Bank Name',
-      'Failure Reason',
-      'Transaction Date'
-    ];
+interface Attendee { name?: string; full_name?: string; email?: string; email_id?: string; phone?: string; phone_number?: string; college?: string; college_name?: string; collage_name?: string; anwesha_id?: string }
 
-    const rows = allPayments.map(p => [
-      p.paymentId,
-      p.merch_txn_id || p.paymentId,
-      p.anwesha_id || 'N/A',
-      p.full_name || 'N/A',
-      p.domain ? p.domain.replace('_', ' ') : 'GENERAL',
-      p.event_id || p.team_id || 'N/A',
-      p.amount,
-      p.amount_paid ?? p.amount,
-      p.payment_status,
-      p.payment_mode || 'GATEWAY',
-      p.bank_name || 'N/A',
-      p.failure_reason || 'N/A',
-      p.created_at ? new Date(p.created_at).toLocaleString() : 'N/A'
-    ]);
-
-    const dateStr = new Date().toISOString().split('T')[0];
-    const filename = `anwesha_all_payments_${dateStr}`;
-
-    if (format === 'csv') {
-      downloadCSV(filename, headers, rows);
-    } else {
-      downloadPDF('All Financial Transactions Ledger', 'Full breakdown of paid, pending, and failed transactions', headers, rows, filename);
+export const exportGateAttendees = (gate: string, status: string, attendees: Attendee[], format: ExportFormat) =>
+  run('attendees', async () => {
+    const gateName = gate === 'MAIN_GATE' ? 'Main gate' : 'Fest arena';
+    const place = status === 'INSIDE' ? 'Inside' : 'Outside';
+    if (attendees.length) {
+      save(format, `gate_${gate.toLowerCase()}_${status.toLowerCase()}`, `${gateName}, ${place.toLowerCase()}`,
+        ['Name', 'Email', 'Phone', 'College', 'Anwesha ID', 'Gate', 'Status'],
+        attendees.map((u) => [u.name || u.full_name, u.email || u.email_id, u.phone || u.phone_number, u.college || u.college_name || u.collage_name, u.anwesha_id, gateName, place]));
     }
-
-    toast.success(`Successfully exported ${allPayments.length} payment records!`);
-  } catch (err: any) {
-    toast.error(`Export failed: ${err?.message || 'Error fetching payments'}`);
-  }
-};
-
-/**
- * Exports Gate Attendees (Inside or Outside) to CSV, Excel, or PDF
- */
-export const exportGateAttendees = (
-  gate: string,
-  status: string,
-  attendees: any[],
-  format: ExportFormat
-) => {
-  if (!attendees || attendees.length === 0) {
-    toast.error('No attendees to export');
-    return;
-  }
-
-  const gateLabel = gate === 'MAIN_GATE' ? 'Main Gate' : 'Fest Arena';
-  const statusLabel = status === 'INSIDE' ? 'Inside' : 'Outside';
-  const title = `${gateLabel} — Attendees Currently ${statusLabel}`;
-
-  const headers = [
-    'Name',
-    'Email',
-    'Phone Number',
-    'College',
-    'Anwesha ID',
-    'Gate',
-    'Status'
-  ];
-
-  const rows = attendees.map(u => [
-    u.name || u.full_name || 'N/A',
-    u.email || u.email_id || 'N/A',
-    u.phone || u.phone_number || 'N/A',
-    u.college || u.collage_name || u.college_name || 'N/A',
-    u.anwesha_id || 'N/A',
-    gateLabel,
-    statusLabel
-  ]);
-
-  const dateStr = new Date().toISOString().split('T')[0];
-  const filename = `gate_attendees_${gate.toLowerCase()}_${status.toLowerCase()}_${dateStr}`;
-
-  if (format === 'csv') {
-    downloadCSV(filename, headers, rows);
-    toast.success(`Exported ${attendees.length} attendees as .CSV!`);
-  } else if (format === 'excel') {
-    downloadExcel(filename, 'Attendees', headers, rows);
-    toast.success(`Exported ${attendees.length} attendees as .Excel (.xlsx)!`);
-  } else {
-    downloadPDF(
-      title,
-      `Comprehensive list of attendees verified ${statusLabel.toLowerCase()} at ${gateLabel}`,
-      headers,
-      rows,
-      filename
-    );
-    toast.success(`Exported ${attendees.length} attendees as .PDF!`);
-  }
-};
-
+    return attendees.length;
+  });

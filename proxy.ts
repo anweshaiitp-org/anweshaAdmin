@@ -1,65 +1,35 @@
 import { NextResponse } from "next/server";
 import { auth } from "./auth";
 
-const ALLOWED_ROLES = [
-  "MODERATOR",
-  "ADMIN",
-  "SUPER_ADMIN",
-  "VOLUNTEER",
-  "ACCOMMODATION_ADMIN",
-];
+const PUBLIC_PATHS = ["/login", "/accept-invite", "/unauthorised"];
 
-export default auth(async(req) => {
+/**
+ * Only decides who may enter the portal. What a staff member may do inside it is decided by the backend and shown on
+ * the page itself, so nobody is sent away from the address they opened.
+ */
+export default auth((req) => {
   const { nextUrl } = req;
+  const role = req.auth?.user?.role;
 
-  const session = req.auth;
-  const isLoggedIn = !!session;
-  const role = session?.user?.role;
-
-  const isLoginRoute = nextUrl.pathname === "/login";
-  const isApiAuthRoute = nextUrl.pathname.startsWith("/api");
-  const publicRoutes = ["/loading", "/loadings", "/not-found", "/unauthorised", "/unauthorized","/accept-invite"];
-  const isPublicRoute = publicRoutes.includes(nextUrl.pathname);
-
-  if (isApiAuthRoute) {
-    return NextResponse.next();
-  }
-
-  // Allow public pages
-  if (isPublicRoute) {
-    return NextResponse.next();
-  }
-
-  // Allow login page for unauthenticated users
-  if (isLoginRoute) {
-    if (isLoggedIn && role && ALLOWED_ROLES.includes(role)) {
-      return NextResponse.redirect(new URL("/", nextUrl));
+  if (PUBLIC_PATHS.includes(nextUrl.pathname)) {
+    if (nextUrl.pathname === "/login" && role && role !== "USER") {
+      return NextResponse.redirect(new URL("/admin", nextUrl));
     }
-
     return NextResponse.next();
   }
 
-  // Protected routes
-  if (!isLoggedIn) {
-    return NextResponse.redirect(new URL("/login", nextUrl));
+  if (!req.auth) {
+    const login = new URL("/login", nextUrl);
+    if (nextUrl.pathname !== "/") login.searchParams.set("callbackUrl", nextUrl.pathname + nextUrl.search);
+    return NextResponse.redirect(login);
   }
 
-  // Roles management is strictly accessible only to SUPER_ADMIN
-  if (nextUrl.pathname.startsWith("/admin/roles") && role !== "SUPER_ADMIN") {
-    return NextResponse.redirect(new URL("/unauthorised?permission=roles:manage", nextUrl));
-  }
-
-  // Logged in but not allowed (e.g. regular participant / USER)
-  if (!role || role === "USER") {
-    const response = NextResponse.redirect(new URL("/unauthorised", nextUrl));
-    return response;
-  }
+  // A participant account: the address stays, the page explains
+  if (!role || role === "USER") return NextResponse.rewrite(new URL("/unauthorised", nextUrl));
 
   return NextResponse.next();
 });
 
 export const config = {
-  matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)$).*)",
-  ],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico)$).*)"],
 };

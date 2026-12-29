@@ -5,7 +5,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { FiCheck, FiCopy, FiExternalLink, FiMail } from 'react-icons/fi';
 import type { TeamRequest } from '@/types/fest';
-import { getPublicFormUrl } from '@/components/forms/ShareFormModal';
+import { getPublicFormUrl } from '@/components/forms/formLink';
 import { festGhostButton, festInput, festMuted, festPrimaryButton } from '../styles';
 import { leaderInviteMailto } from './teamRequestUtils';
 
@@ -58,7 +58,7 @@ export default function FormHandoffPanel({ request, formId, dark }: FormHandoffP
           <FiExternalLink size={14} /> Open form details
         </Link>
       </div>
-      <p className={`text-[11px] leading-relaxed ${festMuted(dark)}`}>
+      <p className={`text-xs leading-relaxed ${festMuted(dark)}`}>
         The email opens in your mail app, addressed to {request.leader_email}, with the link and the steps: open the link, fill in the leader details, check the inbox for login details, set a new password, then add members.
       </p>
     </div>

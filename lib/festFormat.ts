@@ -1,22 +1,11 @@
 import { csvText } from '@/lib/csvCell';
+import { dayTime, rupees } from '@/lib/format';
 import type { AdminFestOrder, FestOrder } from '@/types/fest';
 
 const IST_OFFSET_MINUTES = 330;
 const IST_SUFFIX = '+05:30';
 
-const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
-
-export const formatINR = (value?: number | null) => inr.format(Number(value) || 0);
-
-const istDateTime = new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata',
-  day: '2-digit',
-  month: 'short',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: true
-});
+export const formatINR = rupees;
 
 const istDate = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
@@ -33,10 +22,7 @@ const parse = (iso?: string | null) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-export const formatIST = (iso?: string | null, fallback = '—') => {
-  const date = parse(iso);
-  return date ? `${istDateTime.format(date)} IST` : fallback;
-};
+export const formatIST = (iso?: string | null, fallback = '—') => dayTime(iso, fallback);
 
 export const formatISTDate = (iso?: string | null, fallback = '—') => {
   const date = parse(iso);

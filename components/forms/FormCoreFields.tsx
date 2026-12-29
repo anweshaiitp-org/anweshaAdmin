@@ -1,12 +1,13 @@
 import React from 'react';
 import type { Event } from '@/types/events';
 import type { FormDraft, FormDraftErrors } from './formDraft';
+import { area } from '@/components/ui/styles';
 import { formError, formHint, formInput, formLabel } from './formStyles';
 
 interface FormCoreFieldsProps {
   draft: FormDraft;
   errors: FormDraftErrors;
-  dark: boolean;
+  dark?: boolean;
   mode: 'create' | 'edit';
   events?: Event[];
   eventsLoading?: boolean;
@@ -25,12 +26,12 @@ function EventPicker({ draft, errors, dark, events = [], eventsLoading, onPatch 
   };
   return (
     <div>
-      <label className={formLabel}>{draft.form_type === 'GROUP' ? 'Event (optional)' : 'Event *'}</label>
-      <select value={draft.event_id} onChange={(event) => choose(event.target.value)} className={formInput(dark, Boolean(errors.event_id))}>
-        <option value="">{eventsLoading ? 'Loading events…' : '-- Choose an event --'}</option>
+      <label className={`${formLabel} ${draft.form_type === 'EVENT' ? 'needed' : ''}`}>{draft.form_type === 'GROUP' ? 'Event (optional)' : 'Event'}</label>
+      <select aria-required={draft.form_type === 'EVENT'} value={draft.event_id} onChange={(event) => choose(event.target.value)} className={formInput(dark, Boolean(errors.event_id))}>
+        <option value="">{eventsLoading ? 'Loading events' : 'Choose an event'}</option>
         {events.map((event) => (
           <option key={event.id} value={event.id}>
-            {event.name} ({event.is_special ? 'Special' : 'Regular'} · ₹{event.registration_fee || 0})
+            {event.name} (₹{event.registration_fee || 0})
           </option>
         ))}
       </select>
@@ -62,8 +63,8 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
       )}
 
       <div>
-        <label className={formLabel}>Title{mode === 'edit' ? ' *' : ''}</label>
-        <input
+        <label className={`${formLabel} ${mode === 'edit' ? 'needed' : ''}`}>Title</label>
+        <input aria-required={mode === 'edit'}
           value={draft.title}
           onChange={(event) => onPatch({ title: event.target.value })}
           placeholder={type === 'CONTINGENT' ? 'e.g. NIT Patna Contingent' : 'e.g. IIT Patna Special Batch'}
@@ -79,7 +80,7 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
           value={draft.description}
           onChange={(event) => onPatch({ description: event.target.value })}
           placeholder="Shown on the registration page"
-          className={formInput(dark)}
+          className={`${area} w-full`}
         />
       </div>
 
@@ -94,8 +95,8 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
           />
         </div>
         <div>
-          <label className={formLabel}>{type === 'EVENT' ? 'Max capacity *' : 'Max members *'}</label>
-          <input
+          <label className={`${formLabel} needed`}>{type === 'EVENT' ? 'Max capacity' : 'Max members'}</label>
+          <input aria-required
             type="number"
             min={1}
             value={draft.max_capacity}
@@ -109,8 +110,8 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {type === 'EVENT' || (type === 'GROUP' && draft.event_id) ? (
           <div>
-            <label className={formLabel}>{feeLabel}</label>
-            <input
+            <label className={`${formLabel} needed`}>{feeLabel}</label>
+            <input aria-required
               type="number"
               min={0}
               value={draft.total_amount}
@@ -120,7 +121,7 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
             {errors.total_amount ? <p className={formError}>{errors.total_amount}</p> : <p className={formHint(dark)}>{feeHint}</p>}
           </div>
         ) : (
-          <div className={`p-3 rounded-xl border text-[11px] leading-relaxed ${dark ? 'border-gray-700 text-gray-400' : 'border-gray-200 text-gray-500'}`}>
+          <div className="rounded-lg bg-surface-2/60 p-3 text-xs text-ink-2">
             {type === 'GROUP'
               ? 'The leader picks passes, events and stay for each member and pays the normal prices.'
               : 'Contingents pay only for passes and beds. Event registrations are free and the leader can enter members into any event.'}
@@ -140,7 +141,7 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
             <p className={formHint(dark)}>
               Optional auto-close.
               {draft.expires_at && (
-                <button type="button" onClick={() => onPatch({ expires_at: '' })} className="ml-2 font-semibold text-amber-500 hover:underline cursor-pointer">
+                <button type="button" onClick={() => onPatch({ expires_at: '' })} className="ml-2 font-semibold text-accent-ink hover:underline">
                   Clear
                 </button>
               )}

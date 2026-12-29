@@ -1,343 +1,102 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiX, FiCheck, FiLoader, FiEdit2, FiShield, FiDollarSign } from 'react-icons/fi';
 import { adminUpdatePayment } from '@/lib/paymentService';
-import type { PaymentRecord, PaymentDetail, PaymentStatus, PaymentPurpose, AdminUpdatePaymentPayload } from '@/types/payment';
+import { PAYMENT_PURPOSES } from '@/lib/paymentLabels';
+import { errorText } from '@/lib/format';
+import type { AdminUpdatePaymentPayload, PaymentDetail, PaymentPurpose, PaymentRecord, PaymentStatus } from '@/types/payment';
+import { words } from '@/components/ui/Badge';
+import Dialog from '@/components/ui/Dialog';
+import { control, hint, label, primary, secondary } from '@/components/ui/styles';
 
-interface EditPaymentModalProps {
-  isOpen: boolean;
-  isDark: boolean;
-  payment: PaymentRecord | PaymentDetail | null;
-  onClose: () => void;
-  onSuccess: () => void;
-}
+const STATUSES: PaymentStatus[] = ['PAID', 'PENDING', 'UNPAID', 'FAILED', 'CANCELLED'];
 
-const DOMAINS: PaymentPurpose[] = [
-  'SPECIAL_EVENT',
-  'FEST_PASS',
-  'SOLO_EVENT',
-  'TEAM_EVENT',
-  'ACCOMMODATION',
-  'MERCHANDISE',
-];
+interface Props { payment: PaymentRecord | PaymentDetail; onClose: () => void; onSaved: () => void }
 
-const PAYMENT_STATUSES: PaymentStatus[] = [
-  'PAID',
-  'PENDING',
-  'UNPAID',
-  'FAILED',
-  'CANCELLED',
-];
+/** Sends only the changed fields. A cleared text field is sent empty, so it is really cleared. */
+export default function EditPaymentModal({ payment, onClose, onSaved }: Props) {
+  const [initial] = useState(() => ({
+    payment_status: payment.payment_status as string,
+    domain: payment.domain as string,
+    amount: String(payment.amount ?? ''),
+    amount_paid: String(payment.amount_paid ?? ''),
+    payment_mode: payment.payment_mode || '',
+    bank_name: payment.bank_name || '',
+    atom_txn_id: payment.atom_txn_id || '',
+    bank_txn_id: payment.bank_txn_id || '',
+    failure_reason: payment.failure_reason || '',
+  }));
+  const [form, setForm] = useState(initial);
+  const [sync, setSync] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState('');
 
-export default function EditPaymentModal({
-  isOpen,
-  isDark,
-  payment,
-  onClose,
-  onSuccess,
-}: EditPaymentModalProps) {
-  const [loading, setLoading] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('PENDING');
-  const [amount, setAmount] = useState<number>(0);
-  const [amountPaid, setAmountPaid] = useState<number>(0);
-  const [domain, setDomain] = useState<PaymentPurpose>('SOLO_EVENT');
-  const [paymentMode, setPaymentMode] = useState<string>('');
-  const [bankName, setBankName] = useState<string>('');
-  const [atomTxnId, setAtomTxnId] = useState<string>('');
-  const [bankTxnId, setBankTxnId] = useState<string>('');
-  const [failureReason, setFailureReason] = useState<string>('');
-  const [syncRegistration, setSyncRegistration] = useState<boolean>(true);
+  const set = (name: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setForm((previous) => ({ ...previous, [name]: event.target.value }));
+  const changed = (Object.keys(form) as (keyof typeof form)[]).filter((name) => form[name].trim() !== initial[name]);
 
-  useEffect(() => {
-    if (payment) {
-      setPaymentStatus(payment.payment_status || 'PENDING');
-      setAmount(payment.amount || 0);
-      setAmountPaid(payment.amount_paid ?? payment.amount ?? 0);
-      setDomain(payment.domain || 'SOLO_EVENT');
-      setPaymentMode(payment.payment_mode || '');
-      setBankName(payment.bank_name || '');
-      setAtomTxnId(payment.atom_txn_id || '');
-      setBankTxnId(payment.bank_txn_id || '');
-      setFailureReason(payment.failure_reason || '');
-      setSyncRegistration(true);
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const payload: AdminUpdatePaymentPayload = { sync_registration: sync };
+    for (const name of changed) {
+      const value = form[name].trim();
+      if (name === 'amount' || name === 'amount_paid') {
+        const amount = Number(value);
+        if (value === '' || !Number.isFinite(amount) || amount < 0) { setProblem('Amounts must be numbers, 0 or more.'); return; }
+        payload[name] = amount;
+      } else if (name === 'payment_status') payload.payment_status = value as PaymentStatus;
+      else if (name === 'domain') payload.domain = value as PaymentPurpose;
+      else payload[name] = value;
     }
-  }, [payment]);
-
-  if (!isOpen || !payment) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
+    setSaving(true);
+    setProblem('');
     try {
-      const payload: AdminUpdatePaymentPayload = {
-        payment_status: paymentStatus,
-        amount: Number(amount),
-        amount_paid: Number(amountPaid),
-        domain,
-        payment_mode: paymentMode.trim() || undefined,
-        bank_name: bankName.trim() || undefined,
-        atom_txn_id: atomTxnId.trim() || undefined,
-        bank_txn_id: bankTxnId.trim() || undefined,
-        failure_reason: failureReason.trim() || undefined,
-        sync_registration: syncRegistration,
-      };
-
       const res = await adminUpdatePayment(payment.paymentId, payload);
-      toast.success(res.message || 'Payment updated successfully');
-      onSuccess();
-      onClose();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to update payment');
-    } finally {
-      setLoading(false);
+      toast.success(res.message || 'Payment saved.');
+      onSaved();
+    } catch (error) {
+      setProblem(errorText(error, 'The payment could not be saved.'));
+      setSaving(false);
     }
   };
 
+  const input = (name: keyof typeof form, title: string, mono = false) => (
+    <div><label className={label} htmlFor={`ep-${name}`}>{title}</label><input id={`ep-${name}`} value={form[name]} onChange={set(name)} className={`${control} w-full ${mono ? 'font-mono' : ''}`} /></div>
+  );
+  const money = (name: 'amount' | 'amount_paid', title: string) => (
+    <div><label className={`${label} ${initial[name] ? 'needed' : ''}`} htmlFor={`ep-${name}`}>{title}</label><input id={`ep-${name}`} type="number" aria-required={Boolean(initial[name])} min="0" step="any" inputMode="decimal" value={form[name]} onChange={set(name)} className={`${control} w-full`} /></div>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div
-        className={`w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border p-6 shadow-2xl transition-all ${
-          isDark ? 'bg-gray-900 border-gray-700 text-white' : 'bg-white border-gray-200 text-gray-900'
-        }`}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-800">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500">
-              <FiDollarSign size={18} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold">Edit Payment Details</h3>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black uppercase bg-amber-500/10 text-amber-500 border border-amber-500/30">
-                  <FiShield size={10} /> Super Admin
-                </span>
-              </div>
-              <p className={`text-xs font-mono ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                {payment.paymentId} {payment.full_name ? `• ${payment.full_name}` : ''}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className={`p-2 rounded-xl border transition-colors ${
-              isDark ? 'bg-gray-800 border-gray-700 hover:bg-gray-700 text-gray-400' : 'bg-gray-50 border-gray-200 hover:bg-gray-100 text-gray-500'
-            }`}
-          >
-            <FiX size={16} />
-          </button>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="space-y-4 pt-4">
-          {/* Status & Domain */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Payment Status
-              </label>
-              <select
-                value={paymentStatus}
-                onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
-                className={`w-full px-3 py-2 text-sm rounded-xl border outline-none font-medium ${
-                  isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-                }`}
-              >
-                {PAYMENT_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Domain / Purpose
-              </label>
-              <select
-                value={domain}
-                onChange={(e) => setDomain(e.target.value as PaymentPurpose)}
-                className={`w-full px-3 py-2 text-sm rounded-xl border outline-none font-medium ${
-                  isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-                }`}
-              >
-                {DOMAINS.map((dom) => (
-                  <option key={dom} value={dom}>
-                    {dom.replace('_', ' ')}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Amount & Amount Paid */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Expected Amount (₹)
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
-                required
-                className={`w-full px-3 py-2 text-sm rounded-xl border outline-none font-medium ${
-                  isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-                }`}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Amount Paid (₹)
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={amountPaid}
-                onChange={(e) => setAmountPaid(Number(e.target.value))}
-                className={`w-full px-3 py-2 text-sm rounded-xl border outline-none font-medium ${
-                  isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-                }`}
-              />
-            </div>
-          </div>
-
-          {/* Payment Mode & Bank Name */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Payment Mode
-              </label>
-              <input
-                type="text"
-                value={paymentMode}
-                onChange={(e) => setPaymentMode(e.target.value)}
-                placeholder="UPI, Net Banking, Card, Cash..."
-                className={`w-full px-3 py-2 text-sm rounded-xl border outline-none font-medium ${
-                  isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-                }`}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Bank Name
-              </label>
-              <input
-                type="text"
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                placeholder="HDFC, SBI, ICICI, etc."
-                className={`w-full px-3 py-2 text-sm rounded-xl border outline-none font-medium ${
-                  isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-                }`}
-              />
-            </div>
-          </div>
-
-          {/* Gateway Txn ID & Bank Txn ID */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Atom / Gateway Txn ID
-              </label>
-              <input
-                type="text"
-                value={atomTxnId}
-                onChange={(e) => setAtomTxnId(e.target.value)}
-                placeholder="Gateway ID from provider"
-                className={`w-full px-3 py-2 text-sm font-mono rounded-xl border outline-none font-medium ${
-                  isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-                }`}
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                Bank Txn ID / UTR
-              </label>
-              <input
-                type="text"
-                value={bankTxnId}
-                onChange={(e) => setBankTxnId(e.target.value)}
-                placeholder="Bank RRN / UTR number"
-                className={`w-full px-3 py-2 text-sm font-mono rounded-xl border outline-none font-medium ${
-                  isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-                }`}
-              />
-            </div>
-          </div>
-
-          {/* Failure Reason */}
-          <div className="space-y-1">
-            <label className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-              Failure Reason / Note
-            </label>
-            <input
-              type="text"
-              value={failureReason}
-              onChange={(e) => setFailureReason(e.target.value)}
-              placeholder="e.g. User cancelled, Insufficient funds, or Admin Manual Override"
-              className={`w-full px-3 py-2 text-sm rounded-xl border outline-none font-medium ${
-                isDark ? 'bg-gray-800 border-gray-700 text-white focus:border-blue-500' : 'bg-gray-50 border-gray-200 text-gray-900 focus:border-blue-500'
-              }`}
-            />
-          </div>
-
-          {/* Sync Registration Checkbox */}
-          <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
-              id="syncRegCheckbox"
-              checked={syncRegistration}
-              onChange={(e) => setSyncRegistration(e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-            />
-            <label htmlFor="syncRegCheckbox" className={`text-xs font-semibold cursor-pointer ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-              Sync payment status with linked event registration (if exists)
-            </label>
-          </div>
-
-          {/* Form Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-800">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors ${
-                isDark ? 'bg-gray-800 border-gray-700 hover:bg-gray-700 text-gray-300' : 'bg-gray-100 border-gray-200 hover:bg-gray-200 text-gray-700'
-              }`}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all disabled:opacity-50"
-            >
-              {loading ? (
-                <>
-                  <FiLoader className="animate-spin" size={14} />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <FiCheck size={14} />
-                  Save Payment
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Dialog
+      title="Edit payment"
+      description={<span className="break-all font-mono text-xs">{payment.paymentId}</span>}
+      onClose={onClose}
+      busy={saving}
+      footer={
+        <>
+          <button type="button" className={secondary} onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="submit" form="edit-payment" className={primary} disabled={saving || changed.length === 0}>{saving ? 'Saving' : 'Save'}</button>
+        </>
+      }
+    >
+      <form id="edit-payment" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        {problem && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-300 sm:col-span-2">{problem}</p>}
+        <div><label className={label} htmlFor="ep-status">Status</label><select id="ep-status" value={form.payment_status} onChange={set('payment_status')} className={`${control} w-full`}>{STATUSES.map((value) => <option key={value} value={value}>{words(value)}</option>)}</select></div>
+        <div><label className={label} htmlFor="ep-domain">For</label><select id="ep-domain" value={form.domain} onChange={set('domain')} className={`${control} w-full`}>{PAYMENT_PURPOSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
+        {money('amount', 'Amount (₹)')}
+        {money('amount_paid', 'Amount paid (₹)')}
+        {input('payment_mode', 'Payment method')}
+        {input('bank_name', 'Bank')}
+        {input('atom_txn_id', 'Gateway transaction ID', true)}
+        {input('bank_txn_id', 'Bank transaction ID', true)}
+        <div className="sm:col-span-2"><label className={label} htmlFor="ep-reason">Reason it failed</label><input id="ep-reason" value={form.failure_reason} onChange={set('failure_reason')} className={`${control} w-full`} /></div>
+        <label className="flex items-start gap-2.5 text-sm sm:col-span-2">
+          <input type="checkbox" checked={sync} onChange={(event) => setSync(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+          <span>Update the registration too<span className={`${hint} block`}>The event registration or team gets the same payment status.</span></span>
+        </label>
+      </form>
+    </Dialog>
   );
 }

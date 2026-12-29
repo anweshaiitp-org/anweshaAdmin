@@ -1,19 +1,24 @@
 import React, { useMemo } from 'react';
-import { FiAward, FiUser, FiUsers } from 'react-icons/fi';
+import { FiDownload } from 'react-icons/fi';
 import type { AdminFestFormDetail, FestSoloRegistration } from '@/types/fest';
 import type { Event } from '@/types/events';
+import { ROWS, usePaged, useRows } from '@/hooks/usePaged';
+import Pager from '@/components/ui/Pager';
+import RowsSelect from '@/components/ui/RowsSelect';
 import { downloadCsv } from '@/lib/festFormat';
+import { words } from '@/components/ui/Badge';
+import IconButton from '@/components/ui/IconButton';
+import { EmptyState } from '@/components/ui/States';
 import { StatusPill } from '@/components/fest/StatusPill';
-import { festCard, festDivide, festGhostButton, festMuted, festTableHead } from '@/components/fest/styles';
+import { festCard, festDivide, festMuted, festTableHead } from '@/components/fest/styles';
 
 interface FestRegistrationsTabProps {
   formId: string;
   detail: AdminFestFormDetail;
   events: Event[];
-  dark: boolean;
 }
 
-export default function FestRegistrationsTab({ formId, detail, events, dark }: FestRegistrationsTabProps) {
+export default function FestRegistrationsTab({ formId, detail, events }: FestRegistrationsTabProps) {
   const eventName = useMemo(() => {
     const names = new Map(events.map((event) => [event.id, event.name]));
     return (id: string) => names.get(id) || id;
@@ -33,6 +38,8 @@ export default function FestRegistrationsTab({ formId, detail, events, dark }: F
   }, [detail.registrations.solo, eventName]);
 
   const teams = detail.registrations.teams;
+  const [size, setSize] = useRows();
+  const list = usePaged(teams, size, { name: 'teams', stay: true });
 
   const exportCsv = () =>
     downloadCsv(
@@ -45,45 +52,33 @@ export default function FestRegistrationsTab({ formId, detail, events, dark }: F
     );
 
   if (!detail.registrations.solo.length && !teams.length) {
-    return (
-      <div className={`p-12 text-center text-gray-400 ${festCard(dark)}`}>
-        <FiAward className="mx-auto mb-3 text-gray-500" size={32} />
-        <p className="text-base font-semibold">No event registrations yet</p>
-        <p className="text-xs mt-1 text-gray-500">
-          {detail.form.form_type === 'GROUP' ? 'Solo members are registered automatically after payment; teams are formed by the leader.' : 'The leader enters registered members into events from the portal.'}
-        </p>
-      </div>
-    );
+    return <div className={festCard()}><EmptyState title="No event entries yet">{detail.form.form_type === 'GROUP' ? 'Members enter solo events when they have paid. The leader forms the teams.' : 'The leader enters members into events on the website.'}</EmptyState></div>;
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-end">
-        <button type="button" onClick={exportCsv} className={festGhostButton(dark)}>
-          Export CSV
-        </button>
-      </div>
+    <div className="space-y-5">
+      <div className="flex justify-end"><IconButton icon={FiDownload} label="Download as CSV" onClick={exportCsv} /></div>
 
       <section className="space-y-3">
-        <h3 className="flex items-center gap-2 text-sm font-bold"><FiUser size={14} className="text-violet-500" /> Solo registrations ({detail.registrations.solo.length})</h3>
+        <h3 className="text-sm font-semibold">Solo events ({detail.registrations.solo.length})</h3>
         {soloByEvent.length === 0 ? (
-          <p className={`text-sm ${festMuted(dark)}`}>None.</p>
+          <p className={`text-sm ${festMuted()}`}>None.</p>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {soloByEvent.map(([eventId, entries]) => (
-              <div key={eventId} className={`p-4 ${festCard(dark)}`}>
+              <div key={eventId} className={`p-4 ${festCard()}`}>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <p className="text-sm font-bold truncate">{eventName(eventId)}</p>
-                  <span className="text-xs font-semibold text-violet-500">{entries.length}</span>
+                  <p className="text-sm font-semibold truncate">{eventName(eventId)}</p>
+                  <span className="text-xs font-semibold text-ink-2">{entries.length}</span>
                 </div>
-                <ul className={`text-xs ${festDivide(dark)}`}>
+                <ul className={`text-xs ${festDivide()}`}>
                   {entries.map((entry) => (
                     <li key={`${entry.event_id}-${entry.user_id}`} className="flex items-center justify-between gap-2 py-1.5">
                       <span className="min-w-0 truncate">
-                        <span className="font-mono text-violet-500">{entry.anwesha_id}</span>
-                        <span className={festMuted(dark)}> · {memberByAnweshaId.get(entry.anwesha_id)?.full_name || 'Unknown member'}</span>
+                        <span className="font-mono text-ink-2">{entry.anwesha_id}</span>
+                        <span className={festMuted()}> {memberByAnweshaId.get(entry.anwesha_id)?.full_name || 'Unknown member'}</span>
                       </span>
-                      <StatusPill tone={entry.status === 'CONFIRMED' ? 'emerald' : 'amber'} label={entry.status} />
+                      <StatusPill tone={entry.status === 'CONFIRMED' ? 'emerald' : 'amber'} label={words(entry.status)} />
                     </li>
                   ))}
                 </ul>
@@ -94,14 +89,17 @@ export default function FestRegistrationsTab({ formId, detail, events, dark }: F
       </section>
 
       <section className="space-y-3">
-        <h3 className="flex items-center gap-2 text-sm font-bold"><FiUsers size={14} className="text-violet-500" /> Teams ({teams.length})</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Teams ({teams.length})</h3>
+          {teams.length > ROWS[0] && <RowsSelect value={size} onChange={setSize} />}
+        </div>
         {teams.length === 0 ? (
-          <p className={`text-sm ${festMuted(dark)}`}>None.</p>
+          <p className={`text-sm ${festMuted()}`}>None.</p>
         ) : (
-          <div className={`overflow-hidden ${festCard(dark)}`}>
+          <div className={`overflow-hidden ${festCard()}`}>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className={festTableHead(dark)}>
+                <thead className={festTableHead()}>
                   <tr>
                     <th className="py-3 px-4">Team</th>
                     <th className="py-3 px-4">Event</th>
@@ -109,14 +107,14 @@ export default function FestRegistrationsTab({ formId, detail, events, dark }: F
                     <th className="py-3 px-4 text-right">Size</th>
                   </tr>
                 </thead>
-                <tbody className={festDivide(dark)}>
-                  {teams.map((team) => (
+                <tbody className={festDivide()}>
+                  {list.shown.map((team) => (
                     <tr key={team.team_id}>
                       <td className="py-3 px-4 font-semibold">{team.team_name}</td>
                       <td className="py-3 px-4">{eventName(team.event_id)}</td>
                       <td className="py-3 px-4 text-xs">
-                        <span className="font-mono text-violet-500">{team.leader_anwesha_id}</span>
-                        <span className={festMuted(dark)}> · {memberByAnweshaId.get(team.leader_anwesha_id)?.full_name || 'Unknown'}</span>
+                        <span className="font-mono text-ink-2">{team.leader_anwesha_id}</span>
+                        <span className={festMuted()}> {memberByAnweshaId.get(team.leader_anwesha_id)?.full_name || 'Unknown'}</span>
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums">{team.size}</td>
                     </tr>
@@ -126,6 +124,7 @@ export default function FestRegistrationsTab({ formId, detail, events, dark }: F
             </div>
           </div>
         )}
+        <Pager {...list.pager} />
       </section>
     </div>
   );

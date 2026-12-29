@@ -1,99 +1,66 @@
-import React, { useMemo, useState } from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiZap } from 'react-icons/fi';
 import { autoAllotRooms } from '@/lib/accommodationService';
+import { errorText, plural } from '@/lib/format';
 import type { FestAccommodationRequest, Room } from '@/types/accommodation';
 import type { BedGender } from '@/types/fest';
-import ModalShell, { ModalFooter } from './ModalShell';
-import { inputCls, labelCls } from '../utils/styles';
+import { words } from '@/components/ui/Badge';
+import Dialog from '@/components/ui/Dialog';
+import Field from '@/components/ui/Field';
+import { control, primary, secondary } from '@/components/ui/styles';
 
-interface Props {
-  requests: FestAccommodationRequest[];
-  rooms: Room[];
-  isDarkMode: boolean;
-  onClose: () => void;
-  onDone: () => void;
-}
+const GENDERS: BedGender[] = ['MALE', 'FEMALE'];
 
-export default function AutoAllotModal({ requests, rooms, isDarkMode, onClose, onDone }: Props) {
+export default function AutoAllotModal({ requests, rooms, onClose, onDone }: { requests: FestAccommodationRequest[]; rooms: Room[]; onClose: () => void; onDone: () => void }) {
   const [gender, setGender] = useState<'ALL' | BedGender>('ALL');
-  const [submitting, setSubmitting] = useState(false);
+  const [running, setRunning] = useState(false);
+  const plan = GENDERS.filter((item) => gender === 'ALL' || gender === item).map((item) => ({
+    gender: item,
+    waiting: requests.filter((request) => !request.allotted && request.gender === item).length,
+    free: rooms.filter((room) => room.status === 'ACTIVE' && room.gender === item).reduce((sum, room) => sum + Math.max(0, room.total_capacity - room.current_occupancy), 0),
+  }));
+  const total = plan.reduce((sum, item) => sum + Math.min(item.waiting, item.free), 0);
 
-  const preview = useMemo(
-    () =>
-      (['MALE', 'FEMALE'] as BedGender[])
-        .filter((g) => gender === 'ALL' || gender === g)
-        .map((g) => ({
-          gender: g,
-          pending: requests.filter((r) => !r.allotted && r.gender === g).length,
-          freeBeds: rooms
-            .filter((rm) => rm.status === 'ACTIVE' && rm.gender === g)
-            .reduce((sum, rm) => sum + Math.max(0, rm.total_capacity - rm.current_occupancy), 0)
-        })),
-    [requests, rooms, gender]
-  );
-
-  const totalPending = preview.reduce((s, b) => s + b.pending, 0);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (totalPending === 0) return toast.error('No unallotted requests in the selected filter');
-    setSubmitting(true);
-    const id = toast.loading('Running auto-allotment...');
+  const run = async () => {
+    setRunning(true);
     try {
       const res = await autoAllotRooms({ gender: gender === 'ALL' ? undefined : gender });
-      toast.success(res.message || `Allotted ${res.allotted_count} request(s)`, { id, duration: 5000 });
-      onClose();
+      toast.success(res.message || `${plural(res.allotted_count, 'room')} given.`);
       onDone();
-    } catch (err: any) {
-      toast.error(err?.message || 'Auto-allot failed', { id });
-    } finally {
-      setSubmitting(false);
+    } catch (err) {
+      toast.error(errorText(err, 'The rooms could not be given.'));
+      setRunning(false);
     }
   };
 
-  const input = inputCls(isDarkMode);
-
   return (
-    <ModalShell isDarkMode={isDarkMode} maxWidth="max-w-lg">
-      <div className="flex items-center gap-2 mb-1">
-        <FiZap className="text-amber-500" size={20} />
-        <h3 className="text-xl font-black">Auto Allot Rooms</h3>
-      </div>
-      <p className="text-xs text-gray-500 mb-4">
-        Automatically assigns available active rooms matching each person&apos;s gender. Room numbers are not emailed; the help desk gives them out.
-      </p>
-
-      <form onSubmit={submit} className="space-y-4">
-        <div>
-          <label className={labelCls}>Gender</label>
-          <select value={gender} onChange={(e) => setGender(e.target.value as any)} className={input}>
-            <option value="ALL">All (Male &amp; Female)</option>
-            <option value="MALE">Male Only</option>
-            <option value="FEMALE">Female Only</option>
-          </select>
-        </div>
-
-        <div className={`p-3.5 rounded-2xl border text-xs space-y-2 ${isDarkMode ? 'bg-gray-900/60 border-gray-700' : 'bg-gray-50 border-gray-200'}`}>
-          <p className="font-bold uppercase tracking-wider text-gray-500 text-[11px]">Capacity Check</p>
-          {preview.map((b) => (
-            <div key={b.gender} className="flex items-center justify-between">
-              <span className="font-bold">{b.gender}</span>
-              <span>
-                <strong className="text-amber-600">{b.pending}</strong> pending /{' '}
-                <strong className={b.freeBeds < b.pending ? 'text-rose-500' : 'text-emerald-600'}>{b.freeBeds}</strong> beds free
-              </span>
-            </div>
+    <Dialog
+      title="Give rooms automatically"
+      description="Fills open rooms with the people who wait, by gender. Room numbers are not emailed."
+      onClose={onClose}
+      busy={running}
+      footer={
+        <>
+          <button type="button" className={secondary} onClick={onClose} disabled={running}>Cancel</button>
+          <button type="button" className={primary} onClick={() => void run()} disabled={running || total === 0}>{running ? 'Working' : total === 0 ? 'Nothing to give' : `Give ${plural(total, 'bed')}`}</button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field title="For">
+          <select value={gender} onChange={(event) => setGender(event.target.value as typeof gender)} className={`${control} w-full`}><option value="ALL">Everyone</option><option value="MALE">Male</option><option value="FEMALE">Female</option></select>
+        </Field>
+        <ul className="divide-y divide-line rounded-lg border border-line">
+          {plan.map((item) => (
+            <li key={item.gender} className="flex justify-between px-3.5 py-2.5 text-sm">
+              <span className="font-medium">{words(item.gender)}</span>
+              <span className="tabular-nums text-ink-2">{item.waiting} waiting, <span className={item.free < item.waiting ? 'font-medium text-rose-600 dark:text-rose-400' : ''}>{plural(item.free, 'bed')} free</span></span>
+            </li>
           ))}
-        </div>
-
-        <ModalFooter
-          onCancel={onClose}
-          submitting={submitting}
-          submitLabel={`Run Auto Allot (${totalPending})`}
-          submittingLabel="Allotting..."
-        />
-      </form>
-    </ModalShell>
+        </ul>
+      </div>
+    </Dialog>
   );
 }

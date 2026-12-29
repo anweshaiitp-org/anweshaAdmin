@@ -264,7 +264,7 @@ export async function exitEveryoneInside(
 
 export async function adminEditRegistration(
   payload: AdminEditRegistrationPayload
-): Promise<{ success: boolean; message: string; data?: any }> {
+): Promise<{ success: boolean; message: string; data?: unknown }> {
   const res = await fetch(BASE, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -294,4 +294,16 @@ export async function adminDeleteRegistration(
   }
 
   return res.json();
+}
+
+/** The backend gives at most 50 registrations at a time, so a longer page is put together from several. */
+const MOST_AT_ONCE = 50;
+
+export async function registrationPage<T extends { data: unknown[]; total_registrations: number; total_pages: number }>(
+  load: (page: number, limit: number) => Promise<T>, page: number, size: number
+): Promise<T> {
+  if (size <= MOST_AT_ONCE) return load(page, size);
+  const parts = Math.ceil(size / MOST_AT_ONCE);
+  const answers = await Promise.all(Array.from({ length: parts }, (_, index) => load((page - 1) * parts + index + 1, MOST_AT_ONCE)));
+  return { ...answers[0], data: answers.flatMap((answer) => answer.data), total_pages: Math.ceil(answers[0].total_registrations / size) };
 }

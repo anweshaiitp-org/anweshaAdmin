@@ -3,7 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { CredentialsSignin } from "next-auth";
 import type { LoginResponse } from "@/types/api";
 
-const NEXTAUTH_URL = process.env.NEXTAUTH_URL;
+const BACKEND_URL = (process.env.BACKEND_URL || "").trim().replace(/\/+$/, "");
 
 
 class LoginError extends CredentialsSignin {
@@ -37,7 +37,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         let response: Response;
 
         try {
-          response = await fetch(`${NEXTAUTH_URL}/api/admin/login`, {
+          response = await fetch(`${BACKEND_URL}/auth/admin/login`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

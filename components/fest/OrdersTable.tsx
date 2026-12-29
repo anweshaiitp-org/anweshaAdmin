@@ -32,7 +32,7 @@ export const summarizeItems = (order: AdminFestOrder) => {
   if (beds) parts.push(`${beds} bed${beds === 1 ? '' : 's'}`);
   if (fees) parts.push(`${fees} event fee${fees === 1 ? '' : 's'}`);
   if (workshops) parts.push(`${workshops} workshop${workshops === 1 ? '' : 's'}`);
-  return parts.join(' · ') || `${order.items.length} items`;
+  return parts.join(', ') || `${order.items.length} items`;
 };
 
 const describeWorkshops = (order: AdminFestOrder) =>
@@ -52,19 +52,19 @@ function OrderRow({ order, dark, canManage, onOpen, onUpdated, paymentDueAt, sho
   return (
     <tr
       onClick={() => onOpen(order)}
-      className={`cursor-pointer transition-colors ${festRowHover(dark)} ${order.status === 'REFUND_REQUIRED' || hasNotes ? (dark ? 'bg-rose-950/20' : 'bg-rose-50/60') : ''}`}
+      className={`transition-colors ${festRowHover(dark)} ${order.status === 'REFUND_REQUIRED' || hasNotes ? ('bg-rose-50/60') : ''}`}
     >
       <td className="py-3 px-4 align-top">
         <div className="font-mono text-xs font-semibold">{order.order_id}</div>
-        <div className={`text-[11px] mt-0.5 ${festMuted(dark)}`}>{formatIST(order.created_at)}</div>
-        <div className={`text-[11px] ${festMuted(dark)}`}>
+        <div className={`text-xs mt-0.5 ${festMuted(dark)}`}>{formatIST(order.created_at)}</div>
+        <div className={`text-xs ${festMuted(dark)}`}>
           {CHANNEL_LABELS[order.channel] || order.channel}
-          {order.coupon_code && <span className="ml-1 font-mono text-violet-500">· {order.coupon_code}</span>}
+          {order.coupon_code && <span className="ml-1 font-mono text-ink-2">{order.coupon_code}</span>}
         </div>
       </td>
       {showPayer && (
         <td className="py-3 px-4 align-top text-xs">
-          <div className="font-mono font-semibold text-violet-500">{order.payer_anwesha_id || '—'}</div>
+          <div className="font-mono font-semibold text-ink-2">{order.payer_anwesha_id || '—'}</div>
           <div className={`truncate max-w-[200px] ${festMuted(dark)}`} title={order.payer_email}>{order.payer_email}</div>
         </td>
       )}
@@ -79,7 +79,7 @@ function OrderRow({ order, dark, canManage, onOpen, onUpdated, paymentDueAt, sho
         )}
       </td>
       <td className="py-3 px-4 align-top text-xs">
-        <div className="font-bold text-sm tabular-nums">{formatINR(order.total_amount)}</div>
+        <div className="font-semibold text-sm tabular-nums">{formatINR(order.total_amount)}</div>
         {order.discount_amount > 0 && (
           <div className={`tabular-nums ${festMuted(dark)}`}>
             {formatINR(order.gross_amount)} − {formatINR(order.discount_amount)}
@@ -91,7 +91,7 @@ function OrderRow({ order, dark, canManage, onOpen, onUpdated, paymentDueAt, sho
           <OrderStatusPill status={order.status} />
           {overdue && <StatusPill tone="rose" label="Overdue" />}
           {hasNotes && (
-            <span title={order.refund_notes?.join('\n')} className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-500">
+            <span title={order.refund_notes?.join('\n')} className="inline-flex items-center gap-1 text-xs font-semibold text-rose-500">
               <FiAlertTriangle size={12} /> Refund note
             </span>
           )}
@@ -115,7 +115,7 @@ function OrderRow({ order, dark, canManage, onOpen, onUpdated, paymentDueAt, sho
       <td className="py-3 px-4 align-top">
         <FulfillmentPill state={order.fulfillment_state} title={order.fulfillment_error} />
         {Boolean(order.fulfillment_attempts) && (
-          <div className={`text-[11px] mt-1 ${festMuted(dark)}`}>{order.fulfillment_attempts} attempt{order.fulfillment_attempts === 1 ? '' : 's'}</div>
+          <div className={`text-xs mt-1 ${festMuted(dark)}`}>{order.fulfillment_attempts} attempt{order.fulfillment_attempts === 1 ? '' : 's'}</div>
         )}
       </td>
       <td className="py-3 px-4 align-top text-right" onClick={(event) => event.stopPropagation()}>

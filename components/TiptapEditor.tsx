@@ -1,161 +1,57 @@
 'use client';
 
-import { useEditor, EditorContent } from '@tiptap/react';
+import React from 'react';
+import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from 'tiptap-markdown';
-import { 
-  FiBold, 
-  FiItalic, 
-  FiList, 
-  FiMessageSquare, 
-  FiMinus 
-} from 'react-icons/fi';
+import { FiBold, FiItalic, FiList, FiMessageSquare, FiMinus } from 'react-icons/fi';
 
-interface TiptapEditorProps {
-  content: string;
-  onChange: (content: string) => void;
-  isDarkMode: boolean;
+function Tool({ name, active = false, onClick, children }: { name: string; active?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={name} data-tip={name} aria-pressed={active} onClick={onClick}
+      className={`flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-sm font-medium transition-colors ${active ? 'bg-accent-soft text-accent-ink' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'}`}>
+      {children}
+    </button>
+  );
 }
 
-const MenuBar = ({ editor, isDarkMode }: { editor: any; isDarkMode: boolean }) => {
-  if (!editor) return null;
-
-  const btnClass = (isActive: boolean) =>
-    `p-2 rounded transition-colors flex items-center justify-center font-bold text-sm min-w-[32px] ${
-      isActive
-        ? isDarkMode
-          ? 'bg-blue-600 text-white'
-          : 'bg-[#DBEAFE] text-[#2563EB]'
-        : isDarkMode
-        ? 'text-gray-400 hover:bg-gray-700'
-        : 'text-gray-600 hover:bg-gray-100'
-    }`;
-
+function Tools({ editor }: { editor: Editor }) {
+  const on = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      h1: e.isActive('heading', { level: 1 }), h2: e.isActive('heading', { level: 2 }), h3: e.isActive('heading', { level: 3 }),
+      bold: e.isActive('bold'), italic: e.isActive('italic'), bullets: e.isActive('bulletList'), numbers: e.isActive('orderedList'), quote: e.isActive('blockquote'),
+    }),
+  });
+  const run = () => editor.chain().focus();
   return (
-    <div
-      className={`flex flex-wrap gap-2 p-2 border-b ${
-        isDarkMode ? 'border-gray-700 bg-gray-800' : 'border-[#EFF6FF] bg-gray-50'
-      } rounded-t-xl`}
-    >
-      {/* Headings */}
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-        className={btnClass(editor.isActive('heading', { level: 1 }))}
-        title="Heading 1"
-      >
-        H1
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-        className={btnClass(editor.isActive('heading', { level: 2 }))}
-        title="Heading 2"
-      >
-        H2
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-        className={btnClass(editor.isActive('heading', { level: 3 }))}
-        title="Heading 3"
-      >
-        H3
-      </button>
-
-      <div className={`w-px h-6 my-auto ${isDarkMode ? 'bg-gray-600' : 'bg-gray-300'}`}></div>
-
-      {/* Text Formatting */}
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().toggleBold().run()}
-        className={btnClass(editor.isActive('bold'))}
-        title="Bold"
-      >
-        <FiBold size={16} />
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().toggleItalic().run()}
-        className={btnClass(editor.isActive('italic'))}
-        title="Italic"
-      >
-        <FiItalic size={16} />
-      </button>
-
-      <div className={`w-px h-6 my-auto ${isDarkMode ? 'bg-gray-600' : 'bg-gray-300'}`}></div>
-
-      {/* Lists & Blocks */}
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().toggleBulletList().run()}
-        className={btnClass(editor.isActive('bulletList'))}
-        title="Bullet List"
-      >
-        <FiList size={16} />
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        className={btnClass(editor.isActive('orderedList'))}
-        title="Ordered List"
-      >
-        1.
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().toggleBlockquote().run()}
-        className={btnClass(editor.isActive('blockquote'))}
-        title="Blockquote"
-      >
-        <FiMessageSquare size={16} />
-      </button>
-      <button
-        type="button"
-        onClick={() => editor.chain().focus().setHorizontalRule().run()}
-        className={btnClass(false)}
-        title="Divider Line"
-      >
-        <FiMinus size={16} />
-      </button>
+    <div className="flex flex-wrap gap-0.5 border-b border-line p-1.5">
+      <Tool name="Large heading" active={on.h1} onClick={() => run().toggleHeading({ level: 1 }).run()}>H1</Tool>
+      <Tool name="Medium heading" active={on.h2} onClick={() => run().toggleHeading({ level: 2 }).run()}>H2</Tool>
+      <Tool name="Small heading" active={on.h3} onClick={() => run().toggleHeading({ level: 3 }).run()}>H3</Tool>
+      <Tool name="Bold" active={on.bold} onClick={() => run().toggleBold().run()}><FiBold size={15} /></Tool>
+      <Tool name="Italic" active={on.italic} onClick={() => run().toggleItalic().run()}><FiItalic size={15} /></Tool>
+      <Tool name="Bullets" active={on.bullets} onClick={() => run().toggleBulletList().run()}><FiList size={16} /></Tool>
+      <Tool name="Numbers" active={on.numbers} onClick={() => run().toggleOrderedList().run()}>1.</Tool>
+      <Tool name="Quote" active={on.quote} onClick={() => run().toggleBlockquote().run()}><FiMessageSquare size={15} /></Tool>
+      <Tool name="Line" onClick={() => run().setHorizontalRule().run()}><FiMinus size={16} /></Tool>
     </div>
   );
-};
+}
 
-export default function TiptapEditor({ content, onChange, isDarkMode }: TiptapEditorProps) {
+/** Text with headings, lists and quotes. Pasted Markdown is turned into formatted text. */
+export default function TiptapEditor({ content, onChange }: { content: string; onChange: (content: string) => void }) {
   const editor = useEditor({
-    extensions: [
-      StarterKit,
-      Markdown, // This magical extension automatically parses pasted markdown!
-    ],
-    content: content,
-    onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
-    },
-    editorProps: {
-      attributes: {
-        // prose classes style the H1, blockquotes, and lists properly
-        class: `prose max-w-none p-4 min-h-[150px] outline-none ${
-          isDarkMode 
-            ? 'prose-invert prose-p:text-gray-300 prose-headings:text-white prose-strong:text-white' 
-            : 'prose-p:text-gray-700 prose-headings:text-gray-900 prose-strong:text-gray-900'
-        }`,
-      },
-    },
+    extensions: [StarterKit, Markdown],
+    content,
+    immediatelyRender: false,
+    onUpdate: ({ editor: current }) => onChange(current.getHTML()),
+    editorProps: { attributes: { 'aria-label': 'Description', class: 'prose prose-sm max-w-none min-h-40 px-3.5 py-3 outline-none dark:prose-invert' } },
   });
-
   return (
-    <div
-      className={`border-2 rounded-xl overflow-hidden transition-colors ${
-        isDarkMode
-          ? 'border-gray-700 bg-gray-800 focus-within:border-blue-500'
-          : 'border-[#EFF6FF] bg-white focus-within:border-[#2563EB]'
-      }`}
-    >
-      <MenuBar editor={editor} isDarkMode={isDarkMode} />
-      <div className="max-h-[400px] overflow-y-auto cursor-text" onClick={() => editor?.commands.focus()}>
-        <EditorContent editor={editor} />
-      </div>
+    <div className="overflow-hidden rounded-lg border border-line-strong bg-surface transition-colors focus-within:border-accent">
+      {editor && <Tools editor={editor} />}
+      <div className="max-h-96 min-h-40 cursor-text overflow-y-auto" onClick={() => editor?.commands.focus()}><EditorContent editor={editor} /></div>
     </div>
   );
 }

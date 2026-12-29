@@ -36,7 +36,7 @@ export const RegistrationStatusPill = ({ status }: { status: WorkshopRegistratio
 
 export function LiveBadge() {
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-rose-500/40 bg-rose-500/15 text-rose-500 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-rose-500/40 bg-rose-500/15 text-rose-500 text-xs font-semibold whitespace-nowrap">
       <span className="relative flex h-2 w-2">
         <span className="absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75 animate-ping" />
         <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" />
@@ -46,7 +46,7 @@ export function LiveBadge() {
   );
 }
 
-export function ModeFees({ workshop, dark }: { workshop: Pick<AdminWorkshop, 'modes' | 'online_fee' | 'offline_fee'>; dark: boolean }) {
+export function ModeFees({ workshop }: { workshop: Pick<AdminWorkshop, 'modes' | 'online_fee' | 'offline_fee'>; }) {
   const offered = WORKSHOP_MODES.filter((mode) => workshop.modes.includes(mode));
   if (!offered.length) return <span className="text-xs font-semibold text-rose-500">No modes offered</span>;
   return (
@@ -54,10 +54,10 @@ export function ModeFees({ workshop, dark }: { workshop: Pick<AdminWorkshop, 'mo
       {offered.map((mode) => (
         <span
           key={mode}
-          className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs ${dark ? 'border-gray-700 bg-gray-900/60' : 'border-gray-200 bg-gray-50'}`}
+          className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs border-line bg-surface-2"
         >
           <WorkshopModePill mode={mode} />
-          <span className="font-bold tabular-nums">{formatINR(workshopFee(workshop, mode))}</span>
+          <span className="font-semibold tabular-nums">{formatINR(workshopFee(workshop, mode))}</span>
         </span>
       ))}
     </div>
@@ -81,17 +81,17 @@ export function PaymentLinkTag({ url }: { url: string | null }) {
   );
 }
 
-export function WorkshopPoster({ url, title, dark, className = '' }: { url: string | null; title: string; dark: boolean; className?: string }) {
+export function WorkshopPoster({ url, title, className = '' }: { url: string | null; title: string; className?: string }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-xl border shrink-0 ${dark ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-gray-100'} ${className}`}
+      className={`relative overflow-hidden rounded-lg border shrink-0 border-line bg-surface-2 ${className}`}
     >
       {url ? (
         <Image src={url} alt={`${title} poster`} fill unoptimized sizes="160px" className="object-cover" />
       ) : (
-        <div className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 ${dark ? 'text-gray-600' : 'text-gray-400'}`}>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 text-ink-3">
           <FiImage size={24} />
-          <span className="text-[10px] font-semibold uppercase tracking-wider">No poster</span>
+          <span className="text-xs font-semibold">No poster</span>
         </div>
       )}
     </div>

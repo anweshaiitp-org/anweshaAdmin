@@ -71,9 +71,9 @@ export async function updateUserProfile(
   return resData;
 }
 
-export async function fetchUserFullProfile(
+export async function fetchUserFullProfile<T>(
   userId: string
-): Promise<any> {
+): Promise<{ data?: T }> {
   const res = await fetch(
     `${ADMIN_BASE}/${encodeURIComponent(userId)}`,
     {
@@ -224,6 +224,22 @@ export async function fetchUsers(params?: {
   }
 
   return res.json();
+}
+
+/** The backend leaves out where people registered and their stay when more than 50 are asked for at once. */
+const FULL_ROWS = 50;
+
+/** One page of the list with every column filled, however many rows it shows. */
+export async function fetchUserPage(params: Parameters<typeof fetchUsers>[0] & { limit: number }): Promise<UserListResponse> {
+  const first = await fetchUsers({ ...params, limit: Math.min(params.limit, FULL_ROWS) });
+  const users = [...(first.users || [])];
+  let next = first.pagination?.nextLastKey;
+  while (next && users.length < params.limit) {
+    const more = await fetchUsers({ ...params, limit: Math.min(params.limit - users.length, FULL_ROWS), lastKey: next });
+    users.push(...(more.users || []));
+    next = more.pagination?.nextLastKey;
+  }
+  return { ...first, users, pagination: { limit: params.limit, nextLastKey: next } };
 }
 
 // --------------------------------
@@ -423,7 +439,7 @@ export async function sendBroadcastEmail(
   success: boolean;
   message?: string;
 }> {
-  const res = await fetch(`${ADMIN_BASE}/broadcast`, {
+  const res = await fetch('/api/admin/broadcast', {
     method: 'POST',
     headers: getAuthHeaders(),
     body: JSON.stringify({
@@ -445,7 +461,7 @@ export async function sendBroadcastEmail(
   return res.json();
 }
 
-export async function fetchUserDashboard(): Promise<any> {
+export async function fetchUserDashboard<T>(): Promise<{ data?: T }> {
   const res = await fetch(`${ADMIN_BASE}/dashboard`, {
     cache: 'no-store',
     headers: getAuthHeaders()
@@ -465,15 +481,15 @@ export async function fetchUserDashboard(): Promise<any> {
 
 // Submit Manual / Bulk Entry
 export async function submitManualEntry(payload: {
-  records?: any[];
-  users?: any[];
+  records?: object[];
+  users?: object[];
   event_id?: string;
   amount_paid?: number;
   accommodation?: boolean;
   sendVerificationLink?: boolean;
   send_verification_link?: boolean;
   send_document_verification_mail?: boolean;
-} | any[]): Promise<{
+} | object[]): Promise<{
   success: boolean;
   message?: string;
   results?: {
@@ -492,7 +508,7 @@ export async function submitManualEntry(payload: {
       id_upload_requested?: boolean;
       id_card_status?: string | null;
     }>;
-    failedRows: Array<{ record: any; reason: string }>;
+    failedRows: Array<{ record: Record<string, string | undefined>; reason: string }>;
   };
 }> {
   const res = await fetch('/api/admin/manual-entry', {
@@ -564,7 +580,7 @@ export async function submitManualUserDocuments(
     aadhar_id_number: string;
     aadhar_id_file_key: string;
   }
-): Promise<{ success: boolean; message?: string; data?: any }> {
+): Promise<{ success: boolean; message?: string; data?: unknown }> {
   const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/document`, {
     method: 'POST',
     headers: getAuthHeaders(),

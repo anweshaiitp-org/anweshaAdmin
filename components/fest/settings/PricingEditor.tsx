@@ -16,10 +16,10 @@ interface PricingEditorProps {
 function PriceField({ label, hint, value, error, dark, disabled, onChange }: { label: string; hint: string; value: string; error?: string; dark: boolean; disabled: boolean; onChange: (value: string) => void }) {
   return (
     <div>
-      <label className={festLabel}>{label}</label>
+      <label className={`${festLabel} needed`}>{label}</label>
       <div className="relative">
         <span className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold ${festMuted(dark)}`}>₹</span>
-        <input
+        <input aria-required
           type="number"
           min={0}
           max={100000}
@@ -31,7 +31,7 @@ function PriceField({ label, hint, value, error, dark, disabled, onChange }: { l
           className={festInput(dark, { invalid: Boolean(error), icon: true })}
         />
       </div>
-      {error ? <p className="text-xs font-semibold text-rose-500 mt-1">{error}</p> : <p className={`text-[11px] mt-1 ${festMuted(dark)}`}>{hint}</p>}
+      {error ? <p className="text-xs font-semibold text-rose-500 mt-1">{error}</p> : <p className={`text-xs mt-1 ${festMuted(dark)}`}>{hint}</p>}
     </div>
   );
 }

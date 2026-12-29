@@ -25,7 +25,7 @@ const openOnEnter = (payment: AdminExternalPayment, onOpen: (payment: AdminExter
 function ProofHints({ payment, dark }: { payment: AdminExternalPayment; dark: boolean }) {
   if (!payment.has_screenshot && !payment.payer_note) return null;
   return (
-    <span className={`inline-flex items-center gap-2 text-[11px] ${festMuted(dark)}`}>
+    <span className={`inline-flex items-center gap-2 text-xs ${festMuted(dark)}`}>
       {payment.has_screenshot && (
         <span className="inline-flex items-center gap-1" title="Screenshot attached">
           <FiImage size={11} /> Screenshot
@@ -52,11 +52,11 @@ function PaymentRow({ payment, dark, onOpen }: { payment: AdminExternalPayment; 
       tabIndex={0}
       onClick={() => onOpen(payment)}
       onKeyDown={openOnEnter(payment, onOpen)}
-      className={`cursor-pointer transition-colors outline-none focus-visible:bg-violet-500/10 ${festRowHover(dark)}`}
+      className={`transition-colors outline-none focus-visible:bg-accent-soft ${festRowHover(dark)}`}
     >
       <td className="py-3 px-4 align-top">
-        <div className={`text-sm ${payment.verification_status === 'SUBMITTED' ? 'font-bold' : 'font-semibold'}`}>{payment.payer?.full_name || 'Unknown payer'}</div>
-        <div className={`text-[11px] font-mono ${muted}`}>{payment.payer?.anwesha_id || payment.user_id}</div>
+        <div className={`text-sm ${payment.verification_status === 'SUBMITTED' ? 'font-semibold' : 'font-semibold'}`}>{payment.payer?.full_name || 'Unknown payer'}</div>
+        <div className={`text-xs font-mono ${muted}`}>{payment.payer?.anwesha_id || payment.user_id}</div>
       </td>
       <td className="py-3 px-4 align-top text-xs">
         <div className="truncate max-w-[220px]" title={payment.payer?.email_id}>{payment.payer?.email_id || '—'}</div>
@@ -64,14 +64,14 @@ function PaymentRow({ payment, dark, onOpen }: { payment: AdminExternalPayment; 
       </td>
       <td className="py-3 px-4 align-top">
         <div className="text-sm font-medium">{payment.label}</div>
-        <div className={`text-[11px] ${muted}`}>
-          {DOMAIN_LABELS[payment.domain] || payment.domain} · <span className="font-mono">{payment.payment_id}</span>
+        <div className={`text-xs ${muted}`}>
+          {DOMAIN_LABELS[payment.domain] || payment.domain}, <span className="font-mono">{payment.payment_id}</span>
         </div>
       </td>
-      <td className="py-3 px-4 align-top text-sm font-bold tabular-nums whitespace-nowrap">{formatINR(payment.amount)}</td>
+      <td className="py-3 px-4 align-top text-sm font-semibold tabular-nums whitespace-nowrap">{formatINR(payment.amount)}</td>
       <td className="py-3 px-4 align-top">
         <div className="flex flex-col items-start gap-1">
-          <CopyValue value={payment.external_payment_id} label="Razorpay ID" dark={dark} />
+          <CopyValue value={payment.external_payment_id} label="Razorpay ID" />
           <ProofHints payment={payment} dark={dark} />
         </div>
       </td>
@@ -96,25 +96,25 @@ function PaymentCard({ payment, dark, onOpen }: { payment: AdminExternalPayment;
       tabIndex={0}
       onClick={() => onOpen(payment)}
       onKeyDown={openOnEnter(payment, onOpen)}
-      className={`p-4 space-y-2 cursor-pointer transition-colors outline-none focus-visible:bg-violet-500/10 ${festRowHover(dark)}`}
+      className={`p-4 space-y-2 transition-colors outline-none focus-visible:bg-accent-soft ${festRowHover(dark)}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-semibold truncate">{payment.payer?.full_name || 'Unknown payer'}</p>
-          <p className={`text-[11px] font-mono truncate ${muted}`}>{payment.payer?.anwesha_id || payment.user_id}</p>
+          <p className={`text-xs font-mono truncate ${muted}`}>{payment.payer?.anwesha_id || payment.user_id}</p>
         </div>
-        <span className="text-sm font-bold tabular-nums shrink-0">{formatINR(payment.amount)}</span>
+        <span className="text-sm font-semibold tabular-nums shrink-0">{formatINR(payment.amount)}</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <VerificationPill payment={payment} />
         <span className={`text-xs ${muted}`}>{payment.label}</span>
       </div>
       <p className={`text-xs truncate ${muted}`}>
-        {payment.payer?.email_id || '—'} · <span className="font-mono">{payment.payer?.phone_number || '—'}</span>
+        {payment.payer?.email_id || '—'}, <span className="font-mono">{payment.payer?.phone_number || '—'}</span>
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <CopyValue value={payment.external_payment_id} label="Razorpay ID" dark={dark} fallback="No Razorpay ID yet" />
-        <span className={`text-[11px] ${muted}`}>
+        <CopyValue value={payment.external_payment_id} label="Razorpay ID" fallback="No Razorpay ID yet" />
+        <span className={`text-xs ${muted}`}>
           <ActivityTime payment={payment} />
         </span>
       </div>

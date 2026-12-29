@@ -20,24 +20,24 @@ export default function WorkshopSummaryCard({ workshop, dark, onUpdated }: Works
   return (
     <section className={`p-4 md:p-5 space-y-4 ${festCard(dark)}`}>
       <div className="flex flex-col sm:flex-row gap-4">
-        <WorkshopPoster url={workshop.poster_url} title={workshop.title} dark={dark} className="w-full max-w-[160px] sm:w-36 aspect-[3/4]" />
+        <WorkshopPoster url={workshop.poster_url} title={workshop.title} className="w-full max-w-[160px] sm:w-36 aspect-[3/4]" />
         <div className="flex-1 min-w-0 space-y-3">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold leading-tight break-words">{workshop.title}</h2>
+              <h2 className="text-xl font-semibold leading-tight break-words">{workshop.title}</h2>
               <WorkshopStatusPill status={workshop.status} />
               {workshop.meeting_live && <LiveBadge />}
             </div>
             <WorkshopMeta workshop={workshop} dark={dark} />
-            {workshop.summary && <p className={`text-sm ${dark ? 'text-gray-300' : 'text-gray-600'}`}>{workshop.summary}</p>}
+            {workshop.summary && <p className="text-sm text-ink-2">{workshop.summary}</p>}
           </div>
-          <ModeFees workshop={workshop} dark={dark} />
+          <ModeFees workshop={workshop} />
           <PaymentLinkTag url={workshop.payment_link} />
           <WorkshopStatsRow workshop={workshop} dark={dark} />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <WorkshopStatusSwitch workshop={workshop} dark={dark} onUpdated={onUpdated} />
-            <p className={`text-[11px] ${muted}`}>
-              <span className="font-mono">{workshop.workshop_id}</span> · Created {formatIST(workshop.created_at)}
+            <WorkshopStatusSwitch workshop={workshop} onUpdated={onUpdated} />
+            <p className={`text-xs ${muted}`}>
+              <span className="font-mono">{workshop.workshop_id}</span>, created {formatIST(workshop.created_at)}
             </p>
           </div>
         </div>

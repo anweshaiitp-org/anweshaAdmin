@@ -1,56 +1,34 @@
 import React from 'react';
-import { FiDownload, FiRefreshCw, FiSearch } from 'react-icons/fi';
-import { festGhostButton, festInput } from '../styles';
+import { FiDownload, FiRefreshCw } from 'react-icons/fi';
+import IconButton from '@/components/ui/IconButton';
+import SearchField from '@/components/ui/SearchField';
 
 interface OrdersToolbarProps {
-  dark: boolean;
   query: string;
   onQuery: (value: string) => void;
-  onRefresh: () => void;
+  onRefresh?: () => void;
   onExport: () => void;
-  refreshing: boolean;
+  refreshing?: boolean;
   canExport: boolean;
   summary: React.ReactNode;
   placeholder?: string;
+  /** More filters, next to the search. */
   children?: React.ReactNode;
 }
 
-export default function OrdersToolbar({
-  dark,
-  query,
-  onQuery,
-  onRefresh,
-  onExport,
-  refreshing,
-  canExport,
-  summary,
-  placeholder = 'Search order ID, payer email, Anwesha ID, reference…',
-  children
-}: OrdersToolbarProps) {
+/** Search, filters and list actions, the same above every fest list. */
+export default function OrdersToolbar({ query, onQuery, onRefresh, onExport, refreshing, canExport, summary, placeholder = 'Order, email, Anwesha ID or reference', children }: OrdersToolbarProps) {
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative w-full md:w-96">
-          <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-          <input
-            value={query}
-            onChange={(event) => onQuery(event.target.value)}
-            placeholder={placeholder}
-            aria-label={placeholder}
-            className={festInput(dark, { icon: true })}
-          />
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className={`text-xs ${dark ? 'text-gray-400' : 'text-gray-500'}`}>{summary}</span>
-          <button type="button" onClick={onExport} disabled={!canExport} className={festGhostButton(dark)}>
-            <FiDownload size={14} /> Export CSV
-          </button>
-          <button type="button" onClick={onRefresh} disabled={refreshing} className={festGhostButton(dark)}>
-            <FiRefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> Refresh
-          </button>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchField value={query} onChange={onQuery} placeholder={placeholder} className="basis-full sm:max-w-xs sm:basis-auto sm:flex-1" />
+        {children}
+        <div className="ml-auto flex gap-2">
+          <IconButton icon={FiDownload} label="Download as CSV" onClick={onExport} disabled={!canExport} />
+          {onRefresh && <IconButton icon={FiRefreshCw} label="Refresh" onClick={onRefresh} disabled={refreshing} spinning={refreshing} />}
         </div>
       </div>
-      {children}
+      <p className="text-sm text-ink-2">{summary}</p>
     </div>
   );
 }
