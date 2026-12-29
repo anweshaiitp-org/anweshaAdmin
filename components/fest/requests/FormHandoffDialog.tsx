@@ -35,7 +35,7 @@ export default function FormHandoffDialog({ dark, request, formId, linked, linki
             <button type="button" onClick={onRetryLink} className={secondary}>Try again</button>
           </div>
         )}
-        <h3 className="text-sm font-semibold">Send the link to the leader</h3>
+        <h3 className="text-sm font-semibold">{request.request_type === 'CONTINGENT' ? 'Send the link to the leader' : 'Send the link to the group'}</h3>
         <FormHandoffPanel request={request} formId={formId} dark={dark} />
       </div>
     </Dialog>

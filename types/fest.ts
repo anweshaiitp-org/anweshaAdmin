@@ -35,7 +35,6 @@ export interface FestConfig {
   accommodation_price: number;
   passes_on_sale: boolean;
   accommodation_on_sale: boolean;
-  require_aadhar_for_passes: boolean;
   event_day_entry: boolean;
   tickets_on_dashboard?: boolean;
   allow_reentry?: boolean;
@@ -51,7 +50,6 @@ export interface FestConfigUpdate {
   accommodation_price?: number;
   passes_on_sale?: boolean;
   accommodation_on_sale?: boolean;
-  require_aadhar_for_passes?: boolean;
   event_day_entry?: boolean;
   tickets_on_dashboard?: boolean;
   allow_reentry?: boolean;
@@ -164,6 +162,7 @@ export interface FestFormMember {
   college_id_number: string;
   aadhar_number?: string;
   aadhar_uploaded: boolean;
+  college_id_uploaded?: boolean;
   pass_tier?: PassTier;
   accommodation?: boolean;
   order_id?: string;
@@ -221,6 +220,7 @@ export interface EntitlementLookup {
 }
 
 export interface AdminFestFormMember extends FestFormMember {
+  is_leader?: boolean;
   entitlement: EntitlementView | null;
 }
 
@@ -238,9 +238,7 @@ export interface AdminFestForm {
   is_prepaid: boolean;
   allow_pay_later: boolean;
   payment_due_at?: string;
-  require_aadhar: boolean;
   allow_accommodation: boolean;
-  coupons_enabled: boolean;
   expires_at?: string;
   leader_email?: string;
   transaction_id?: string;
@@ -259,7 +257,8 @@ export interface FestTeamRegistration {
   event_id: string;
   team_name: string;
   size: number;
-  leader_anwesha_id: string;
+  /** Missing for the team of a group form. */
+  leader_anwesha_id?: string;
 }
 
 export interface AdminFestFormDetail {

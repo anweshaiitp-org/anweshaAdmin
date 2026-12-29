@@ -99,6 +99,7 @@ function RequestActions({ request, dark, eventsLoading, onUpdated, onCreateForm 
 function DrawerBody({ request, dark, canManage, eventsLoading, onUpdated, onCreateForm }: Omit<PanelProps, 'onClose'>) {
   const contactMailto = leaderContactMailto(request);
   const tel = `tel:${request.leader_phone}`;
+  const who = request.request_type === 'CONTINGENT' ? 'leader' : 'contact person';
 
   return (
     <div className="space-y-6">
@@ -118,7 +119,7 @@ function DrawerBody({ request, dark, canManage, eventsLoading, onUpdated, onCrea
         </DrawerSection>
       )}
 
-      <DrawerSection title="Leader">
+      <DrawerSection title={request.request_type === 'CONTINGENT' ? 'Leader' : 'Contact person'}>
         <div className={`p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 ${festInner(dark)}`}>
           <DrawerField dark={dark} label="Name" value={request.leader_name} />
           <DrawerField dark={dark} label="Email" value={<a href={contactMailto} className={linkClass}>{request.leader_email}</a>} />
@@ -128,10 +129,10 @@ function DrawerBody({ request, dark, canManage, eventsLoading, onUpdated, onCrea
         </div>
         <div className="flex flex-wrap gap-2">
           <a href={contactMailto} className={festGhostButton(dark)}>
-            <FiMail size={14} /> Email leader
+            <FiMail size={14} /> Email {who}
           </a>
           <a href={tel} className={festGhostButton(dark)}>
-            <FiPhone size={14} /> Call leader
+            <FiPhone size={14} /> Call {who}
           </a>
         </div>
       </DrawerSection>

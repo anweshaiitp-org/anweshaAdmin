@@ -59,7 +59,10 @@ export default function FormHandoffPanel({ request, formId, dark }: FormHandoffP
         </Link>
       </div>
       <p className={`text-xs leading-relaxed ${festMuted(dark)}`}>
-        The email opens in your mail app, addressed to {request.leader_email}, with the link and the steps: open the link, fill in the leader details, check the inbox for login details, set a new password, then add members.
+        The email opens in your mail app, addressed to {request.leader_email}, with the link and the steps:{' '}
+        {request.request_type === 'CONTINGENT'
+          ? 'open the link, fill in the leader details, check the inbox for login details, set a new password, then add members.'
+          : 'share the link with every member, and each of them fills in the form alone.'}
       </p>
     </div>
   );

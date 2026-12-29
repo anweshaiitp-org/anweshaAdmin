@@ -37,6 +37,7 @@ export default function FestRegistrationsTab({ formId, detail, events }: FestReg
     return Array.from(groups.entries()).sort((a, b) => eventName(a[0]).localeCompare(eventName(b[0])));
   }, [detail.registrations.solo, eventName]);
 
+  const group = detail.form.form_type === 'GROUP';
   const teams = detail.registrations.teams;
   const [size, setSize] = useRows();
   const list = usePaged(teams, size, { name: 'teams', stay: true });
@@ -47,12 +48,12 @@ export default function FestRegistrationsTab({ formId, detail, events }: FestReg
       ['Type', 'Event', 'Event ID', 'Team', 'Anwesha ID', 'Name', 'Status / Size'],
       [
         ...detail.registrations.solo.map((entry) => ['Solo', eventName(entry.event_id), entry.event_id, '', entry.anwesha_id, memberByAnweshaId.get(entry.anwesha_id)?.full_name || '', entry.status]),
-        ...teams.map((team) => ['Team', eventName(team.event_id), team.event_id, team.team_name, team.leader_anwesha_id, memberByAnweshaId.get(team.leader_anwesha_id)?.full_name || '', team.size])
+        ...teams.map((team) => ['Team', eventName(team.event_id), team.event_id, team.team_name, team.leader_anwesha_id || '', memberByAnweshaId.get(team.leader_anwesha_id || '')?.full_name || '', team.size])
       ]
     );
 
   if (!detail.registrations.solo.length && !teams.length) {
-    return <div className={festCard()}><EmptyState title="No event entries yet">{detail.form.form_type === 'GROUP' ? 'Members enter solo events when they have paid. The leader forms the teams.' : 'The leader enters members into events on the website.'}</EmptyState></div>;
+    return <div className={festCard()}><EmptyState title="No event entries yet">{group ? 'Members enter the event of this form when they fill it in.' : 'The leader enters members into events on the website.'}</EmptyState></div>;
   }
 
   return (
@@ -103,7 +104,7 @@ export default function FestRegistrationsTab({ formId, detail, events }: FestReg
                   <tr>
                     <th className="py-3 px-4">Team</th>
                     <th className="py-3 px-4">Event</th>
-                    <th className="py-3 px-4">Leader</th>
+                    {!group && <th className="py-3 px-4">Leader</th>}
                     <th className="py-3 px-4 text-right">Size</th>
                   </tr>
                 </thead>
@@ -112,10 +113,12 @@ export default function FestRegistrationsTab({ formId, detail, events }: FestReg
                     <tr key={team.team_id}>
                       <td className="py-3 px-4 font-semibold">{team.team_name}</td>
                       <td className="py-3 px-4">{eventName(team.event_id)}</td>
-                      <td className="py-3 px-4 text-xs">
-                        <span className="font-mono text-ink-2">{team.leader_anwesha_id}</span>
-                        <span className={festMuted()}> {memberByAnweshaId.get(team.leader_anwesha_id)?.full_name || 'Unknown'}</span>
-                      </td>
+                      {!group && (
+                        <td className="py-3 px-4 text-xs">
+                          <span className="font-mono text-ink-2">{team.leader_anwesha_id}</span>
+                          <span className={festMuted()}> {memberByAnweshaId.get(team.leader_anwesha_id || '')?.full_name || 'Unknown'}</span>
+                        </td>
+                      )}
                       <td className="py-3 px-4 text-right tabular-nums">{team.size}</td>
                     </tr>
                   ))}

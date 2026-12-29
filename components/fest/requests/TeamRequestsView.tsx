@@ -161,7 +161,7 @@ export default function TeamRequestsView({ dark, canManage }: TeamRequestsViewPr
       <OrdersToolbar
         query={query}
         onQuery={setQuery}
-        placeholder="College, leader, email or phone"
+        placeholder="College, name, email or phone"
         onRefresh={requests.reload}
         refreshing={requests.loading}
         canExport={visible.length > 0}

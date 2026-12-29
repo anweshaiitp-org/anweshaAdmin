@@ -137,7 +137,7 @@ export default function TeamRequestsList({ requests, dark, onOpen }: TeamRequest
             <tr>
               <th className="py-3 px-4">College</th>
               <th className="py-3 px-4">Type</th>
-              <th className="py-3 px-4">Leader</th>
+              <th className="py-3 px-4">Contact</th>
               <th className="py-3 px-4">Size</th>
               <th className="py-3 px-4">Status</th>
               <th className="py-3 px-4">Submitted</th>

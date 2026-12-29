@@ -25,7 +25,7 @@ export const PAYMENT_CATEGORY_LABELS: Record<PaymentCategory, string> = {
 export const PAYMENT_CATEGORY_HINTS: Record<PaymentCategory, string> = {
   FEST_PASS: 'Website pass checkout (including stay bought with a pass) and legacy fest-pass special events',
   ACCOMMODATION: 'Accommodation-only bookings and legacy accommodation requests',
-  GROUP: 'Group form bookings paid by the leader',
+  GROUP: 'Older group form bookings',
   CONTINGENT: 'Contingent form bookings paid by the leader',
   WORKSHOP: 'Workshop registrations',
   EVENT: 'Paid solo and team event registrations',

@@ -15,7 +15,6 @@ export interface ConfigDraft {
   accommodation_price: string;
   passes_on_sale: boolean;
   accommodation_on_sale: boolean;
-  require_aadhar_for_passes: boolean;
   event_day_entry: boolean;
   tickets_on_dashboard: boolean;
   allow_reentry: boolean;
@@ -45,7 +44,6 @@ export const toDraft = (config: FestConfig): ConfigDraft => ({
   accommodation_price: String(config.accommodation_price ?? 0),
   passes_on_sale: config.passes_on_sale,
   accommodation_on_sale: config.accommodation_on_sale,
-  require_aadhar_for_passes: config.require_aadhar_for_passes,
   event_day_entry: config.event_day_entry,
   tickets_on_dashboard: config.tickets_on_dashboard === true,
   allow_reentry: config.allow_reentry !== false,
@@ -113,7 +111,6 @@ export const toPayload = (draft: ConfigDraft): FestConfigUpdate => {
     accommodation_price: Number(draft.accommodation_price),
     passes_on_sale: draft.passes_on_sale,
     accommodation_on_sale: draft.accommodation_on_sale,
-    require_aadhar_for_passes: draft.require_aadhar_for_passes,
     event_day_entry: draft.event_day_entry,
     tickets_on_dashboard: draft.tickets_on_dashboard,
     allow_reentry: draft.allow_reentry,

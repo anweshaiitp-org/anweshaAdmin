@@ -14,7 +14,6 @@ import { ErrorState, NoAccess, TableSkeleton } from '@/components/ui/States';
 import Tabs, { type TabItem } from '@/components/ui/Tabs';
 import FormHeader from '../FormHeader';
 import FormSettings from '../FormSettings';
-import CouponsTab from './CouponsTab';
 import FestFormSummary from './FestFormSummary';
 import FestMembersTab from './FestMembersTab';
 import FestOrdersTab, { type OrderFilter } from './FestOrdersTab';
@@ -46,20 +45,18 @@ export default function FestFormDetail({ form, event, onFormChange, onRefresh, r
     { value: 'members', label: 'Members', count: data?.members.length },
     { value: 'orders', label: 'Orders', count: data?.orders.length },
     { value: 'events', label: 'Events', count: data ? data.registrations.solo.length + data.registrations.teams.length : undefined },
-    ...(form.form_type === 'GROUP' && mayManage ? [{ value: 'coupons', label: 'Coupons' }] : []),
     ...(can('forms:manage') ? [{ value: 'settings', label: 'Settings' }] : []),
   ];
 
   const body = () => {
     if (tab === 'settings') return <FormSettings form={form} event={event} members={members} onSaved={(saved) => { onFormChange(saved); if (mayView) reload(); }} />;
     if (!mayView) return <NoAccess permission="fest:read" />;
-    if (tab === 'coupons') return <CouponsTab formId={form.form_id} canManage={mayManage} />;
     if (!data) return error ? <ErrorState message={error} onRetry={reload} /> : <TableSkeleton />;
-    if (tab === 'members') return <FestMembersTab formId={form.form_id} members={data.members} onOpenOrder={setOpenOrder} />;
+    if (tab === 'members') return <FestMembersTab formId={form.form_id} group={form.form_type === 'GROUP'} members={data.members} onOpenOrder={setOpenOrder} />;
     if (tab === 'orders') {
       return (
         <FestOrdersTab
-          formId={form.form_id} orders={data.orders} paymentDueAt={data.form.payment_due_at} filter={filter as OrderFilter} canManage={mayManage}
+          formId={form.form_id} group={form.form_type === 'GROUP'} orders={data.orders} paymentDueAt={data.form.payment_due_at} filter={filter as OrderFilter} canManage={mayManage}
           onFilter={setFilter} onOpen={(order) => setOpenOrder(order.order_id)} onUpdated={onOrderUpdated}
         />
       );

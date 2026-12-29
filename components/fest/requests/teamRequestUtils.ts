@@ -79,12 +79,11 @@ export const teamRequestDraft = (request: TeamRequest, events: Event[]): Partial
     form_type: request.request_type,
     title: teamRequestFormTitle(request),
     target_college: request.college_name,
-    leader_email: request.leader_email,
     max_capacity: String(request.expected_members)
   };
-  if (request.request_type === 'CONTINGENT') return { ...base, request_id: request.request_id };
+  if (request.request_type === 'CONTINGENT') return { ...base, request_id: request.request_id, leader_name: request.leader_name, leader_email: request.leader_email };
   const event = findRequestEvent(request, events);
-  return { ...base, event_id: event?.id || '', total_amount: String(event?.registration_fee ?? 0) };
+  return { ...base, allow_accommodation: request.needs_accommodation, event_id: event?.id || '', total_amount: String(event?.registration_fee ?? 0) };
 };
 
 const mailto = (email: string, subject: string, body?: string) =>
@@ -104,11 +103,19 @@ export const leaderInviteMailto = (request: TeamRequest, formUrl: string) => {
     formUrl,
     '',
     'How to register:',
-    '1. Open the link above.',
-    `2. Fill in your details as the team leader, using this email address (${request.leader_email}).`,
-    '3. Check your inbox for an email with your login details.',
-    '4. Log in and set a new password.',
-    '5. Add your team members and complete the registration.',
+    ...(request.request_type === 'CONTINGENT'
+      ? [
+          '1. Open the link above.',
+          `2. Fill in your details as the contingent leader, using this email address (${request.leader_email}). Keep your Aadhaar card and college ID ready. You are added as the first member.`,
+          '3. Check your inbox for an email with your login details.',
+          '4. Log in and set a new password.',
+          '5. Add your team members and complete the registration.'
+        ]
+      : [
+          '1. Share the link above with every member of your group.',
+          '2. Each member opens it and fills in their own details. Aadhaar card and college ID are needed.',
+          '3. Each member gets an email with their login details. There is nothing to pay on the form.'
+        ]),
     '',
     'If you have any questions, just reply to this email.',
     '',

@@ -38,8 +38,8 @@ export const FORM_TYPE_LABELS: Record<FormType, string> = {
 
 export const FORM_TYPE_HINTS: Record<FormType, string> = {
   EVENT: 'Single-person registration for one event (existing flow).',
-  GROUP: 'A leader registers members for one event. Every member pays the event fee plus a fest pass.',
-  CONTINGENT: 'College contingent. The leader registers members with the 3-day pass and accommodation, and enters them into any events for free.'
+  GROUP: 'For a group that has already paid us. Each member fills in the form alone and is registered at once.',
+  CONTINGENT: 'College contingent. The leader is the first member and registers the others with the 3-day pass and accommodation, and enters them into any events for free.'
 };
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {

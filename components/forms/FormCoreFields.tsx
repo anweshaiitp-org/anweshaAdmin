@@ -40,7 +40,7 @@ function EventPicker({ draft, errors, dark, events = [], eventsLoading, onPatch 
       ) : (
         <p className={formHint(dark)}>
           {draft.form_type === 'GROUP'
-            ? 'Leave empty to let the leader choose any pass or event for each member.'
+            ? 'For a team event, everyone who fills in this form is one team. Leave empty if they only need passes.'
             : 'Parent events are hidden. Pick the specific sub-event.'}
         </p>
       )}
@@ -123,7 +123,7 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
         ) : (
           <div className="rounded-lg bg-surface-2/60 p-3 text-xs text-ink-2">
             {type === 'GROUP'
-              ? 'The leader picks passes, events and stay for each member and pays the normal prices.'
+              ? 'Each member picks a pass, and a stay if you allow it, at the normal prices.'
               : 'Contingents pay only for passes and beds. Event registrations are free and the leader can enter members into any event.'}
           </div>
         )}

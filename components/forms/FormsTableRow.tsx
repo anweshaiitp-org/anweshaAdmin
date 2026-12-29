@@ -26,8 +26,7 @@ function Fee({ form }: { form: CustomFormSummary }) {
       <span className="mt-1 flex flex-wrap gap-1">
         {form.is_prepaid && <Badge tone="good" tip={form.transaction_id ? `Transaction ${form.transaction_id}` : undefined}>Prepaid</Badge>}
         {form.allow_pay_later && <Badge>Pay later</Badge>}
-        {form.require_aadhar && <Badge>Aadhaar needed</Badge>}
-        {type !== 'EVENT' && form.payment_link && <Badge tip={`Payers are sent to ${form.payment_link}`}>Payment link</Badge>}
+        {type === 'CONTINGENT' && form.payment_link && <Badge tip={`Payers are sent to ${form.payment_link}`}>Payment link</Badge>}
       </span>
     </>
   );
@@ -42,7 +41,7 @@ export default function FormsTableRow({ form, mayEdit, onToggleActive, onShare }
         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
           <FormTypePill type={type} />
           {type !== 'CONTINGENT' && form.event_name && form.event_name !== form.title && <span>{form.event_name}</span>}
-          {type !== 'EVENT' && <span>{form.leader_email || 'Any leader can sign up'}</span>}
+          {type === 'CONTINGENT' && <span>{form.leader_email || 'Any leader can sign up'}</span>}
         </span>
       </td>
       <td className={td}>{form.target_college || 'All colleges'}</td>

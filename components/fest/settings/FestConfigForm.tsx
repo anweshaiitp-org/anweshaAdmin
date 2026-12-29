@@ -78,13 +78,6 @@ export default function FestConfigForm({ config, dark, canManage, onSaved }: Fes
             onChange={(checked) => patch({ accommodation_on_sale: checked })}
           />
           <ToggleSwitch
-            label="Aadhaar needed for passes"
-            description="Buyers upload it before they pay."
-            disabled={disabled}
-            checked={draft.require_aadhar_for_passes}
-            onChange={(checked) => patch({ require_aadhar_for_passes: checked })}
-          />
-          <ToggleSwitch
             label="Entry with an event only"
             description="People with an event can come in on the day of that event, without a pass."
             disabled={disabled}

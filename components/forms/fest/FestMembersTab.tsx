@@ -19,6 +19,7 @@ import { festCard, festDivide, festMuted, festRowHover, festTableHead } from '@/
 
 interface FestMembersTabProps {
   formId: string;
+  group: boolean;
   members: AdminFestFormMember[];
   onOpenOrder: (orderId: string) => void;
 }
@@ -27,7 +28,7 @@ interface FestMembersTabProps {
 const exportMembers = (formId: string, members: AdminFestFormMember[]) =>
   downloadCsv(
     `form-${formId}-members.csv`,
-    ['Member ID', 'Status', 'Name', 'Email', 'Phone', 'Gender', 'DOB', 'College', 'College ID', 'Aadhaar Number', 'Aadhaar Uploaded', 'Pass', 'Pass Status', 'Valid Days', 'Accommodation', 'Accommodation Status', 'Room', 'Anwesha ID', 'User ID', 'Order ID', 'Added On'],
+    ['Member ID', 'Status', 'Name', 'Email', 'Phone', 'Gender', 'DOB', 'College', 'College ID', 'Aadhaar Number', 'Aadhaar Uploaded', 'College ID Uploaded', 'Pass', 'Pass Status', 'Valid Days', 'Accommodation', 'Accommodation Status', 'Room', 'Anwesha ID', 'User ID', 'Order ID', 'Added On'],
     members.map((member) => [
       member.member_id,
       MEMBER_STATUS_LABELS[member.status] || member.status,
@@ -40,6 +41,7 @@ const exportMembers = (formId: string, members: AdminFestFormMember[]) =>
       member.college_id_number,
       member.aadhar_number || '',
       member.aadhar_uploaded ? 'Yes' : 'No',
+      member.college_id_uploaded ? 'Yes' : 'No',
       member.pass_tier ? PASS_LABEL : '',
       member.entitlement?.pass?.status || '',
       member.entitlement?.pass?.valid_days.join(' ') || '',
@@ -59,7 +61,7 @@ function MemberRow({ member, onOpenOrder }: { member: AdminFestFormMember; onOpe
   return (
     <tr className={festRowHover()}>
       <td className="py-3 px-4 align-top">
-        <div className="font-semibold">{member.full_name}</div>
+        <div className="font-semibold">{member.full_name} {member.is_leader && <Badge tone="brand">Leader</Badge>}</div>
         <div className={`text-xs ${festMuted()}`}>{member.email_id}</div>
         <div className={`text-xs ${festMuted()}`}>{member.phone_number}</div>
         {member.anwesha_id && <div className="text-xs font-mono text-ink-3">{member.anwesha_id}</div>}
@@ -67,6 +69,7 @@ function MemberRow({ member, onOpenOrder }: { member: AdminFestFormMember; onOpe
       <td className="py-3 px-4 align-top text-xs">
         <div className="font-medium">{member.college_name || '—'}</div>
         <div className={`font-mono ${festMuted()}`}>{member.college_id_number}</div>
+        {!member.college_id_uploaded && <Badge tone="wait">College ID not uploaded</Badge>}
         <div className={festMuted()}>{member.gender}, {formatISTDate(member.dob, member.dob)}</div>
       </td>
       <td className="py-3 px-4 align-top">
@@ -105,7 +108,7 @@ function MemberRow({ member, onOpenOrder }: { member: AdminFestFormMember; onOpe
   );
 }
 
-export default function FestMembersTab({ formId, members, onOpenOrder }: FestMembersTabProps) {
+export default function FestMembersTab({ formId, group, members, onOpenOrder }: FestMembersTabProps) {
   const [query, setQuery] = useUrlState('q', '');
   const [status, setStatus] = useUrlState('member', 'ALL');
 
@@ -142,7 +145,7 @@ export default function FestMembersTab({ formId, members, onOpenOrder }: FestMem
 
       <div className={`overflow-hidden ${festCard()}`}>
         {visible.length === 0 ? (
-          <EmptyState title={members.length ? 'No one matches' : 'No members yet'}>{members.length ? 'Change the search or the filter.' : 'The leader adds members on the website.'}</EmptyState>
+          <EmptyState title={members.length ? 'No one matches' : 'No members yet'}>{members.length ? 'Change the search or the filter.' : group ? 'Members appear when they fill in the form.' : 'The leader and the members appear when they fill in the form.'}</EmptyState>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">

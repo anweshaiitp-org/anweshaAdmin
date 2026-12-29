@@ -19,6 +19,7 @@ export type OrderFilter = 'ALL' | 'OVERDUE' | OrderStatus;
 
 interface FestOrdersTabProps {
   formId: string;
+  group: boolean;
   orders: AdminFestOrder[];
   paymentDueAt?: string;
   filter: OrderFilter;
@@ -28,7 +29,7 @@ interface FestOrdersTabProps {
   onUpdated: (order: AdminFestOrder) => void;
 }
 
-export default function FestOrdersTab({ formId, orders, paymentDueAt, filter, canManage, onFilter, onOpen, onUpdated }: FestOrdersTabProps) {
+export default function FestOrdersTab({ formId, group, orders, paymentDueAt, filter, canManage, onFilter, onOpen, onUpdated }: FestOrdersTabProps) {
   const sorted = useMemo(() => [...orders].sort((a, b) => b.created_at.localeCompare(a.created_at)), [orders]);
   const visible = useMemo(
     () =>
@@ -60,7 +61,7 @@ export default function FestOrdersTab({ formId, orders, paymentDueAt, filter, ca
       </div>
       <div className={`overflow-hidden ${festCard()}`}>
         {visible.length === 0 ? (
-          <EmptyOrders title={orders.length ? 'No orders match this filter' : 'No orders yet'} hint={orders.length ? undefined : 'Orders appear when the leader checks out members.'} />
+          <EmptyOrders title={orders.length ? 'No orders match this filter' : 'No orders yet'} hint={orders.length ? undefined : group ? 'Orders appear when members fill in the form.' : 'Orders appear when the leader checks out members.'} />
         ) : (
           <OrdersTable dark={false} orders={list.shown} canManage={canManage} onOpen={onOpen} onUpdated={onUpdated} paymentDueAt={paymentDueAt} />
         )}

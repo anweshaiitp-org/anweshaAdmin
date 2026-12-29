@@ -36,7 +36,7 @@ export default function FormHeader({ form, event, onChange, onRefresh, refreshin
   const [busy, setBusy] = useState(false);
   const type = form.form_type || 'EVENT';
   const url = getPublicFormUrl(form.form_id);
-  const prepaid = type === 'GROUP' && form.is_prepaid && form.prepaid_amount !== undefined;
+  const prepaid = type === 'GROUP' && Boolean(form.prepaid_amount);
 
   const toggle = async () => {
     setBusy(true);
@@ -55,8 +55,8 @@ export default function FormHeader({ form, event, onChange, onRefresh, refreshin
     { label: 'Event', value: event?.name || form.event_id, hidden: type === 'CONTINGENT' },
     { label: 'College', value: form.target_college || 'All colleges' },
     { label: type === 'GROUP' ? 'Event fee for each member' : 'Fee for each person', value: rupees(form.total_amount), hidden: type === 'CONTINGENT' },
-    { label: 'Leader', value: <>{form.leader_name || form.leader_email || 'Anyone with the link'} <Badge tone={form.leader_user_id ? 'good' : 'wait'}>{form.leader_user_id ? 'Signed up' : 'Not signed up'}</Badge></>, hidden: type === 'EVENT' },
-    { label: 'Leader email', value: form.leader_email, copy: form.leader_email, hidden: type === 'EVENT' || !form.leader_email },
+    { label: 'Leader', value: <>{form.leader_name || form.leader_email || 'Anyone with the link'} <Badge tone={form.leader_user_id ? 'good' : 'wait'}>{form.leader_user_id ? 'Signed up' : 'Not signed up'}</Badge></>, hidden: type !== 'CONTINGENT' },
+    { label: 'Leader email', value: form.leader_email, copy: form.leader_email, hidden: type !== 'CONTINGENT' || !form.leader_email },
     { label: 'Paid in advance', value: `${rupees(form.prepaid_amount)}, ${rupees(Math.max(0, (form.prepaid_amount || 0) - (form.prepaid_used || 0)))} left`, hidden: !prepaid },
     { label: 'Payment due', value: dayTime(form.payment_due_at, 'No date set'), hidden: type !== 'CONTINGENT' },
     { label: 'Registration closes', value: dayTime(form.expires_at, 'No closing date') },
@@ -91,9 +91,9 @@ export default function FormHeader({ form, event, onChange, onRefresh, refreshin
             <Badge tone={form.is_active ? 'good' : 'neutral'}>{form.is_active ? 'Open' : 'Closed'}</Badge>
             {form.expires_at && isPast(form.expires_at) && <Badge tone="bad">Expired</Badge>}
             <FormTypePill type={type} />
-            {form.is_prepaid && <Badge tone="good">Prepaid</Badge>}
+            {type === 'GROUP' && !prepaid && <Badge tone="bad">Amount paid is missing</Badge>}
+            {(type === 'GROUP' ? prepaid : form.is_prepaid) && <Badge tone="good">Prepaid</Badge>}
             {form.allow_pay_later && <Badge>Pay later</Badge>}
-            {form.require_aadhar && <Badge>Aadhaar needed</Badge>}
             {type !== 'EVENT' && (type === 'CONTINGENT' || form.allow_accommodation) && <Badge>Stay possible</Badge>}
             <span className="inline-flex items-center font-mono text-xs text-ink-3">{form.form_id}<CopyButton value={form.form_id} label="Copy form ID" /></span>
           </div>

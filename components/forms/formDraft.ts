@@ -1,4 +1,4 @@
-import type { CreateFormPayload, CustomFormDetail, PaymentMode, UpdateFormPayload } from '@/types/forms';
+import type { CreateFormPayload, CustomFormDetail, UpdateFormPayload } from '@/types/forms';
 import type { FormType } from '@/types/fest';
 import { istInputToIso, isoToIstInput } from '@/lib/festFormat';
 import { paymentLinkError } from '@/lib/paymentLinks';
@@ -19,10 +19,8 @@ export interface FormDraft {
   is_active: boolean;
   leader_name: string;
   leader_email: string;
-  /** How a group pays. */
-  payment_mode: PaymentMode;
+  /** What a group has already paid the team. */
   prepaid_amount: string;
-  require_aadhar: boolean;
   allow_accommodation: boolean;
   allow_pay_later: boolean;
   payment_due_at: string;
@@ -49,9 +47,7 @@ export const emptyFormDraft = (type: FormType = 'EVENT'): FormDraft => ({
   is_active: true,
   leader_name: '',
   leader_email: '',
-  payment_mode: 'ATOMPAY',
   prepaid_amount: '',
-  require_aadhar: false,
   allow_accommodation: type === 'CONTINGENT',
   allow_pay_later: type === 'CONTINGENT',
   payment_due_at: '',
@@ -74,10 +70,7 @@ export const draftFromForm = (form: CustomFormDetail): FormDraft => {
     is_active: Boolean(form.is_active),
     leader_name: form.leader_name || '',
     leader_email: form.leader_email || '',
-    // Forms made before this choice existed
-    payment_mode: form.payment_mode || (form.is_prepaid ? 'DIRECT' : form.payment_link ? 'LINK' : 'ATOMPAY'),
     prepaid_amount: form.prepaid_amount === undefined ? '' : String(form.prepaid_amount),
-    require_aadhar: Boolean(form.require_aadhar),
     allow_accommodation: type === 'CONTINGENT' || Boolean(form.allow_accommodation),
     allow_pay_later: type === 'CONTINGENT',
     payment_due_at: isoToIstInput(form.payment_due_at),
@@ -96,17 +89,15 @@ export const validateFormDraft = (draft: FormDraft, mode: 'create' | 'edit', cur
     const amount = Number(draft.total_amount);
     if (draft.total_amount.trim() === '' || !Number.isFinite(amount) || amount < 0) errors.total_amount = 'Enter an amount of 0 or more';
   }
-  if (isFestFormType(draft.form_type) && draft.leader_email.trim() && !EMAIL_PATTERN.test(draft.leader_email.trim())) {
+  if (draft.form_type === 'CONTINGENT' && draft.leader_email.trim() && !EMAIL_PATTERN.test(draft.leader_email.trim())) {
     errors.leader_email = 'Enter a valid email address';
   }
-  if (isFestFormType(draft.form_type)) {
+  if (draft.form_type === 'CONTINGENT') {
     const linkError = paymentLinkError(draft.payment_link);
     if (linkError) errors.payment_link = linkError;
   }
-  if (draft.form_type === 'GROUP') {
-    if (!draft.leader_name.trim() && mode === 'create') errors.leader_name = "Enter the leader's name";
-    if (draft.payment_mode === 'LINK' && !draft.payment_link.trim()) errors.payment_link = 'Add the payment link for this group';
-    if (draft.payment_mode === 'DIRECT' && !(Number(draft.prepaid_amount) > 0)) errors.prepaid_amount = 'Enter the amount they have paid';
+  if (draft.form_type === 'GROUP' && draft.is_active && !(Number(draft.prepaid_amount) > 0)) {
+    errors.prepaid_amount = 'Enter the amount they have paid';
   }
   if (draft.expires_at && !istInputToIso(draft.expires_at)) errors.expires_at = 'Enter a valid date';
   if (draft.form_type === 'CONTINGENT' && draft.payment_due_at && !istInputToIso(draft.payment_due_at)) {
@@ -116,19 +107,17 @@ export const validateFormDraft = (draft: FormDraft, mode: 'create' | 'edit', cur
 };
 
 const festOptions = (draft: FormDraft) => {
-  if (!isFestFormType(draft.form_type)) return {};
+  if (draft.form_type === 'GROUP') {
+    return { allow_accommodation: draft.allow_accommodation, prepaid_amount: Number(draft.prepaid_amount) || null };
+  }
+  if (draft.form_type !== 'CONTINGENT') return {};
   return {
     leader_name: draft.leader_name.trim(),
     leader_email: draft.leader_email.trim().toLowerCase(),
-    require_aadhar: draft.require_aadhar,
     allow_accommodation: draft.allow_accommodation,
-    payment_link: draft.form_type === 'GROUP' && draft.payment_mode !== 'LINK' ? '' : draft.payment_link.trim(),
-    ...(draft.form_type === 'GROUP'
-      ? { payment_mode: draft.payment_mode, prepaid_amount: draft.payment_mode === 'DIRECT' ? Number(draft.prepaid_amount) : null }
-      : {}),
-    ...(draft.form_type === 'CONTINGENT'
-      ? { allow_pay_later: draft.allow_pay_later, payment_due_at: draft.allow_pay_later ? istInputToIso(draft.payment_due_at) : '' }
-      : {})
+    payment_link: draft.payment_link.trim(),
+    allow_pay_later: draft.allow_pay_later,
+    payment_due_at: draft.allow_pay_later ? istInputToIso(draft.payment_due_at) : ''
   };
 };
 
@@ -137,7 +126,7 @@ const commonFields = (draft: FormDraft) => ({
   description: draft.description.trim(),
   target_college: draft.target_college.trim(),
   max_capacity: Number(draft.max_capacity),
-  is_prepaid: draft.form_type === 'GROUP' ? draft.payment_mode === 'DIRECT' : draft.form_type === 'EVENT' && draft.is_prepaid,
+  is_prepaid: draft.form_type === 'GROUP' || (draft.form_type === 'EVENT' && draft.is_prepaid),
   transaction_id: draft.transaction_id.trim(),
   expires_at: istInputToIso(draft.expires_at),
   is_active: draft.is_active

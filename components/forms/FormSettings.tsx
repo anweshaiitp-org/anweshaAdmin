@@ -47,7 +47,8 @@ export default function FormSettings({ form, event, members = 0, onSaved }: Prop
   const group = isFestFormType(form.form_type);
   const shownErrors = checked ? errors : {};
   const dirty = JSON.stringify(draft) !== JSON.stringify(original);
-  const leaderChanges = Boolean(form.leader_user_id) && draft.leader_email.trim().toLowerCase() !== (form.leader_email || '').toLowerCase();
+  const contingent = form.form_type === 'CONTINGENT';
+  const leaderChanges = contingent && Boolean(form.leader_user_id) && draft.leader_email.trim().toLowerCase() !== (form.leader_email || '').toLowerCase();
   const people = Math.max(members, Number(form.current_uses) || 0);
   const patch = (update: Partial<FormDraft>) => setEdits({ ...edits, ...update });
 
@@ -95,8 +96,8 @@ export default function FormSettings({ form, event, members = 0, onSaved }: Prop
       <form onSubmit={save} className="space-y-5">
         <Section title="Details"><FormCoreFields draft={draft} errors={shownErrors} mode="edit" linkedEventFee={event?.registration_fee} onPatch={patch} /></Section>
         {group && (
-          <Section title={form.form_type === 'GROUP' ? 'Group' : 'Contingent'}>
-            <FestOptionsFields mode="edit" draft={draft} errors={shownErrors} onPatch={patch} />
+          <Section title={contingent ? 'Contingent' : 'Group'}>
+            <FestOptionsFields draft={draft} errors={shownErrors} onPatch={patch} />
             {leaderChanges && <p className={`mt-3 ${warning}`}>A new leader email removes the current leader from this form.</p>}
           </Section>
         )}
@@ -106,13 +107,13 @@ export default function FormSettings({ form, event, members = 0, onSaved }: Prop
 
       <Section title="Careful">
         <div className="divide-y divide-line">
-          {group && (
+          {contingent && (
             <div className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-ink-2">{form.leader_user_id ? 'Remove the leader if the wrong person signed up. Members stay on the form.' : 'No leader has signed up yet.'}</p>
               <button type="button" disabled={busy || !form.leader_user_id} onClick={() => void resetLeader()} className={danger}><FiUserX size={15} /> Remove leader</button>
             </div>
           )}
-          <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${group ? 'pt-4' : ''}`}>
+          <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${contingent ? 'pt-4' : ''}`}>
             <p className="text-sm text-ink-2">{group && people > 0 ? `This form has ${plural(people, 'member')}, so it can only be closed.` : 'Delete the form and its link.'}</p>
             <button type="button" disabled={busy || (group && people > 0)} onClick={() => void remove()} className={danger}><FiTrash2 size={15} /> Delete form</button>
           </div>

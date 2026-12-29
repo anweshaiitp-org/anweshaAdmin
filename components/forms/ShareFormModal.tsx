@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import QRCode from 'react-qr-code';
 import toast from 'react-hot-toast';
 import { FaEnvelope, FaTelegramPlane, FaWhatsapp } from 'react-icons/fa';
@@ -11,7 +11,6 @@ import { CopyButton } from '@/components/ui/Details';
 import Dialog from '@/components/ui/Dialog';
 import IconButton from '@/components/ui/IconButton';
 import { control } from '@/components/ui/styles';
-import CouponLinkPicker from './CouponLinkPicker';
 import { getPublicFormUrl } from './formLink';
 
 interface ShareFormModalProps {
@@ -20,9 +19,7 @@ interface ShareFormModalProps {
 }
 
 export default function ShareFormModal({ onClose, form }: ShareFormModalProps) {
-  const [coupon, setCoupon] = useState('');
-  const base = getPublicFormUrl(form.form_id);
-  const url = coupon ? `${base}?coupon=${encodeURIComponent(coupon)}` : base;
+  const url = getPublicFormUrl(form.form_id);
   const title = form.title || form.event_name || 'Event registration';
   const text = `Register for ${title} at Anwesha '27!`;
   const enc = encodeURIComponent;
@@ -39,7 +36,7 @@ export default function ShareFormModal({ onClose, form }: ShareFormModalProps) {
   return (
     <Dialog title="Share the form" description={title} onClose={onClose}>
       <div className="space-y-4">
-        {form.form_type === 'GROUP' && <CouponLinkPicker formId={form.form_id} value={coupon} onChange={setCoupon} />}
+        {form.form_type === 'GROUP' && <p className="text-sm text-ink-2">Send this link to every member. Each person fills in the form alone.</p>}
         <div className="flex items-center gap-1">
           <input readOnly aria-label="Link" value={url} onFocus={(event) => event.target.select()} className={`${control} min-w-0 flex-1 font-mono text-xs`} />
           <CopyButton value={url} label="Copy link" />

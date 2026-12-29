@@ -7,18 +7,28 @@ interface FestOptionsFieldsProps {
   draft: FormDraft;
   errors: FormDraftErrors;
   dark?: boolean;
-  mode: 'create' | 'edit';
   onPatch: (patch: Partial<FormDraft>) => void;
 }
 
-export default function FestOptionsFields({ draft, errors, dark, mode, onPatch }: FestOptionsFieldsProps) {
-  const contingent = draft.form_type === 'CONTINGENT';
-  const leaderNeeded = mode === 'create' && draft.form_type === 'GROUP';
+export default function FestOptionsFields({ draft, errors, dark, onPatch }: FestOptionsFieldsProps) {
+  if (draft.form_type === 'GROUP') {
+    return (
+      <ToggleSwitch
+        label="Allow accommodation"
+        description="Members can add a bed to their pass."
+        isDark={dark}
+        size="sm"
+        checked={draft.allow_accommodation}
+        onChange={(checked) => onPatch({ allow_accommodation: checked })}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div>
-        <label className={`${formLabel} ${leaderNeeded ? 'needed' : ''}`}>Leader name</label>
-        <input aria-required={leaderNeeded}
+        <label className={formLabel}>Leader name</label>
+        <input
           value={draft.leader_name}
           onChange={(event) => onPatch({ leader_name: event.target.value })}
           className={formInput(dark, Boolean(errors.leader_name))}
@@ -42,49 +52,24 @@ export default function FestOptionsFields({ draft, errors, dark, mode, onPatch }
         )}
       </div>
 
-      {contingent && (
-        <p className={formHint(dark)}>
-          Every contingent member gets the 3-day pass with accommodation, and the contingent pays later. Their passes work at the gate before payment.
-        </p>
-      )}
+      <p className={formHint(dark)}>
+        The leader is also the first member. Everyone gets the 3-day pass with accommodation, and the contingent pays later. Their passes work at the gate before payment.
+      </p>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <ToggleSwitch
-          label="Require Aadhaar"
-          description="Every member needs Aadhaar before checkout."
-          isDark={dark}
-          size="sm"
-          checked={draft.require_aadhar}
-          onChange={(checked) => onPatch({ require_aadhar: checked })}
+      <div className="max-w-sm">
+        <label className={formLabel}>Payment due by (IST)</label>
+        <input
+          type="datetime-local"
+          value={draft.payment_due_at}
+          onChange={(event) => onPatch({ payment_due_at: event.target.value })}
+          className={formInput(dark, Boolean(errors.payment_due_at))}
         />
-        {!contingent && (
-        <ToggleSwitch
-          label="Allow accommodation"
-          description="Leader can add beds for members."
-          isDark={dark}
-          size="sm"
-          checked={draft.allow_accommodation}
-          onChange={(checked) => onPatch({ allow_accommodation: checked })}
-        />
+        {errors.payment_due_at ? (
+          <p className={formError}>{errors.payment_due_at}</p>
+        ) : (
+          <p className={formHint(dark)}>Pay-later orders still unpaid after this are shown as overdue.</p>
         )}
       </div>
-
-      {contingent && (
-            <div className="max-w-sm">
-              <label className={formLabel}>Payment due by (IST)</label>
-              <input
-                type="datetime-local"
-                value={draft.payment_due_at}
-                onChange={(event) => onPatch({ payment_due_at: event.target.value })}
-                className={formInput(dark, Boolean(errors.payment_due_at))}
-              />
-              {errors.payment_due_at ? (
-                <p className={formError}>{errors.payment_due_at}</p>
-              ) : (
-                <p className={formHint(dark)}>Pay-later orders still unpaid after this are shown as overdue.</p>
-              )}
-            </div>
-      )}
     </div>
   );
 }
