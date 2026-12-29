@@ -14,6 +14,8 @@ import Sidebar from './Sidebar';
 import Topbar, { type Crumb } from './Topbar';
 import { RouteProgress, ScrollKeeper } from './Navigation';
 import PhoneTables from './PhoneTables';
+import LeaveGuard from './LeaveGuard';
+import Notices from './Notices';
 
 /* The menu open or closed to its icons, remembered on this computer. */
 const listeners = new Set<() => void>();
@@ -73,6 +75,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <RouteProgress />
       <ScrollKeeper />
       <PhoneTables />
+      <LeaveGuard />
 
       <aside className={`sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r border-line bg-surface transition-[width] duration-200 lg:block ${collapsed ? 'w-16' : 'w-60'}`}>
         <Sidebar {...shared} />
@@ -88,7 +91,10 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar crumbs={crumbs} onOpenMenu={() => setMenuOpen(true)} menuClosed={collapsed} onToggleMenu={toggleCollapsed} />
+        <div className="sticky top-0 z-30">
+          <Notices />
+          <Topbar crumbs={crumbs} onOpenMenu={() => setMenuOpen(true)} menuClosed={collapsed} onToggleMenu={toggleCollapsed} />
+        </div>
         {tabs.length > 1 && (
           <nav aria-label={`${item?.name} pages`} className="border-b border-line bg-surface px-3 sm:px-6">
             <ul className="-mb-px flex gap-5 overflow-x-auto">

@@ -162,6 +162,9 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .needed::after { content: ' *'; content: ' *' / ''; color: #e11d48; font-weight: 600; }
 .dark .needed::after { color: #fb7185; }
 
+/* Bars that stick below the top bar make room for a warning there */
+body:has([data-notice]) .below-top { top: 6.75rem; }
+
 /* Tables on phones, see components/shell/PhoneTables.tsx */
 @media (max-width: 639px) {
   table.stack, table.stack > tbody { display: block; width: 100%; min-width: 0 !important; }

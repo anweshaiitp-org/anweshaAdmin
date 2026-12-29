@@ -42,7 +42,7 @@ export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }:
   const item = 'flex w-full items-center gap-3 px-3 py-2.5 text-sm text-ink hover:bg-surface-2';
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:px-6">
+    <header className="flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:px-6">
       <button type="button" onClick={onOpenMenu} aria-label="Open menu" className={`${iconButton} -ml-1 lg:hidden`}><FiMenu size={20} /></button>
       <button type="button" onClick={onToggleMenu} aria-label={menuClosed ? 'Open menu' : 'Close menu'} aria-expanded={!menuClosed} data-tip={menuClosed ? 'Open menu' : 'Close menu'} className={`${iconButton} -ml-3 !hidden lg:!flex`}><FiSidebar size={18} /></button>
 

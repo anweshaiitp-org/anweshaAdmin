@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import toast from 'react-hot-toast';
 import { FiPlus, FiUserPlus } from 'react-icons/fi';
 import type { CustomFormDetail } from '@/types/forms';
@@ -25,6 +26,7 @@ export default function AddPeople({ form, onAdded }: { form: CustomFormDetail; o
 
   const left = Math.max(0, Number(form.max_capacity) - Number(form.current_uses));
   const filled = rows.filter((row) => COLUMNS.some((column) => row[column.key].trim()));
+  useUnsaved(filled.length > 0 && !busy, { kept: true });
   const closed = !form.is_active ? 'This form is closed. Open it to add people.' : form.expires_at && isPast(form.expires_at) ? 'This form has expired. Set a later closing date to add people.' : left === 0 ? 'All seats of this form are taken.' : '';
   if (closed) return <div className={card}><EmptyState title="No one can be added now">{closed}</EmptyState></div>;
 

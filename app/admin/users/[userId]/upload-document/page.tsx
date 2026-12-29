@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import { useParams } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { FiCheckCircle, FiUploadCloud } from 'react-icons/fi';
@@ -59,6 +60,7 @@ export default function UploadDocumentPage() {
   const [pdf, setPdf] = useState<File | null>(null);
   const [step, setStep] = useState('');
   const [problem, setProblem] = useState('');
+  useUnsaved(!step && Boolean(photo || pdf || aadhaar));
   const college = typedCollege ?? person?.college_id_number ?? '';
 
   const submit = async (event: React.FormEvent) => {

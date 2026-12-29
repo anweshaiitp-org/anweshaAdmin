@@ -1,3 +1,5 @@
+import { NO_NETWORK, checkNetwork } from './network';
+
 /**
  * Everything the pages ask our own API for passes through here once:
  * - going back to a page shows it at once, from the answers it had a moment ago;
@@ -59,12 +61,22 @@ const inspect = async (response: Response, path: string, isRead = true) => {
 export const installClientFetch = () => {
   if (installed || typeof window === 'undefined') return;
   installed = true;
-  const original = window.fetch.bind(window);
+  const plain = window.fetch.bind(window);
+  /** "Failed to fetch" says nothing to a person. */
+  const original: typeof fetch = async (input, init) => {
+    try {
+      return await plain(input, init);
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+      void checkNetwork();
+      throw new Error(NO_NETWORK, { cause: error });
+    }
+  };
 
   window.fetch = async (input, init) => {
     const request = input instanceof Request ? input : null;
     const url = new URL(request ? request.url : String(input), window.location.href);
-    if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/')) return original(input, init);
+    if (url.origin !== window.location.origin || !url.pathname.startsWith('/api/')) return plain(input, init);
 
     const method = (init?.method || request?.method || 'GET').toUpperCase();
     if (method !== 'GET') {

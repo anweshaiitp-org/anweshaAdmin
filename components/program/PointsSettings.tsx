@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import toast from 'react-hot-toast';
 import { FiPlus, FiRotateCcw, FiSave, FiTrash2 } from 'react-icons/fi';
 import { festGhostButton, festInput, festLabel, festPrimaryButton } from '@/components/fest/styles';
@@ -59,6 +60,9 @@ function Editor({ config, canEdit, onSaved }: Props & { config: SIPointsConfig }
   const [milestones, setMilestones] = useState<ListRow[]>(() => toMilestones(config));
   const [tiers, setTiers] = useState<ListRow[]>(() => toTiers(config));
   const [saving, setSaving] = useState(false);
+
+  const [start] = useState(() => JSON.stringify([draft, milestones, tiers]));
+  useUnsaved(canEdit && !saving && JSON.stringify([draft, milestones, tiers]) !== start);
 
   const set = (key: string) => (e: React.ChangeEvent<HTMLInputElement>) => setDraft((d) => ({ ...d, [key]: e.target.value }));
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -72,8 +73,10 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
   const [events, setEvents] = useState<Event[]>([]);
   const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [start] = useState(() => JSON.stringify(form));
   const [posterUrl, setPosterUrl] = useState<string>();
   const [saving, setSaving] = useState(false);
+  useUnsaved(!saving && (posterFile !== null || JSON.stringify(form) !== start));
   const parents = useMemo(() => events.filter((event) => event.is_parent && !event.parent_event_id && event.id !== initialData?.id).sort((a, b) => a.name.localeCompare(b.name)), [events, initialData?.id]);
   const subEvents = initialData?.sub_events?.length || 0;
 

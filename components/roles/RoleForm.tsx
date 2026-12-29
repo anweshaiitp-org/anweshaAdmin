@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import { FiTrash2 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -29,6 +30,8 @@ export default function RoleForm({ roleId }: { roleId?: string }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirm, confirmDialog] = useConfirm();
+  const changed = saved !== null && JSON.stringify(form) !== JSON.stringify(saved);
+  useUnsaved(changed && !saving);
 
   const load = useCallback(async () => {
     setError('');
@@ -49,7 +52,6 @@ export default function RoleForm({ roleId }: { roleId?: string }) {
 
   const locked = saved.role_id === SUPER_ADMIN;
   const code = roleId || form.name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  const changed = JSON.stringify(form) !== JSON.stringify(saved);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();

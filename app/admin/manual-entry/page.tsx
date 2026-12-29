@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import toast from 'react-hot-toast';
 import { FiPlus, FiUpload, FiUserPlus } from 'react-icons/fi';
 import { useAccess } from '@/context/AccessContext';
@@ -40,6 +41,7 @@ export default function ManualEntryPage() {
 
   const set = (change: Partial<typeof settings>) => setSettings({ ...settings, ...change });
   const filled = rows.filter((row) => COLUMNS.some((column) => row[column.key].trim()));
+  useUnsaved(filled.length > 0 && !busy, { kept: true });
   const problem = (row: EntryRow) =>
     reasons.find((item) => item.row === row)?.reason || (checked && filled.includes(row) ? rowProblem(row, settings.stay) : '');
   const amountValid = settings.amount.trim() !== '' && Number(settings.amount) >= 0;

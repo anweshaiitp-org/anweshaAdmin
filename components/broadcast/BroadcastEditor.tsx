@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { FiSave, FiSend } from 'react-icons/fi';
@@ -35,6 +36,7 @@ export default function BroadcastEditor({ saved }: { saved?: Broadcast }) {
   const [busy, setBusy] = useState<'save' | 'count' | 'send' | null>(null);
   const [ready, setReady] = useState<{ content: EmailContent; people: number } | null>(null);
   const editor = useRef<DesignHandle>(null);
+  useUnsaved(edits !== null && busy === null, { kept: true });
 
   const change = (update: Partial<BroadcastDraft>) => setEdits((previous) => ({ ...(previous || (saved ? draftOf(saved) : emptyDraft())), ...update }));
   const read = () => (editor.current ? editor.current.read() : Promise.reject(new Error('The email editor is still loading.')));

@@ -36,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <TooltipLayer />
         <Toaster
           position="top-center"
+          containerStyle={{ top: 104 }}
           toastOptions={{
             style: { background: "var(--surface)", color: "var(--ink)", border: "1px solid var(--line)", borderRadius: 8, fontSize: 14, boxShadow: "var(--shadow-xl)" },
           }}

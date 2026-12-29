@@ -101,7 +101,7 @@ export default function FormSettings({ form, event, members = 0, onSaved }: Prop
           </Section>
         )}
         <Section title="Payment and state"><FormPaymentFields draft={draft} errors={shownErrors} onPatch={patch} /></Section>
-        <SaveBar shown={dirty} busy={busy} onDiscard={() => { setEdits({}); setChecked(false); }} />
+        <SaveBar kept shown={dirty} busy={busy} onDiscard={() => { setEdits({}); setChecked(false); }} />
       </form>
 
       <Section title="Careful">

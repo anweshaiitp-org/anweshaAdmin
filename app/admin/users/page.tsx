@@ -138,7 +138,7 @@ export default function UsersPage() {
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="sticky top-16 z-20 flex items-center justify-between gap-3 rounded-lg border border-line bg-accent-soft px-4 py-2 text-sm font-medium text-accent-ink">
+        <div className="below-top sticky top-16 z-20 flex items-center justify-between gap-3 rounded-lg border border-line bg-accent-soft px-4 py-2 text-sm font-medium text-accent-ink">
           <span>{selectedIds.length} selected</span>
           <div className="flex items-center gap-1">
             {can('broadcast:send') && <IconButton icon={FiSend} label="Email the selected people" tone="plain" onClick={() => setBroadcastOpen(true)} />}

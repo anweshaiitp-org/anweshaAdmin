@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useId, useState } from 'react';
+import { useUnsaved } from '@/hooks/useUnsaved';
 import toast from 'react-hot-toast';
 import { FiExternalLink, FiLink, FiPower, FiRefreshCw, FiSave, FiVideo } from 'react-icons/fi';
 import type { AdminWorkshop } from '@/types/workshops';
@@ -35,6 +36,7 @@ export default function WorkshopMeetingPanel({ workshop, dark, onUpdated }: Work
 
   const trimmed = link.trim();
   const dirty = trimmed !== saved;
+  useUnsaved(dirty && busy === null);
   const invalid = trimmed !== '' && !isHttpsUrl(trimmed);
   const live = workshop.meeting_live;
   const onlineCount = workshop.stats.online;

@@ -1,34 +1,33 @@
-export enum LogCategory {
-  AUTH = 'AUTH',
-  PAYMENT = 'PAYMENT',
-  REGISTRATION = 'REGISTRATION',
-  EVENT = 'EVENT',
-  ADMIN = 'ADMIN',
-  MAILER = 'MAILER',
-  USER = 'USER',
-  SECURITY = 'SECURITY',
-  SYSTEM = 'SYSTEM'
-}
+export type LogLevel = 'INFO' | 'WARN' | 'ERROR';
 
 export interface LogEntry {
+  id: string;
   timestamp: string;
-  level: 'INFO' | 'WARN' | 'ERROR';
+  level: LogLevel;
   service?: string;
   category?: string;
   message: string;
-  userId?: string;
-  anweshaId?: string;
-  orderId?: string;
-  eventId?: string;
+  /** The same for every entry that one request wrote. */
+  requestId?: string;
+  method?: string;
+  path?: string;
   statusCode?: number;
   durationMs?: number;
-  error?: unknown;
-  raw: unknown;
+  /** What the caller was told when the request was refused. */
+  reason?: string;
+  userId?: string;
+  anweshaId?: string;
+  role?: string;
+  error?: { message?: string } | null;
+  raw: string;
 }
 
 export interface LogsResponse {
   success: boolean;
+  message?: string;
   count: number;
-  nextToken?: string;
+  /** A part of CloudWatch did not answer in time. */
+  incomplete?: boolean;
+  nextToken?: string | null;
   logs: LogEntry[];
 }

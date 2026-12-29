@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { FiArrowRight, FiEye, FiEyeOff, FiLoader } from "react-icons/fi";
 import AnweshaLogo from "@/components/AnweshaLogo";
+import Notices from "@/components/shell/Notices";
 import { useAuth } from "@/context/AuthContext";
 import { safeReturnPath } from "@/lib/safePath";
 
@@ -64,6 +65,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden bg-[#0f1a3a] sm:items-center sm:justify-center sm:px-6 sm:py-12 dark:bg-[#080d1c]">
+      <div className="fixed inset-x-0 top-0 z-10"><Notices /></div>
       <AnweshaLogo aria-hidden className="pointer-events-none absolute -right-28 -top-20 h-[30rem] w-[30rem] text-white/[0.045] sm:-right-40 sm:-top-32 sm:h-[60rem] sm:w-[60rem]" />
       <div className="motion-fade relative flex flex-1 items-center justify-center px-8 py-12 sm:flex-none sm:p-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}

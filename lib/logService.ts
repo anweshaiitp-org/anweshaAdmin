@@ -1,36 +1,21 @@
-import type { LogsResponse, LogCategory } from '@/types/logs';
+import type { LogsResponse } from '@/types/logs';
 
-export interface LogFilterParams {
-  category?: LogCategory | string;
+export interface LogFilters {
   service?: string;
-  level?: 'INFO' | 'WARN' | 'ERROR' | string;
+  level?: string;
   search?: string;
-  startTime?: string | number;
-  endTime?: string | number;
+  startTime?: number;
   limit?: number;
   nextToken?: string;
+  /** With the line that marks the start of each request. */
+  everything?: boolean;
 }
 
-export async function fetchCloudWatchLogs(params: LogFilterParams = {}): Promise<LogsResponse> {
-  const sp = new URLSearchParams();
-  if (params.category && params.category !== 'ALL') sp.set('category', params.category);
-  if (params.service && params.service !== 'ALL') sp.set('service', params.service);
-  if (params.level && params.level !== 'ALL') sp.set('level', params.level);
-  if (params.search) sp.set('search', params.search);
-  if (params.startTime) sp.set('startTime', String(params.startTime));
-  if (params.endTime) sp.set('endTime', String(params.endTime));
-  if (params.limit) sp.set('limit', String(params.limit));
-  if (params.nextToken) sp.set('nextToken', params.nextToken);
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-
-  const url = `/api/admin/logs?${sp.toString()}`;
-  const res = await fetch(url, { headers, cache: 'no-store' });
-  if (!res.ok) {
-    const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || 'Failed to fetch logs');
-  }
-  return res.json();
+export async function fetchCloudWatchLogs(filters: LogFilters): Promise<LogsResponse> {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(filters)) if (value && value !== 'ALL') query.set(name, String(value));
+  const res = await fetch(`/api/admin/logs?${query}`, { cache: 'no-store' });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.success) throw new Error(body?.message || body?.error || 'The logs could not be read.');
+  return body;
 }
