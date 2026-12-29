@@ -71,8 +71,8 @@ export default function FestConfigForm({ config, dark, canManage, onSaved }: Fes
             onChange={(checked) => patch({ passes_on_sale: checked })}
           />
           <ToggleSwitch
-            label="Stays on sale"
-            description="The website sells stays, always with a pass."
+            label="Accommodation and food with the pass"
+            description="On: the fest ticket includes a bed and food, and event registration offers them too. Off: neither does. Booked beds stay."
             disabled={disabled}
             checked={draft.accommodation_on_sale}
             onChange={(checked) => patch({ accommodation_on_sale: checked })}
@@ -121,13 +121,11 @@ export default function FestConfigForm({ config, dark, canManage, onSaved }: Fes
 
       <Section title="Pricing">
         <PricingEditor
-          passPrice={draft.pass_price}
-          stayPrice={draft.accommodation_price}
+          value={draft}
           errors={visibleErrors}
           dark={dark}
           disabled={disabled}
-          onPassChange={(value) => patch({ pass_price: value })}
-          onStayChange={(value) => patch({ accommodation_price: value })}
+          onChange={patch}
         />
       </Section>
 

@@ -6,7 +6,15 @@ export const filterOrders = (orders: AdminFestOrder[], query: string) => {
   const needle = query.trim().toLowerCase();
   if (!needle) return orders;
   return orders.filter((order) =>
-    [order.order_id, order.payer_email, order.payer_anwesha_id, order.payment_reference, order.coupon_code, order.form_id]
+    [
+      order.order_id,
+      order.payer_email,
+      order.payer_anwesha_id,
+      order.payment_reference,
+      order.coupon_code,
+      order.form_id,
+      ...(order.people || []).flatMap((person) => [person.anwesha_id, person.email_id, person.full_name])
+    ]
       .filter(Boolean)
       .some((value) => String(value).toLowerCase().includes(needle))
   );
