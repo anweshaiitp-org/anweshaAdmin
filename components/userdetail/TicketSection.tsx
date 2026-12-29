@@ -136,8 +136,8 @@ export default function TicketSection({ userId, userName, onChanged }: TicketSec
         >
           {confirming === 'revoke' && (
             <div>
-              <label htmlFor="revoke-reason" className={festLabel}>Why</label>
-              <input id="revoke-reason" value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} className={festInput()} />
+              <label htmlFor="revoke-reason" className={`${festLabel} needed`}>Why</label>
+              <input aria-required id="revoke-reason" value={reason} maxLength={200} onChange={(event) => setReason(event.target.value)} className={festInput()} />
             </div>
           )}
           {confirming === 'reset-qr' && !revoked && (

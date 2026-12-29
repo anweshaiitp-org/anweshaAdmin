@@ -42,7 +42,7 @@ export default function ManualAllotModal({ request, rooms, onClose, onDone }: { 
       }
     >
       <form id="give-room" onSubmit={save}>
-        <Field title="Room" error={fitting.length === 0 ? 'There is no open room for this gender. Add or open one first.' : undefined} hint="Room numbers are not emailed. The help desk tells people.">
+        <Field title="Room" needed error={fitting.length === 0 ? 'There is no open room for this gender. Add or open one first.' : undefined} hint="Room numbers are not emailed. The help desk tells people.">
           <select value={roomId} onChange={(event) => setRoomId(event.target.value)} className={`${control} w-full`}>
             <option value="">Choose a room</option>
             {fitting.map((room) => {

@@ -31,8 +31,8 @@ export default function BroadcastModal({ onClose, onSubmit, selectedCount }: { o
       }
     >
       <form id="quick-email" onSubmit={send} className="space-y-4">
-        <Field title="Subject"><input value={subject} onChange={(event) => setSubject(event.target.value)} className={`${control} w-full`} /></Field>
-        <Field title="Message"><textarea value={body} onChange={(event) => setBody(event.target.value)} rows={8} className={`${area} w-full`} /></Field>
+        <Field title="Subject" needed><input value={subject} onChange={(event) => setSubject(event.target.value)} className={`${control} w-full`} /></Field>
+        <Field title="Message" needed><textarea value={body} onChange={(event) => setBody(event.target.value)} rows={8} className={`${area} w-full`} /></Field>
       </form>
     </Dialog>
   );

@@ -7,16 +7,18 @@ interface FestOptionsFieldsProps {
   draft: FormDraft;
   errors: FormDraftErrors;
   dark?: boolean;
+  mode: 'create' | 'edit';
   onPatch: (patch: Partial<FormDraft>) => void;
 }
 
-export default function FestOptionsFields({ draft, errors, dark, onPatch }: FestOptionsFieldsProps) {
+export default function FestOptionsFields({ draft, errors, dark, mode, onPatch }: FestOptionsFieldsProps) {
   const contingent = draft.form_type === 'CONTINGENT';
+  const leaderNeeded = mode === 'create' && draft.form_type === 'GROUP';
   return (
     <div className="space-y-4">
       <div>
-        <label className={formLabel}>Leader name{contingent ? '' : ' *'}</label>
-        <input
+        <label className={`${formLabel} ${leaderNeeded ? 'needed' : ''}`}>Leader name</label>
+        <input aria-required={leaderNeeded}
           value={draft.leader_name}
           onChange={(event) => onPatch({ leader_name: event.target.value })}
           className={formInput(dark, Boolean(errors.leader_name))}

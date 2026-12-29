@@ -100,7 +100,7 @@ export default function BroadcastEditor({ saved }: { saved?: Broadcast }) {
       <Section title="People and subject">
         <div className="space-y-4">
           <Recipients draft={draft} onChange={change} />
-          <Field title="Subject"><input value={draft.subject} onChange={(event) => change({ subject: event.target.value })} className={`${control} w-full`} /></Field>
+          <Field title="Subject" needed><input value={draft.subject} onChange={(event) => change({ subject: event.target.value })} className={`${control} w-full`} /></Field>
         </div>
       </Section>
       <DesignEditor ref={editor} start={start} dark={isDarkMode} onChange={(design) => change({ design })} />

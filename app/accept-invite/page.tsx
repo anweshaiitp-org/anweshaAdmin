@@ -58,7 +58,7 @@ function InviteForm() {
   return (
     <form onSubmit={submit} className={`${card} mt-6 grid gap-4 p-5 sm:grid-cols-2`}>
       {problem && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-800 sm:col-span-2 dark:bg-rose-500/10 dark:text-rose-300">{problem}</p>}
-      <Field title="Full name" className="sm:col-span-2"><input required autoComplete="name" {...set('full_name')} className={input} /></Field>
+      <Field title="Full name" needed className="sm:col-span-2"><input required autoComplete="name" {...set('full_name')} className={input} /></Field>
       <PasswordField title="Password" hint="At least 8 characters" value={form.password} disabled={busy} onChange={(password) => setForm({ ...form, password })} />
       <PasswordField title="Password again" value={form.repeated} disabled={busy} onChange={(repeated) => setForm({ ...form, repeated })} />
       <Field title="Phone (optional)"><input type="tel" autoComplete="tel" {...set('phone_number')} className={input} /></Field>

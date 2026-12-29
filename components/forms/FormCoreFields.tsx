@@ -26,8 +26,8 @@ function EventPicker({ draft, errors, dark, events = [], eventsLoading, onPatch 
   };
   return (
     <div>
-      <label className={formLabel}>{draft.form_type === 'GROUP' ? 'Event (optional)' : 'Event *'}</label>
-      <select value={draft.event_id} onChange={(event) => choose(event.target.value)} className={formInput(dark, Boolean(errors.event_id))}>
+      <label className={`${formLabel} ${draft.form_type === 'EVENT' ? 'needed' : ''}`}>{draft.form_type === 'GROUP' ? 'Event (optional)' : 'Event'}</label>
+      <select aria-required={draft.form_type === 'EVENT'} value={draft.event_id} onChange={(event) => choose(event.target.value)} className={formInput(dark, Boolean(errors.event_id))}>
         <option value="">{eventsLoading ? 'Loading events' : 'Choose an event'}</option>
         {events.map((event) => (
           <option key={event.id} value={event.id}>
@@ -63,8 +63,8 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
       )}
 
       <div>
-        <label className={formLabel}>Title{mode === 'edit' ? ' *' : ''}</label>
-        <input
+        <label className={`${formLabel} ${mode === 'edit' ? 'needed' : ''}`}>Title</label>
+        <input aria-required={mode === 'edit'}
           value={draft.title}
           onChange={(event) => onPatch({ title: event.target.value })}
           placeholder={type === 'CONTINGENT' ? 'e.g. NIT Patna Contingent' : 'e.g. IIT Patna Special Batch'}
@@ -95,8 +95,8 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
           />
         </div>
         <div>
-          <label className={formLabel}>{type === 'EVENT' ? 'Max capacity *' : 'Max members *'}</label>
-          <input
+          <label className={`${formLabel} needed`}>{type === 'EVENT' ? 'Max capacity' : 'Max members'}</label>
+          <input aria-required
             type="number"
             min={1}
             value={draft.max_capacity}
@@ -110,8 +110,8 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {type === 'EVENT' || (type === 'GROUP' && draft.event_id) ? (
           <div>
-            <label className={formLabel}>{feeLabel}</label>
-            <input
+            <label className={`${formLabel} needed`}>{feeLabel}</label>
+            <input aria-required
               type="number"
               min={0}
               value={draft.total_amount}

@@ -21,8 +21,8 @@ const MODES: Array<{ value: PaymentMode; label: string; hint: string }> = [
 function PaymentLinkInput({ draft, errors, dark, onPatch }: FormPaymentFieldsProps) {
   return (
     <div>
-      <label className={formLabel}>{PAYMENT_LINK_LABEL}</label>
-      <input
+      <label className={`${formLabel} ${draft.form_type === 'GROUP' ? 'needed' : ''}`}>{draft.form_type === 'GROUP' ? 'Payment link' : PAYMENT_LINK_LABEL}</label>
+      <input aria-required={draft.form_type === 'GROUP'}
         type="url"
         inputMode="url"
         value={draft.payment_link}
@@ -67,8 +67,8 @@ function GroupPayment(props: FormPaymentFieldsProps) {
       {draft.payment_mode === 'LINK' && <PaymentLinkInput {...props} />}
       {draft.payment_mode === 'DIRECT' && (
         <div className="max-w-sm">
-          <label className={formLabel}>Amount paid (₹) *</label>
-          <input
+          <label className={`${formLabel} needed`}>Amount paid (₹)</label>
+          <input aria-required
             type="number"
             min={1}
             value={draft.prepaid_amount}

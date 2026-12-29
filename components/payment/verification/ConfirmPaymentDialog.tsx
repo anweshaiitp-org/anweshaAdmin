@@ -72,10 +72,10 @@ export default function ConfirmPaymentDialog({ payment, dark, busy, onConfirm, o
     >
       <div className="space-y-3">
         <div>
-          <label htmlFor={`${id}-amount`} className={festLabel}>Amount received</label>
+          <label htmlFor={`${id}-amount`} className={`${festLabel} needed`}>Amount received</label>
           <div className="relative">
             <span className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold ${muted}`}>₹</span>
-            <input
+            <input aria-required
               id={`${id}-amount`}
               type="number"
               min={0}
@@ -96,8 +96,8 @@ export default function ConfirmPaymentDialog({ payment, dark, busy, onConfirm, o
           )}
         </div>
         <div>
-          <label htmlFor={`${id}-payment-id`} className={festLabel}>Razorpay payment ID</label>
-          <input
+          <label htmlFor={`${id}-payment-id`} className={`${festLabel} needed`}>Razorpay payment ID</label>
+          <input aria-required
             id={`${id}-payment-id`}
             value={paymentId}
             disabled={busy}

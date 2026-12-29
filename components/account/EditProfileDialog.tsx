@@ -42,7 +42,7 @@ export default function EditProfileDialog({ profile, onClose, onDone }: { profil
     >
       <form id="profile-form" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         {problem && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-800 sm:col-span-2 dark:bg-rose-500/10 dark:text-rose-300">{problem}</p>}
-        <Field title="Full name"><input required {...set('full_name')} className={input} /></Field>
+        <Field title="Full name" needed><input required {...set('full_name')} className={input} /></Field>
         <Field title="Phone"><input type="tel" {...set('phone_number')} className={input} /></Field>
         <Field title="College" className="sm:col-span-2"><input {...set('collage_name')} className={input} /></Field>
         <Field title="Gender"><select {...set('gender')} className={input}><option value="">Not given</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></select></Field>

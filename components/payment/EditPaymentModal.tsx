@@ -65,7 +65,7 @@ export default function EditPaymentModal({ payment, onClose, onSaved }: Props) {
     <div><label className={label} htmlFor={`ep-${name}`}>{title}</label><input id={`ep-${name}`} value={form[name]} onChange={set(name)} className={`${control} w-full ${mono ? 'font-mono' : ''}`} /></div>
   );
   const money = (name: 'amount' | 'amount_paid', title: string) => (
-    <div><label className={label} htmlFor={`ep-${name}`}>{title}</label><input id={`ep-${name}`} type="number" min="0" step="any" inputMode="decimal" value={form[name]} onChange={set(name)} className={`${control} w-full`} /></div>
+    <div><label className={`${label} ${initial[name] ? 'needed' : ''}`} htmlFor={`ep-${name}`}>{title}</label><input id={`ep-${name}`} type="number" aria-required={Boolean(initial[name])} min="0" step="any" inputMode="decimal" value={form[name]} onChange={set(name)} className={`${control} w-full`} /></div>
   );
 
   return (

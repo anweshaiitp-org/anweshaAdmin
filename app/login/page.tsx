@@ -40,13 +40,13 @@ function LoginForm() {
         <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">{problem}</p>
       )}
       <div>
-        <label htmlFor="email" className="mb-1.5 block text-sm font-medium">Email</label>
-        <input id="email" type="email" autoComplete="username" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} className={field} />
+        <label htmlFor="email" className="needed mb-1.5 block text-sm font-medium">Email</label>
+        <input id="email" aria-required type="email" autoComplete="username" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} className={field} />
       </div>
       <div>
-        <label htmlFor="password" className="mb-1.5 block text-sm font-medium">Password</label>
+        <label htmlFor="password" className="needed mb-1.5 block text-sm font-medium">Password</label>
         <div className="relative">
-          <input id="password" type={visible ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} className={`${field} pr-11`} />
+          <input id="password" aria-required type={visible ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} className={`${field} pr-11`} />
           <button type="button" onClick={() => setVisible((value) => !value)} aria-label={visible ? "Hide password" : "Show password"} data-tip={visible ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-ink-3 hover:text-ink">
             {visible ? <FiEyeOff size={17} /> : <FiEye size={17} />}
           </button>

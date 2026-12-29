@@ -66,12 +66,12 @@ export default function ReviewDialog({ program, type, item, rules, onClose, onDo
           <>
             <p className="text-sm text-ink-2">Open the proof and correct the numbers if they are different.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-              {COUNTS.map((name, index) => <Field key={name} title={words(name)}><input type="number" min={0} step={1} value={numbers[index]} onChange={(event) => setNumbers(numbers.map((value, position) => (position === index ? event.target.value : value)))} className={input} /></Field>)}
+              {COUNTS.map((name, index) => <Field key={name} title={words(name)} needed><input type="number" min={0} step={1} value={numbers[index]} onChange={(event) => setNumbers(numbers.map((value, position) => (position === index ? event.target.value : value)))} className={input} /></Field>)}
             </div>
             <p className="text-sm">{!valid ? <span className="text-rose-600 dark:text-rose-400">Enter whole numbers.</span> : rules ? <>Worth <span className="font-semibold">{count(socialPoints(rules, numbers.map(Number)))} points</span></> : 'The server counts the points.'}</p>
           </>
         )}
-        {type === 'offline' && <Field title="Points" hint={`Up to ${count(most)}. Give more for work that reached more people.`}><input type="number" min={0} max={most} step={1} value={points} onChange={(event) => setPoints(event.target.value)} className={input} /></Field>}
+        {type === 'offline' && <Field title="Points" needed hint={`Up to ${count(most)}. Give more for work that reached more people.`}><input type="number" min={0} max={most} step={1} value={points} onChange={(event) => setPoints(event.target.value)} className={input} /></Field>}
         {type === 'sponsor' && (
           <>
             <p className="text-sm text-ink-2">{[item.contact_person, item.contact_phone, item.contact_email].filter(Boolean).join(', ')}</p>

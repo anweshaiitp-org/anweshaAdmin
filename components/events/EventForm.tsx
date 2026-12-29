@@ -195,7 +195,7 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
     <form onSubmit={save} noValidate className="max-w-4xl space-y-5">
       <Section title="About">
         <div className={grid}>
-          <Field title="Name" error={errors.name}><input {...text('name')} /></Field>
+          <Field title="Name" needed error={errors.name}><input {...text('name')} /></Field>
           <Field
             title="Event ID"
             error={idProblem || errors.id}
@@ -203,8 +203,8 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
           >
             <input value={form.id} onChange={(event) => update('id', event.target.value)} disabled={Boolean(initialData)} aria-invalid={Boolean(idProblem || errors.id)} maxLength={80} autoComplete="off" autoCapitalize="none" spellCheck={false} className={`${input} font-mono`} />
           </Field>
-          <Field title="Prize" error={errors.prize} hint="For example 25000 or Goodies."><input {...text('prize')} /></Field>
-          <Field title="Organisers" error={errors.organizer} hint="Name:phone, separated by commas."><input {...text('organizer')} placeholder="Asha:9876543210, Ravi:9876501234" /></Field>
+          <Field title="Prize" needed error={errors.prize} hint="For example 25000 or Goodies."><input {...text('prize')} /></Field>
+          <Field title="Organisers" needed error={errors.organizer} hint="Name:phone, separated by commas."><input {...text('organizer')} placeholder="Asha:9876543210, Ravi:9876501234" /></Field>
           <div className="sm:col-span-2">
             <span className={label}>Categories</span>
             <div className="flex flex-wrap gap-2">
@@ -240,10 +240,10 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
 
       <Section title="Registration">
         <div className={grid}>
-          <Field title="Fee (₹)" error={errors.registration_fee} hint="0 for a free event."><input type="number" min={0} inputMode="decimal" {...text('registration_fee')} /></Field>
-          <Field title="Campus Ambassador points" error={errors.ca_points} hint="Given when someone registers with an ambassador's code."><input type="number" min={0} inputMode="numeric" {...text('ca_points')} /></Field>
-          <Field title="Smallest team" error={errors.min_team_size}><input type="number" min={1} inputMode="numeric" {...text('min_team_size')} /></Field>
-          <Field title="Largest team" error={errors.max_team_size} hint="1 and 1 for single registration."><input type="number" min={1} inputMode="numeric" {...text('max_team_size')} /></Field>
+          <Field title="Fee (₹)" needed error={errors.registration_fee} hint="0 for a free event."><input type="number" min={0} inputMode="decimal" {...text('registration_fee')} /></Field>
+          <Field title="Campus Ambassador points" needed error={errors.ca_points} hint="Given when someone registers with an ambassador's code."><input type="number" min={0} inputMode="numeric" {...text('ca_points')} /></Field>
+          <Field title="Smallest team" needed error={errors.min_team_size}><input type="number" min={1} inputMode="numeric" {...text('min_team_size')} /></Field>
+          <Field title="Largest team" needed error={errors.max_team_size} hint="1 and 1 for single registration."><input type="number" min={1} inputMode="numeric" {...text('max_team_size')} /></Field>
           <Check title="Needs an Aadhaar card" hint="People must upload it before they register." checked={form.require_aadhar} onChange={(value) => update('require_aadhar', value)} className="sm:col-span-2" />
         </div>
       </Section>
@@ -270,7 +270,7 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
             </select>
           </Field>
           <Field title="Earlier edition" hint="Only for an old event, for example GARBA_2026. It is kept, but gives no ticket."><input {...text('edition')} maxLength={40} /></Field>
-          <Field title="Place in the list" error={errors.order} hint="Smaller numbers come first."><input type="number" {...text('order')} /></Field>
+          <Field title="Place in the list" needed error={errors.order} hint="Smaller numbers come first."><input type="number" {...text('order')} /></Field>
         </div>
       </Section>
 

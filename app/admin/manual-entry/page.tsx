@@ -103,7 +103,7 @@ export default function ManualEntryPage() {
               {events.map((item) => <option key={item.id} value={item.id}>{item.name} ({rupees(item.registration_fee)})</option>)}
             </select>
           </Field>
-          <Field title="Amount paid, in rupees" hint="By each person"><input type="number" min={0} value={settings.amount} disabled={!settings.event} onChange={(event) => set({ amount: event.target.value })} className={input} /></Field>
+          <Field title="Amount paid, in rupees" needed={Boolean(settings.event)} hint="By each person"><input type="number" min={0} value={settings.amount} disabled={!settings.event} onChange={(event) => set({ amount: event.target.value })} className={input} /></Field>
           <Field title="College" hint="For rows without a college"><input value={settings.college} onChange={(event) => set({ college: event.target.value })} className={input} /></Field>
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:gap-8">
@@ -121,6 +121,7 @@ export default function ManualEntryPage() {
 
       <Section title={`People (${count(filled.length)} of ${MAX_ROWS})`} flush action={filled.length > 0 && <button type="button" onClick={() => { setRows([emptyRow()]); setReasons([]); setChecked(false); }} className="text-sm font-medium text-ink-2 hover:text-ink">Clear</button>}>
         <RowsTable
+          needsGender={settings.stay}
           rows={rows}
           problem={problem}
           onChange={(index, row) => setRows(rows.map((item, position) => (position === index ? row : item)))}

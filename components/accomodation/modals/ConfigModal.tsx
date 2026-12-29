@@ -51,7 +51,7 @@ export default function ConfigModal({ config, onClose, onDone }: { config: Accom
       <form id="stay-settings" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         <Check title="Accept new requests" checked={open} onChange={setOpen} className="sm:col-span-2" />
         {NUMBERS.map(({ name, title, min }) => (
-          <Field key={name} title={title}><input type="number" min={min} step={1} required={config[name] !== undefined} value={values[name]} onChange={(event) => setValues({ ...values, [name]: event.target.value })} className={`${control} w-full`} /></Field>
+          <Field key={name} title={title} needed={config[name] !== undefined}><input type="number" min={min} step={1} required={config[name] !== undefined} value={values[name]} onChange={(event) => setValues({ ...values, [name]: event.target.value })} className={`${control} w-full`} /></Field>
         ))}
       </form>
     </Dialog>

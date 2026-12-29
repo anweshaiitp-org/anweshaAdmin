@@ -40,8 +40,8 @@ export default function RejectPaymentDialog({ payment, dark, busy, onReject, onC
       }
     >
       <div>
-        <label htmlFor={`${id}-reason`} className={festLabel}>Reason (emailed to the payer)</label>
-        <textarea
+        <label htmlFor={`${id}-reason`} className={`${festLabel} needed`}>Reason (emailed to the payer)</label>
+        <textarea aria-required
           id={`${id}-reason`}
           rows={3}
           maxLength={REJECT_REASON_LIMIT}

@@ -64,8 +64,8 @@ function Editor({ config, canEdit, onSaved }: Props & { config: SIPointsConfig }
 
   const field = (key: string, label: string, hint?: string, step = '1') => (
     <div key={key}>
-      <label htmlFor={`si-${key}`} className={festLabel}>{label}</label>
-      <input
+      <label htmlFor={`si-${key}`} className={`${festLabel} needed`}>{label}</label>
+      <input aria-required
         id={`si-${key}`}
         type="number"
         min={0}
@@ -253,7 +253,9 @@ function ListEditor({
       <button type="button" onClick={() => onChange([...rows, blank])} className={festGhostButton()}>
         <FiPlus size={14} /> Add row
       </button>
-      <p className={'text-xs text-ink-3'}>Columns: {columns.join(', ')}</p>
+      <p className="flex flex-wrap gap-x-3 text-xs text-ink-3">
+        Columns: {columns.map((column, i) => <span key={column} className={tierColumn && i === 2 ? '' : 'needed'}>{column}</span>)}
+      </p>
     </div>
   );
 }

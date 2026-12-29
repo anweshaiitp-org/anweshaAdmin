@@ -113,15 +113,15 @@ export default function EditRegistrationModal({ registration, onClose, onSaved }
         {problem && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-300 sm:col-span-2">{problem}</p>}
         {isTeam && (
           <>
-            <div><label className={label} htmlFor="er-team">Team name</label><input id="er-team" value={form.team_name} onChange={set('team_name')} className={`${control} w-full`} /></div>
-            <div><label className={label} htmlFor="er-leader">Leader&apos;s Anwesha ID</label><input id="er-leader" value={form.leader_anwesha_id} onChange={set('leader_anwesha_id')} className={`${control} w-full font-mono`} /></div>
+            <div><label className={`${label} ${initial.team_name ? 'needed' : ''}`} htmlFor="er-team">Team name</label><input aria-required={Boolean(initial.team_name)} id="er-team" value={form.team_name} onChange={set('team_name')} className={`${control} w-full`} /></div>
+            <div><label className={`${label} ${initial.leader_anwesha_id ? 'needed' : ''}`} htmlFor="er-leader">Leader&apos;s Anwesha ID</label><input aria-required={Boolean(initial.leader_anwesha_id)} id="er-leader" value={form.leader_anwesha_id} onChange={set('leader_anwesha_id')} className={`${control} w-full font-mono`} /></div>
           </>
         )}
         <div><label className={label} htmlFor="er-pay">Payment</label><select id="er-pay" value={form.payment_status} onChange={set('payment_status')} className={`${control} w-full`}>{options(PAYMENT, initial.payment_status)}</select></div>
         <div><label className={label} htmlFor="er-reg">Registration</label><select id="er-reg" value={form.registration_status} onChange={set('registration_status')} className={`${control} w-full`}>{options(REGISTRATION, initial.registration_status)}</select></div>
         <div>
-          <label className={label} htmlFor="er-amount">Amount paid (₹)</label>
-          <input id="er-amount" type="number" min="0" inputMode="decimal" value={form.amount_paid} onChange={set('amount_paid')} className={`${control} w-full`} />
+          <label className={`${label} ${initial.amount_paid ? 'needed' : ''}`} htmlFor="er-amount">Amount paid (₹)</label>
+          <input aria-required={Boolean(initial.amount_paid)} id="er-amount" type="number" min="0" inputMode="decimal" value={form.amount_paid} onChange={set('amount_paid')} className={`${control} w-full`} />
           {initial.amount_paid === '' && <p className={hint}>Not known here. Left empty, it stays as saved.</p>}
         </div>
         <div>

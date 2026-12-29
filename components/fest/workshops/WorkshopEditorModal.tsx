@@ -150,8 +150,8 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
       <form id="workshop" onSubmit={submit} noValidate className="space-y-4">
           <Heading>Details</Heading>
           <div>
-            <label htmlFor={`${titleId}-title`} className={festLabel}>Title *</label>
-            <input
+            <label htmlFor={`${titleId}-title`} className={`${festLabel} needed`}>Title</label>
+            <input aria-required
               id={`${titleId}-title`}
               value={draft.title}
               disabled={busy}
@@ -188,8 +188,8 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
           <Heading>Dates and venue</Heading>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor={`${titleId}-start`} className={festLabel}>Start date *</label>
-              <input
+              <label htmlFor={`${titleId}-start`} className={`${festLabel} needed`}>Start date</label>
+              <input aria-required
                 id={`${titleId}-start`}
                 type="date"
                 value={draft.start_date}
@@ -200,8 +200,8 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
               <FieldError message={visibleErrors.start_date} dark={dark} />
             </div>
             <div>
-              <label htmlFor={`${titleId}-end`} className={festLabel}>End date *</label>
-              <input
+              <label htmlFor={`${titleId}-end`} className={`${festLabel} needed`}>End date</label>
+              <input aria-required
                 id={`${titleId}-end`}
                 type="date"
                 value={draft.end_date}
@@ -239,7 +239,7 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
             </div>
           </div>
 
-          <Heading>Modes and fees</Heading>
+          <Heading><span className="needed">Modes and fees</span></Heading>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {WORKSHOP_MODES.map((mode) => {
               const checked = draft.modes.includes(mode);
@@ -266,10 +266,10 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
                   </label>
                   {checked && (
                     <div>
-                      <label htmlFor={`${titleId}-${field}`} className={festLabel}>{WORKSHOP_MODE_LABELS[mode]} fee *</label>
+                      <label htmlFor={`${titleId}-${field}`} className={`${festLabel} needed`}>{WORKSHOP_MODE_LABELS[mode]} fee</label>
                       <div className="relative">
                         <span className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold ${muted}`}>₹</span>
-                        <input
+                        <input aria-required
                           id={`${titleId}-${field}`}
                           type="number"
                           min={0}
@@ -311,8 +311,8 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
             <FieldError dark={dark} hint={WORKSHOP_STATUS_HINTS[draft.status]} />
           </div>
           <div className="sm:w-1/2">
-            <label htmlFor={`${titleId}-order`} className={festLabel}>Display order</label>
-            <input
+            <label htmlFor={`${titleId}-order`} className={`${festLabel} needed`}>Display order</label>
+            <input aria-required
               id={`${titleId}-order`}
               type="number"
               min={0}

@@ -128,7 +128,7 @@ export default function DocumentsSection({ profile, onChanged }: { profile: Full
             </>
           }
         >
-          <Field title="Reason"><textarea value={reason} onChange={(event) => setReason(event.target.value)} className={`${area} w-full`} placeholder="For example: the photo is blurred" autoFocus /></Field>
+          <Field title="Reason" needed><textarea value={reason} onChange={(event) => setReason(event.target.value)} className={`${area} w-full`} placeholder="For example: the photo is blurred" autoFocus /></Field>
         </Dialog>
       )}
       {confirmDialog}

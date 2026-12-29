@@ -41,7 +41,7 @@ function FilePicker({ label, kind, file, onPick }: { label: string; kind: Kind; 
       <input type="file" accept={kind.accept} onChange={(event) => { take(event.target.files?.[0]); event.target.value = ''; }} className="sr-only" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {picture ? <img src={picture} alt="" className="max-h-40 rounded-md" /> : file ? <FiCheckCircle size={22} className="text-emerald-600" aria-hidden /> : <FiUploadCloud size={22} className="text-ink-3" aria-hidden />}
-      <span className="font-medium [overflow-wrap:anywhere]">{file ? file.name : label}</span>
+      <span className={`font-medium [overflow-wrap:anywhere] ${file ? '' : 'needed'}`}>{file ? file.name : label}</span>
       <span className="text-xs text-ink-3">{file ? 'Click to choose another file' : `${kind === PDF ? 'PDF' : 'PNG or JPG'}, up to 5 MB`}</span>
     </label>
   );
@@ -89,8 +89,8 @@ export default function UploadDocumentPage() {
       <PageHeader title="Add ID documents" description={<>{person?.full_name || 'This person'} is verified as soon as you save. No email is sent.</>} actions={person && <IdCardStatus value={person.id_card_status} />} />
       {problem && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-300">{problem}</p>}
       <div className="grid gap-5 md:grid-cols-2">
-        <Section title="College ID"><div className="space-y-4"><FilePicker label="Choose the picture" kind={PHOTO} file={photo} onPick={setPhoto} /><Field title="College ID or roll number"><input required value={college} onChange={(event) => setCollege(event.target.value)} className={input} /></Field></div></Section>
-        <Section title="Aadhaar card"><div className="space-y-4"><FilePicker label="Choose the PDF" kind={PDF} file={pdf} onPick={setPdf} /><Field title="Aadhaar number"><input required inputMode="numeric" autoComplete="off" maxLength={14} value={aadhaar} onChange={(event) => setAadhaar(event.target.value)} className={input} /></Field></div></Section>
+        <Section title="College ID"><div className="space-y-4"><FilePicker label="Choose the picture" kind={PHOTO} file={photo} onPick={setPhoto} /><Field title="College ID or roll number" needed><input required value={college} onChange={(event) => setCollege(event.target.value)} className={input} /></Field></div></Section>
+        <Section title="Aadhaar card"><div className="space-y-4"><FilePicker label="Choose the PDF" kind={PDF} file={pdf} onPick={setPdf} /><Field title="Aadhaar number" needed><input required inputMode="numeric" autoComplete="off" maxLength={14} value={aadhaar} onChange={(event) => setAadhaar(event.target.value)} className={input} /></Field></div></Section>
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" onClick={goBack} disabled={Boolean(step)} className={secondary}>Cancel</button>

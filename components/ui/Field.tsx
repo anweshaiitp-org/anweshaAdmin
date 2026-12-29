@@ -1,13 +1,13 @@
 import React from 'react';
 import { hint as hintClass, label } from './styles';
 
-/** A labelled input with its help text or its error. */
-export default function Field({ title, hint, error, children, className = '' }: { title: string; hint?: React.ReactNode; error?: string; children: React.ReactNode; className?: string }) {
+/** A labelled input with its help text or its error. `needed` adds the red star: the form cannot be saved without this field. */
+export default function Field({ title, hint, error, needed, children, className = '' }: { title: string; needed?: boolean; hint?: React.ReactNode; error?: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={className}>
       <label className="block">
-        <span className={label}>{title}</span>
-        {children}
+        <span className={`${label} ${needed ? 'needed' : ''}`}>{title}</span>
+        {needed && React.isValidElement<{ 'aria-required'?: boolean }>(children) && typeof children.type === 'string' && children.type !== 'span' ? React.cloneElement(children, { 'aria-required': true }) : children}
       </label>
       {error ? <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{error}</p> : hint && <p className={hintClass}>{hint}</p>}
     </div>

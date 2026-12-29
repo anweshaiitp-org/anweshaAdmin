@@ -15,7 +15,7 @@ import { STAFF_ROLES } from '@/lib/roleNames';
 import { searchAdminUsers } from '@/lib/userService';
 import Field from '@/components/ui/Field';
 import SearchField from '@/components/ui/SearchField';
-import { control } from '@/components/ui/styles';
+import { control, label } from '@/components/ui/styles';
 
 const input = `${control} w-full`;
 type Change = (change: Partial<BroadcastDraft>) => void;
@@ -30,6 +30,7 @@ function PeoplePicker({ people, onChange }: { people: BroadcastDraft['people']; 
 
   return (
     <div className="space-y-3">
+      <span className={`${label} needed`}>People</span>
       <SearchField value={query} onChange={setQuery} placeholder="Name, email, phone or Anwesha ID" className="w-full" />
       {text.length >= 2 && query.trim().length >= 2 && (
         <ul className="max-h-60 divide-y divide-line overflow-y-auto rounded-lg border border-line">
@@ -73,7 +74,7 @@ export default function Recipients({ draft, onChange }: { draft: BroadcastDraft;
           </select>
         </Field>
         {draft.audience === 'EVENT_SPECIFIC' && (
-          <Field title="Event" error={events.error || undefined}>
+          <Field title="Event" needed error={events.error || undefined}>
             <select value={draft.eventId} disabled={!events.data} onChange={(event) => onChange({ eventId: event.target.value })} className={input}>
               <option value="">{events.loading ? 'Loading' : 'Choose an event'}</option>
               {(events.data || []).map((item) => <option key={item.id} value={item.id}>{item.name}{item.start_time ? `, ${day(item.start_time)}` : ''}</option>)}
@@ -81,7 +82,7 @@ export default function Recipients({ draft, onChange }: { draft: BroadcastDraft;
           </Field>
         )}
         {draft.audience === 'ROLE_BASED' && (
-          <Field title="Role">
+          <Field title="Role" needed>
             <select value={draft.role} onChange={(event) => onChange({ role: event.target.value })} className={input}>
               <option value="">Choose a role</option>
               {options.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}

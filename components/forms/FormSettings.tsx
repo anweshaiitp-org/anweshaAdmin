@@ -96,7 +96,7 @@ export default function FormSettings({ form, event, members = 0, onSaved }: Prop
         <Section title="Details"><FormCoreFields draft={draft} errors={shownErrors} mode="edit" linkedEventFee={event?.registration_fee} onPatch={patch} /></Section>
         {group && (
           <Section title={form.form_type === 'GROUP' ? 'Group' : 'Contingent'}>
-            <FestOptionsFields draft={draft} errors={shownErrors} onPatch={patch} />
+            <FestOptionsFields mode="edit" draft={draft} errors={shownErrors} onPatch={patch} />
             {leaderChanges && <p className={`mt-3 ${warning}`}>A new leader email removes the current leader from this form.</p>}
           </Section>
         )}

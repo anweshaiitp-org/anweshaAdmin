@@ -146,7 +146,7 @@ export default function UserPage() {
           }
         >
           <p className="mb-4 text-sm text-ink-2"><span className="font-medium text-ink">{profile.full_name}</span> loses the account and everything linked to it. This cannot be undone.</p>
-          <Field title="Type DELETE to confirm"><input value={typed} onChange={(event) => setTyped(event.target.value)} className={`${control} w-full`} autoComplete="off" /></Field>
+          <Field title="Type DELETE to confirm" needed><input value={typed} onChange={(event) => setTyped(event.target.value)} className={`${control} w-full`} autoComplete="off" /></Field>
         </Dialog>
       )}
     </div>

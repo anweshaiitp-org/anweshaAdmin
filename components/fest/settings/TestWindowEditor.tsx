@@ -45,8 +45,8 @@ export default function TestWindowEditor({ value, error, dark, disabled, onChang
             </select>
           </div>
           <div>
-            <label className={festLabel}>Starts (IST)</label>
-            <input
+            <label className={`${festLabel} needed`}>Starts (IST)</label>
+            <input aria-required
               type="datetime-local"
               value={value.test_opens}
               disabled={disabled}
@@ -55,8 +55,8 @@ export default function TestWindowEditor({ value, error, dark, disabled, onChang
             />
           </div>
           <div>
-            <label className={festLabel}>Ends (IST)</label>
-            <input
+            <label className={`${festLabel} needed`}>Ends (IST)</label>
+            <input aria-required
               type="datetime-local"
               value={value.test_closes}
               disabled={disabled}

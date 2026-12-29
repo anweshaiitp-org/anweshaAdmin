@@ -77,14 +77,14 @@ export default function RoomFormModal({ room, onClose, onDone }: { room: Room | 
       >
         <form id="room-form" onSubmit={save} className="grid grid-cols-2 gap-4">
           {problem && <p role="alert" className="col-span-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-300">{problem}</p>}
-          <Field title="Beds in a room"><input type="number" required min={Math.max(1, taken)} max={500} step={1} {...set('beds')} className={input} /></Field>
-          {!room && <Field title="How many rooms"><input type="number" required min={1} max={MAX_ROOMS} step={1} {...set('count')} className={input} /></Field>}
+          <Field title="Beds in a room" needed><input type="number" required min={Math.max(1, taken)} max={500} step={1} {...set('beds')} className={input} /></Field>
+          {!room && <Field title="How many rooms" needed><input type="number" required min={1} max={MAX_ROOMS} step={1} {...set('count')} className={input} /></Field>}
           {many ? (
             <>
               <Field title="Letters before the number"><input {...set('prefix')} placeholder="B-" className={input} /></Field>
-              <Field title="First number"><input type="number" required min={0} step={1} {...set('start')} className={input} /></Field>
+              <Field title="First number" needed><input type="number" required min={0} step={1} {...set('start')} className={input} /></Field>
             </>
-          ) : <Field title="Room number" className={room ? '' : 'col-span-2'}><input required {...set('room_number')} placeholder="B-204" className={input} /></Field>}
+          ) : <Field title="Room number" needed className={room ? '' : 'col-span-2'}><input required {...set('room_number')} placeholder="B-204" className={input} /></Field>}
           <Field title="For"><select disabled={taken > 0} {...set('gender')} className={input}><option value="MALE">Male</option><option value="FEMALE">Female</option></select></Field>
           <Field title="Status"><select {...set('status')} className={input}><option value="ACTIVE">Open</option><option value="INACTIVE">Closed</option></select></Field>
           <Field title="Hostel and floor" className="col-span-2"><input {...set('address')} placeholder="Aryabhatta Hostel, 2nd floor" className={input} /></Field>

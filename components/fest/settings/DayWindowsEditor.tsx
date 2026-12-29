@@ -57,8 +57,8 @@ export default function DayWindowsEditor({ days, errors, dark, disabled, onChang
                 />
               </div>
               <div>
-                <label className={festLabel}>Gates open (IST)</label>
-                <input
+                <label className={`${festLabel} ${Boolean(day.opens || day.closes) ? 'needed' : ''}`}>Gates open (IST)</label>
+                <input aria-required={Boolean(day.opens || day.closes)}
                   type="datetime-local"
                   value={day.opens}
                   disabled={disabled}
@@ -67,8 +67,8 @@ export default function DayWindowsEditor({ days, errors, dark, disabled, onChang
                 />
               </div>
               <div>
-                <label className={festLabel}>Gates close (IST)</label>
-                <input
+                <label className={`${festLabel} ${Boolean(day.opens || day.closes) ? 'needed' : ''}`}>Gates close (IST)</label>
+                <input aria-required={Boolean(day.opens || day.closes)}
                   type="datetime-local"
                   value={day.closes}
                   disabled={disabled}

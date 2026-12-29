@@ -111,7 +111,7 @@ export default function CreateFormModal({ dark, events, eventsLoading, initialVa
           {isFestFormType(draft.form_type) && (
             <>
               <Heading>{draft.form_type === 'GROUP' ? 'Group options' : 'Contingent options'}</Heading>
-              <FestOptionsFields draft={draft} errors={visibleErrors} dark={dark} onPatch={patch} />
+              <FestOptionsFields mode="create" draft={draft} errors={visibleErrors} dark={dark} onPatch={patch} />
             </>
           )}
 

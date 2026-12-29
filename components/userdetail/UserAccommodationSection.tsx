@@ -74,7 +74,7 @@ export default function UserAccommodationSection({ userId, anweshaId }: { userId
             ]} />
             {canAllot && (
               <div className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
-                <Field title={record.allotted ? 'Change room' : 'Give a room'} className="min-w-56 flex-1">
+                <Field title={record.allotted ? 'Change room' : 'Give a room'} needed className="min-w-56 flex-1">
                   <select value={roomId} onChange={(event) => setRoomId(event.target.value)} className={`${control} w-full`}>
                     <option value="">Choose a room</option>
                     {fitting.map((room) => {

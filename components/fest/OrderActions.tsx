@@ -134,8 +134,8 @@ export default function OrderActions({ order, dark, canManage, onUpdated, layout
             </>
           }
         >
-          <label className={festLabel}>Payment reference *</label>
-          <input
+          <label className={`${festLabel} needed`}>Payment reference</label>
+          <input aria-required
             autoFocus
             value={reference}
             maxLength={120}

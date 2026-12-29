@@ -158,6 +158,10 @@ button:active:not(:disabled) { transform: scale(0.98); }
   *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
+/* The red star after the name of a field that must be filled in. Screen readers get aria-required instead. */
+.needed::after { content: ' *'; content: ' *' / ''; color: #e11d48; font-weight: 600; }
+.dark .needed::after { color: #fb7185; }
+
 /* Tables on phones, see components/shell/PhoneTables.tsx */
 @media (max-width: 639px) {
   table.stack, table.stack > tbody { display: block; width: 100%; min-width: 0 !important; }
@@ -171,6 +175,8 @@ button:active:not(:disabled) { transform: scale(0.98); }
   table.stack > tbody > tr > td[data-label]:not([data-label=""]):not(:first-child)::before {
     content: attr(data-label); flex-shrink: 0; margin-right: auto; padding-right: 6px; font-size: 12px; font-weight: 500; color: var(--ink-3); text-align: left;
   }
+  /* Cells that show their own name, with the star of a needed field */
+  table.stack > tbody > tr > td.own-label[data-label]::before { content: none !important; }
 }
 
 /* A 3px scrollbar for the menu. Firefox keeps its own thin one. */

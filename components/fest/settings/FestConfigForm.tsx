@@ -141,8 +141,8 @@ export default function FestConfigForm({ config, dark, canManage, onSaved }: Fes
       <Section title="Checkout and gate test">
         <div className="space-y-5">
           <div className="max-w-xs">
-            <label className={festLabel}>Checkout hold (minutes)</label>
-            <input
+            <label className={`${festLabel} needed`}>Checkout hold (minutes)</label>
+            <input aria-required
               type="number"
               min={15}
               max={120}

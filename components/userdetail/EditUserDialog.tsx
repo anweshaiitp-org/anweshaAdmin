@@ -83,7 +83,7 @@ export default function EditUserDialog({ profile, onClose, onSaved }: { profile:
     >
       <form id="edit-user" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         {problem && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-300 sm:col-span-2">{problem}</p>}
-        <Field title="Name"><input {...set('full_name')} /></Field>
+        <Field title="Name" needed><input {...set('full_name')} /></Field>
         <Field title="Phone"><input type="tel" {...set('phone_number')} /></Field>
         <Field title="College"><input {...set('college_name')} /></Field>
         <Field title="Date of birth"><input type="date" {...set('dob')} /></Field>

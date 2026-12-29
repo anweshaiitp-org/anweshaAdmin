@@ -79,8 +79,8 @@ export default function CouponFormModal({ formId, coupon, onClose, onSaved }: Co
         <div className="space-y-4">
           {creating && (
             <div>
-              <label className={festLabel}>Code *</label>
-              <input
+              <label className={`${festLabel} needed`}>Code</label>
+              <input aria-required
                 value={draft.code}
                 maxLength={24}
                 onChange={(event) => patch({ code: event.target.value.toUpperCase().replace(/\s/g, '') })}
@@ -105,8 +105,8 @@ export default function CouponFormModal({ formId, coupon, onClose, onSaved }: Co
               </select>
             </div>
             <div>
-              <label className={festLabel}>{draft.discount_type === 'PERCENT' ? 'Discount %' : 'Discount ₹'}</label>
-              <input type="number" min={0} step="any" value={draft.discount_value} onChange={(event) => patch({ discount_value: event.target.value })} className={input(visible.discount_value)} />
+              <label className={`${festLabel} needed`}>{draft.discount_type === 'PERCENT' ? 'Discount %' : 'Discount ₹'}</label>
+              <input aria-required type="number" min={0} step="any" value={draft.discount_value} onChange={(event) => patch({ discount_value: event.target.value })} className={input(visible.discount_value)} />
               <FieldError message={visible.discount_value} />
             </div>
             {draft.discount_type === 'PERCENT' && (
@@ -121,8 +121,8 @@ export default function CouponFormModal({ formId, coupon, onClose, onSaved }: Co
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={festLabel}>Max uses *</label>
-              <input type="number" min={Math.max(1, coupon?.used_count || 0)} value={draft.max_uses} onChange={(event) => patch({ max_uses: event.target.value })} className={input(visible.max_uses)} />
+              <label className={`${festLabel} needed`}>Max uses</label>
+              <input aria-required type="number" min={Math.max(1, coupon?.used_count || 0)} value={draft.max_uses} onChange={(event) => patch({ max_uses: event.target.value })} className={input(visible.max_uses)} />
               <FieldError message={visible.max_uses} hint={coupon ? `Used ${coupon.used_count} time${coupon.used_count === 1 ? '' : 's'} so far.` : 'Each checkout counts as one use.'} />
             </div>
             <div>

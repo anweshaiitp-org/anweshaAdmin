@@ -96,12 +96,13 @@ export default function RoleForm({ roleId }: { roleId?: string }) {
       {locked && <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink-2">A Super Admin can always do everything. This role cannot be changed.</p>}
       <Section title="About the role">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field title="Name" hint={!roleId && code ? <>Saved as <span className="font-mono">{code}</span></> : undefined}>
+          <Field title="Name" needed hint={!roleId && code ? <>Saved as <span className="font-mono">{code}</span></> : undefined}>
             <input value={form.name} disabled={locked} maxLength={60} onChange={(event) => setForm({ ...form, name: event.target.value })} className={`${control} w-full`} placeholder="For example Finance team" />
           </Field>
           <Field title="What it is for"><input value={form.description} disabled={locked} maxLength={200} onChange={(event) => setForm({ ...form, description: event.target.value })} className={`${control} w-full`} /></Field>
         </div>
       </Section>
+      {!locked && <h2 className="needed text-sm font-semibold">Permissions</h2>}
       {!locked && <PermissionPicker catalogue={catalogue} chosen={form.permissions} onChange={(permissions) => setForm((previous) => ({ ...previous, permissions }))} />}
       {!locked && (
         <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-line bg-canvas py-3">

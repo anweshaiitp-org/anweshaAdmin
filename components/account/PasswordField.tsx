@@ -16,7 +16,7 @@ export default function PasswordField({ title, hint, value, onChange, current, d
   const [visible, setVisible] = useState(false);
   const name = visible ? 'Hide password' : 'Show password';
   return (
-    <Field title={title} hint={hint}>
+    <Field title={title} needed hint={hint}>
       <span className="relative block">
         <input type={visible ? 'text' : 'password'} required autoComplete={current ? 'current-password' : 'new-password'} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} className={`${control} w-full pr-10`} />
         <button type="button" onClick={() => setVisible(!visible)} aria-label={name} data-tip={name} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-ink-3 hover:text-ink">{visible ? <FiEyeOff size={16} /> : <FiEye size={16} />}</button>

@@ -41,11 +41,11 @@ export default function InvitePage() {
       {sent && <p role="status" className="max-w-2xl rounded-lg bg-emerald-100 px-4 py-3 text-sm text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200">Invitation sent to <span className="font-medium">{sent}</span>.</p>}
       <form onSubmit={send} className={`${card} max-w-2xl space-y-5 p-5`}>
         <div>
-          <label htmlFor="invite-email" className={label}>Email</label>
+          <label htmlFor="invite-email" className={`${label} needed`}>Email</label>
           <input id="invite-email" type="email" required autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} className={`${control} w-full`} placeholder="name@example.com" />
         </div>
         <fieldset>
-          <legend className={label}>Role</legend>
+          <legend className={`${label} needed`}>Role</legend>
           <div className="divide-y divide-line overflow-hidden rounded-lg border border-line-strong">
             {roles.map((item) => (
               <label key={item.value} className={`flex cursor-pointer items-start gap-3 px-3.5 py-3 text-sm ${role === item.value ? 'bg-accent-soft' : 'hover:bg-surface-2'}`}>

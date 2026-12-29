@@ -42,12 +42,14 @@ export default function TicketFiltersForm({ value, events, dark, disabled, onCha
         <p className={festLabel}>Who</p>
         <div className="flex flex-wrap gap-2">{TARGETS.map(({ value: target, label }) => chip(target, label, value.target === target, () => patch({ target })))}</div>
         {value.target === 'EVENT' && (
+          <label className="mt-3 block">
+          <span className={`${festLabel} needed`}>Event</span>
           <select
-            aria-label="Event"
+            aria-required
             value={value.event_id || ''}
             disabled={disabled}
             onChange={(event) => patch({ event_id: event.target.value })}
-            className={`mt-3 max-w-md ${festInput(dark)}`}
+            className={`max-w-md ${festInput(dark)}`}
           >
             <option value="">Choose an event</option>
             {events.map((event) => (
@@ -57,10 +59,14 @@ export default function TicketFiltersForm({ value, events, dark, disabled, onCha
               </option>
             ))}
           </select>
+          </label>
         )}
         {value.target === 'DAY' && (
-          <div className="flex flex-wrap gap-2 mt-3">
+          <div className="mt-3">
+          <p className={`${festLabel} needed`}>Days</p>
+          <div className="flex flex-wrap gap-2">
             {FEST_DAYS.map((day) => chip(`day-${day}`, `Day ${day}`, Boolean(value.days?.includes(day)), () => patch({ days: toggled(value.days || [], day) })))}
+          </div>
           </div>
         )}
       </div>
