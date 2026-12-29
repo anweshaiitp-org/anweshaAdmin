@@ -73,6 +73,9 @@ export async function fetchEvent(eventId: string): Promise<EventDetailResponse> 
 // ---------------------------------------------------------------------------
 // Create Event
 // ---------------------------------------------------------------------------
+/** Another event has the chosen ID. */
+export class EventIdTakenError extends Error {}
+
 export async function createEvent(data: Partial<EventFormData>): Promise<EventDetailResponse> {
   const res = await fetch(BASE, {
     method: 'POST',
@@ -81,6 +84,7 @@ export async function createEvent(data: Partial<EventFormData>): Promise<EventDe
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    if (res.status === 409) throw new EventIdTakenError(body?.message || 'Another event already has this ID.');
     throw new Error(body?.message || 'Failed to create event');
   }
   return res.json();

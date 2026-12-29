@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { useGoBack } from '@/hooks/useGoBack';
 import { EventTag, SpecialEventType, type Event, type EventFormData } from '@/types/events';
 import type { FestDayNumber } from '@/types/fest';
-import { confirmPosterUpload, createEvent, fetchAllEvents, getEventPosterUrl, getPosterUploadUrl, parseOrganizers, updateEvent, uploadPosterToS3 } from '@/lib/eventService';
+import { EventIdTakenError, confirmPosterUpload, createEvent, fetchAllEvents, getEventPosterUrl, getPosterUploadUrl, parseOrganizers, updateEvent, uploadPosterToS3 } from '@/lib/eventService';
 import { PAYMENT_LINK_HINT, PAYMENT_LINK_LABEL, PAYMENT_LINK_PLACEHOLDER, paymentLinkError } from '@/lib/paymentLinks';
 import { FEST_DAYS } from '@/lib/festConstants';
 import { errorText, plural } from '@/lib/format';
@@ -33,11 +33,13 @@ const toInput = (value?: string | null) => {
 };
 const number = (value: string) => (value.trim() === '' ? NaN : Number(value));
 const input = `${control} w-full`;
+const TAKEN_WORDS = ['special', 'my', 'check-registration', 'update-entry-status', 'analytics', 'list', 'add'];
 
 export default function EventForm({ initialData }: { initialData?: Event }) {
   const router = useRouter();
   const goBack = useGoBack(initialData ? `/admin/events/${encodeURIComponent(initialData.id)}` : '/admin/events/list');
   const [form, setForm] = useState(() => ({
+    id: initialData?.id || '',
     name: initialData?.name || '',
     organizer: initialData?.organizer ? parseOrganizers(initialData.organizer).map(([name, contact]) => (contact ? `${name}:${contact}` : name)).join(', ') : '',
     venue: initialData?.venue || '',
@@ -54,6 +56,7 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
     ca_points: String(initialData?.ca_points ?? 20),
     video: initialData?.video || '',
     registration_link: initialData?.registration_link || '',
+    rulebook_url: initialData?.rulebook_url || '',
     payment_link: initialData?.payment_link || '',
     tags: initialData?.tags || ([] as EventTag[]),
     is_active: initialData?.is_active ?? false,
@@ -67,17 +70,18 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
     edition: initialData?.edition || '',
   }));
   const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
-  const [parents, setParents] = useState<Event[]>([]);
+  const [events, setEvents] = useState<Event[]>([]);
   const [posterFile, setPosterFile] = useState<File | null>(null);
   const [posterUrl, setPosterUrl] = useState<string>();
   const [saving, setSaving] = useState(false);
+  const parents = useMemo(() => events.filter((event) => event.is_parent && !event.parent_event_id && event.id !== initialData?.id).sort((a, b) => a.name.localeCompare(b.name)), [events, initialData?.id]);
   const subEvents = initialData?.sub_events?.length || 0;
 
   useEffect(() => {
     let active = true;
     fetchAllEvents()
-      .then((events) => { if (active) setParents(events.filter((event) => event.is_parent && !event.parent_event_id && event.id !== initialData?.id).sort((a, b) => a.name.localeCompare(b.name))); })
-      .catch(() => { if (active) toast.error('The parent events could not be loaded.'); });
+      .then((events) => { if (active) setEvents(events); })
+      .catch(() => { if (active) toast.error('The other events could not be loaded.'); });
     if (initialData?.poster) getEventPosterUrl(initialData.id).then((res) => { if (active) setPosterUrl(res.url); }).catch(() => undefined);
     return () => { active = false; };
   }, [initialData?.id, initialData?.poster]);
@@ -86,15 +90,24 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
     setForm((previous) => ({ ...previous, [name]: value }));
     setErrors((previous) => (previous[name] ? { ...previous, [name]: undefined } : previous));
   };
-  const text = (name: 'name' | 'organizer' | 'venue' | 'prize' | 'video' | 'registration_link' | 'payment_link' | 'edition' | 'registration_fee' | 'min_team_size' | 'max_team_size' | 'order' | 'ca_points' | 'start_time' | 'end_time' | 'registration_deadline' | 'exit_enabled_at') => ({
+  const text = (name: 'name' | 'rulebook_url' | 'organizer' | 'venue' | 'prize' | 'video' | 'registration_link' | 'payment_link' | 'edition' | 'registration_fee' | 'min_team_size' | 'max_team_size' | 'order' | 'ca_points' | 'start_time' | 'end_time' | 'registration_deadline' | 'exit_enabled_at') => ({
     value: form[name],
     'aria-invalid': Boolean(errors[name]),
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => update(name, event.target.value),
     className: input,
   });
 
+  // Checked while typing. "garba" and "GARBA" would be too easy to mix up, so they count as the same.
+  const newId = initialData ? '' : form.id.trim();
+  const idOwner = newId && events.find((event) => event.id.toLowerCase() === newId.toLowerCase());
+  const idProblem = !newId ? undefined
+    : !/^[A-Za-z0-9_-]+$/.test(newId) ? 'Use only letters, numbers, - and _, without spaces.'
+    : TAKEN_WORDS.includes(newId.toLowerCase()) ? 'This word cannot be used as an ID.'
+    : idOwner ? `This ID is already used by ${idOwner.name}.` : undefined;
+
   const validate = () => {
     const found: typeof errors = {};
+    if (idProblem) found.id = idProblem;
     if (!form.name.trim()) found.name = 'Enter a name.';
     if (!form.organizer.trim()) found.organizer = 'Enter at least one organiser.';
     if (!form.prize.trim()) found.prize = 'Enter the prize, for example 25000 or Goodies.';
@@ -113,7 +126,7 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
     if (form.registration_deadline && form.end_time && form.registration_deadline > form.end_time) found.registration_deadline = 'The last time to fill the form is after the event has ended.';
     if (form.exit_enabled_at && form.start_time && form.exit_enabled_at < form.start_time) found.exit_enabled_at = 'Exit cannot open before the event starts.';
     if (!form.is_parent && initialData?.is_parent && subEvents > 0) found.is_parent = 'Move or delete its sub-events first.';
-    for (const name of ['video', 'registration_link'] as const) if (form[name].trim() && !/^https?:\/\/\S+$/i.test(form[name].trim())) found[name] = 'Enter a full link that starts with https://';
+    for (const name of ['video', 'registration_link', 'rulebook_url'] as const) if (form[name].trim() && !/^https?:\/\/\S+$/i.test(form[name].trim())) found[name] = 'Enter a full link that starts with https://';
     const link = paymentLinkError(form.payment_link);
     if (link) found.payment_link = link;
     setErrors(found);
@@ -133,6 +146,7 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
     const time = (value: string) => (value ? new Date(value).toISOString() : initialData ? null : undefined);
     const payload = {
       ...form,
+      id: newId || undefined,
       name: form.name.trim(),
       registration_fee: number(form.registration_fee),
       min_team_size: number(form.min_team_size),
@@ -145,6 +159,7 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
       exit_enabled_at: time(form.exit_enabled_at),
       video: form.video.trim(),
       registration_link: form.registration_link.trim(),
+      rulebook_url: form.rulebook_url.trim(),
       payment_link: form.payment_link.trim(),
       parent_event_id: form.is_parent ? '' : form.parent_event_id,
       edition: form.edition.trim().toUpperCase() || (initialData ? '' : undefined),
@@ -166,6 +181,10 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
       if (initialData) goBack();
       else router.replace(`/admin/events/${encodeURIComponent(id)}`);
     } catch (err) {
+      if (err instanceof EventIdTakenError) {
+        setErrors({ id: err.message });
+        requestAnimationFrame(() => document.querySelector<HTMLElement>('form [role="alert"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      }
       toast.error(errorText(err, 'The event could not be saved.'));
       setSaving(false);
     }
@@ -177,8 +196,15 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
       <Section title="About">
         <div className={grid}>
           <Field title="Name" error={errors.name}><input {...text('name')} /></Field>
+          <Field
+            title="Event ID"
+            error={idProblem || errors.id}
+            hint={initialData ? 'The ID cannot be changed.' : newId ? (events.length ? 'This ID is free. It cannot be changed later.' : 'It cannot be changed later.') : 'For example GARBA-2027. Empty: one is made for you. It cannot be changed later.'}
+          >
+            <input value={form.id} onChange={(event) => update('id', event.target.value)} disabled={Boolean(initialData)} aria-invalid={Boolean(idProblem || errors.id)} maxLength={80} autoComplete="off" autoCapitalize="none" spellCheck={false} className={`${input} font-mono`} />
+          </Field>
           <Field title="Prize" error={errors.prize} hint="For example 25000 or Goodies."><input {...text('prize')} /></Field>
-          <Field title="Organisers" error={errors.organizer} hint="Name:phone, separated by commas." className="sm:col-span-2"><input {...text('organizer')} placeholder="Asha:9876543210, Ravi:9876501234" /></Field>
+          <Field title="Organisers" error={errors.organizer} hint="Name:phone, separated by commas."><input {...text('organizer')} placeholder="Asha:9876543210, Ravi:9876501234" /></Field>
           <div className="sm:col-span-2">
             <span className={label}>Categories</span>
             <div className="flex flex-wrap gap-2">
@@ -251,6 +277,7 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
       <Section title="Links and poster">
         <div className={grid}>
           <Field title="Video" error={errors.video}><input type="url" {...text('video')} placeholder="https://" /></Field>
+          <Field title="Rulebook" error={errors.rulebook_url} hint="Link to the rules, for example a PDF on Google Drive."><input type="url" {...text('rulebook_url')} placeholder="https://" /></Field>
           <Field title="Registration on another site" error={errors.registration_link}><input type="url" {...text('registration_link')} placeholder="https://" /></Field>
           <Field title={PAYMENT_LINK_LABEL} error={errors.payment_link} hint={PAYMENT_LINK_HINT} className="sm:col-span-2"><input type="url" {...text('payment_link')} placeholder={PAYMENT_LINK_PLACEHOLDER} /></Field>
           <div className="sm:col-span-2"><span className={label}>Poster</span><PosterUpload currentPosterUrl={posterUrl} onFileSelect={setPosterFile} /></div>

@@ -74,6 +74,7 @@ export default function EventPage() {
   const base = `/admin/events/${encodeURIComponent(event.id)}`;
   const organisers = parseOrganizers(event.organizer);
   const links = [
+    { label: 'Rulebook', url: event.rulebook_url },
     { label: 'Video', url: event.video },
     { label: 'Registration page', url: event.registration_link },
     { label: 'Payment link', url: event.payment_link },
@@ -118,6 +119,7 @@ export default function EventPage() {
           <Section title="Details">
             <Details
               items={[
+                { label: 'Event ID', value: <span className="font-mono text-xs">{event.id}</span>, copy: event.id },
                 { label: 'Venue', value: event.is_online ? 'Online' : event.venue },
                 { label: 'Team size', value: event.max_team_size <= 1 ? 'Single' : event.min_team_size === event.max_team_size ? event.max_team_size : `${event.min_team_size} to ${event.max_team_size}` },
                 { label: 'Registration fee', value: event.registration_fee ? rupees(event.registration_fee) : 'Free' },
