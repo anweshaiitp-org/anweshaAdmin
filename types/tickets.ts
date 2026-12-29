@@ -68,6 +68,12 @@ export interface TicketEvent {
   closed: boolean;
 }
 
+export interface TicketTeam {
+  kind: 'GROUP' | 'CONTINGENT';
+  label?: string;
+  leader?: boolean;
+}
+
 export interface TicketDetails {
   name: string;
   anweshaId: string;
@@ -77,6 +83,9 @@ export interface TicketDetails {
   events: TicketEvent[];
   valid_days: FestDayNumber[];
   registered_from: string[];
+  /** An older backend does not send these two. Then the ticket cannot show who leads a contingent. */
+  team?: TicketTeam | null;
+  fest_days?: { day: number; opens_at?: string }[];
   reason: 'TICKET_REVOKED' | 'NO_PAID_REGISTRATION' | 'ID_NOT_VERIFIED' | 'MISSING_SIGNATURE' | null;
   qrToken: string | null;
   email: { status: TicketEmailStatus; error: string | null; sent_at: string | null; sent_by: string | null; send_count: number };

@@ -1,14 +1,15 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { FiMaximize, FiRefreshCw, FiRotateCcw, FiSend, FiSlash } from 'react-icons/fi';
+import { FiDownload, FiMaximize, FiRefreshCw, FiRotateCcw, FiSend, FiSlash } from 'react-icons/fi';
 import type { TicketAction, TicketDetails, TicketEmailStatus } from '@/types/tickets';
 import { useFestResource } from '@/hooks/useFestResource';
 import { errorMessage } from '@/lib/festFormat';
 import { dayTime } from '@/lib/format';
 import { useAccess } from '@/context/AccessContext';
 import { fetchUserTicket, runTicketAction } from '@/lib/ticketService';
+import { TICKET_FORMATS, downloadTicket, type TicketFormat } from '@/lib/ticketDownload';
 import FestTicket from '@/components/FestTicket';
 import ConfirmDialog from '@/components/fest/ConfirmDialog';
 import { festInput, festLabel } from '@/components/fest/styles';
@@ -18,6 +19,7 @@ import Dialog from '@/components/ui/Dialog';
 import IconButton from '@/components/ui/IconButton';
 import Section from '@/components/ui/Section';
 import { ErrorState } from '@/components/ui/States';
+import { secondary } from '@/components/ui/styles';
 
 const EMAIL: Record<TicketEmailStatus, { label: string; tone: Tone }> = {
   NOT_SENT: { label: 'Not sent', tone: 'neutral' },
@@ -48,6 +50,8 @@ export default function TicketSection({ userId, userName, onChanged }: TicketSec
   const [sendNew, setSendNew] = useState(true);
   const [busy, setBusy] = useState(false);
   const [viewing, setViewing] = useState(false);
+  const [saving, setSaving] = useState<TicketFormat | null>(null);
+  const ticket = useRef<HTMLCanvasElement>(null);
 
   if (error && !data) return <Section title="Ticket"><ErrorState message={error} onRetry={reload} compact /></Section>;
   if (!data) return <Section title="Ticket"><div className="skeleton h-20" /></Section>;
@@ -69,6 +73,18 @@ export default function TicketSection({ userId, userName, onChanged }: TicketSec
     } finally {
       setBusy(false);
       reload();
+    }
+  };
+
+  const download = async (format: TicketFormat) => {
+    if (!ticket.current) return void toast.error('The ticket is still being drawn. Please try again.');
+    setSaving(format);
+    try {
+      await downloadTicket(ticket.current, data.anweshaId, format);
+    } catch (err) {
+      toast.error(errorMessage(err, 'The ticket could not be downloaded.'));
+    } finally {
+      setSaving(null);
     }
   };
 
@@ -116,6 +132,7 @@ export default function TicketSection({ userId, userName, onChanged }: TicketSec
             { label: 'Valid on', value: data.valid_days?.length ? data.valid_days.map((value) => `Day ${value}`).join(', ') : 'No day' },
             { label: 'Accommodation', value: data.accommodation ? 'Yes' : 'No' },
             { label: 'Registered from', value: data.registered_from?.join(', ') || 'No booking yet' },
+            { label: 'Team', hidden: !data.team, value: `${data.team?.label || (data.team?.kind === 'GROUP' ? 'Group' : 'Contingent')}${data.team?.leader ? ' (leader)' : ''}` },
             { label: 'Emailed', value: email.sent_at ? `${dayTime(email.sent_at)}${email.send_count > 1 ? `, ${email.send_count} times` : ''}` : 'Not yet' },
             { label: 'Events', wide: true, hidden: !data.events?.length, value: data.events?.map((event) => `${event.name}${event.closed ? ' (left)' : event.day ? ` (day ${event.day})` : ''}`).join(', ') },
           ]}
@@ -150,18 +167,28 @@ export default function TicketSection({ userId, userName, onChanged }: TicketSec
       )}
 
       {viewing && data.qrToken && (
-        <Dialog title="Ticket" description={userName} onClose={() => setViewing(false)}>
+        <Dialog
+          wide
+          title="Ticket"
+          description={userName}
+          onClose={() => setViewing(false)}
+          footer={TICKET_FORMATS.map((format) => (
+            <button key={format} type="button" className={secondary} disabled={saving !== null} aria-label={`Download as ${format.toUpperCase()}`} onClick={() => void download(format)}>
+              <FiDownload size={15} aria-hidden /> {saving === format ? 'Saving…' : format.toUpperCase()}
+            </button>
+          ))}
+        >
           <FestTicket
+            ref={ticket}
             name={data.name}
             anweshaId={data.anweshaId}
             college={data.college}
             qrToken={data.qrToken}
-            tier={data.pass?.tier}
             validDays={data.valid_days || []}
-            events={data.events || []}
-            stay={data.accommodation}
+            accommodation={data.accommodation === true}
+            team={data.team}
+            festDays={data.fest_days || []}
             registeredFrom={data.registered_from || []}
-            payLater={data.pass?.pay_later}
           />
         </Dialog>
       )}
