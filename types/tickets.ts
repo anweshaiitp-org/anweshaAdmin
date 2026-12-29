@@ -83,7 +83,7 @@ export interface TicketDetails {
   events: TicketEvent[];
   valid_days: FestDayNumber[];
   registered_from: string[];
-  /** Not sent by the backend yet. Without it the ticket cannot show who leads a contingent. */
+  /** An older backend does not send these two. Then the ticket cannot show who leads a contingent. */
   team?: TicketTeam | null;
   fest_days?: { day: number; opens_at?: string }[];
   reason: 'TICKET_REVOKED' | 'NO_PAID_REGISTRATION' | 'ID_NOT_VERIFIED' | 'MISSING_SIGNATURE' | null;

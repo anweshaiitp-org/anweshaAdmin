@@ -132,6 +132,7 @@ export default function TicketSection({ userId, userName, onChanged }: TicketSec
             { label: 'Valid on', value: data.valid_days?.length ? data.valid_days.map((value) => `Day ${value}`).join(', ') : 'No day' },
             { label: 'Accommodation', value: data.accommodation ? 'Yes' : 'No' },
             { label: 'Registered from', value: data.registered_from?.join(', ') || 'No booking yet' },
+            { label: 'Team', hidden: !data.team, value: `${data.team?.label || (data.team?.kind === 'GROUP' ? 'Group' : 'Contingent')}${data.team?.leader ? ' (leader)' : ''}` },
             { label: 'Emailed', value: email.sent_at ? `${dayTime(email.sent_at)}${email.send_count > 1 ? `, ${email.send_count} times` : ''}` : 'Not yet' },
             { label: 'Events', wide: true, hidden: !data.events?.length, value: data.events?.map((event) => `${event.name}${event.closed ? ' (left)' : event.day ? ` (day ${event.day})` : ''}`).join(', ') },
           ]}
