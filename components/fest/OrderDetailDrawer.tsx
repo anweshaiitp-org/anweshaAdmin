@@ -26,8 +26,10 @@ interface OrderDetailDrawerProps {
 function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { detail: FestOrderDetail; dark: boolean; canManage: boolean; onUpdated: (order: AdminFestOrder) => void; paymentDueAt?: string }) {
   const { order, payer } = detail;
   const members = detail.members || [];
+  const people = order.people || [];
   const allocations = order.allocations || [];
-  const memberName = (memberId?: string) => members.find((member) => member.member_id === memberId)?.full_name;
+  const memberName = (memberId?: string) =>
+    members.find((member) => member.member_id === memberId)?.full_name || people.find((person) => person.anwesha_id === memberId)?.full_name;
   const overdue = isOrderOverdue(order, paymentDueAt);
 
   return (
@@ -37,6 +39,7 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
         {overdue && <StatusPill tone="rose" label="Overdue" />}
         <FulfillmentPill state={order.fulfillment_state} />
         <StatusPill tone="gray" label={CHANNEL_LABELS[order.channel] || order.channel} />
+        {people.length > 0 && <StatusPill tone="gray" label={`Group of ${people.length}`} />}
       </div>
 
       {Boolean(order.refund_notes?.length) && (
@@ -130,6 +133,23 @@ function DrawerBody({ detail, dark, canManage, onUpdated, paymentDueAt }: { deta
               </div>
             ))}
           </div>
+        </Section>
+      )}
+
+      {people.length > 0 && (
+        <Section title={`People in this group (${people.length})`}>
+          <ul className={`divide-y divide-line ${festInner(dark)}`}>
+            {people.map((person) => (
+              <li key={person.anwesha_id} className="flex items-start justify-between gap-3 px-4 py-2.5 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium truncate">{person.full_name}</p>
+                  <p className={`text-xs truncate ${festMuted(dark)}`}>{person.email_id}</p>
+                  <p className={`font-mono text-xs truncate ${festMuted(dark)}`}>{person.anwesha_id}</p>
+                </div>
+                {person.anwesha_id === order.payer_anwesha_id && <StatusPill tone="gray" label="Payer" />}
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
 

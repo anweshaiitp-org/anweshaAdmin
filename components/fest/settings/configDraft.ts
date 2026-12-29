@@ -1,4 +1,4 @@
-import type { FestConfig, FestConfigUpdate, FestDay, FestDayNumber } from '@/types/fest';
+import type { FestConfig, FestConfigUpdate, FestDay, FestDayNumber, GroupPrice } from '@/types/fest';
 import { FEST_DAYS } from '@/lib/festConstants';
 import { hoursBetween, istInputToIso, isoToIstInput } from '@/lib/festFormat';
 
@@ -9,10 +9,20 @@ export interface DayDraft {
   closes: string;
 }
 
+export interface GroupPriceDraft {
+  id: number;
+  min_people: string;
+  price: string;
+}
+
 export interface ConfigDraft {
   days: DayDraft[];
   pass_price: string;
   accommodation_price: string;
+  actual_price: string;
+  group_prices: GroupPriceDraft[];
+  pass_only_actual_price: string;
+  pass_only_group_prices: GroupPriceDraft[];
   passes_on_sale: boolean;
   accommodation_on_sale: boolean;
   event_day_entry: boolean;
@@ -29,6 +39,14 @@ export type DraftErrors = Record<string, string>;
 
 const MAX_WINDOW_HOURS = 36;
 const MAX_PRICE = 100000;
+export const MIN_GROUP_PEOPLE = 2;
+export const MAX_GROUP_PEOPLE = 10;
+
+const groupRows = (rows: GroupPrice[] = []): GroupPriceDraft[] =>
+  rows.map((row, id) => ({ id, min_people: String(row.min_people), price: String(row.price) }));
+
+const groupPayload = (rows: GroupPriceDraft[]): GroupPrice[] =>
+  rows.map((row) => ({ min_people: Number(row.min_people), price: Number(row.price) }));
 
 export const toDraft = (config: FestConfig): ConfigDraft => ({
   days: FEST_DAYS.map((day) => {
@@ -42,6 +60,10 @@ export const toDraft = (config: FestConfig): ConfigDraft => ({
   }),
   pass_price: String(config.pass_price ?? 0),
   accommodation_price: String(config.accommodation_price ?? 0),
+  actual_price: config.actual_price ? String(config.actual_price) : '',
+  group_prices: groupRows(config.group_prices),
+  pass_only_actual_price: config.pass_only_actual_price ? String(config.pass_only_actual_price) : '',
+  pass_only_group_prices: groupRows(config.pass_only_group_prices),
   passes_on_sale: config.passes_on_sale,
   accommodation_on_sale: config.accommodation_on_sale,
   event_day_entry: config.event_day_entry,
@@ -70,6 +92,48 @@ const priceError = (value: string) => {
   return '';
 };
 
+/** The two tickets the website can sell. The accommodation switch decides which one. */
+export const TICKETS = [
+  { accommodation: true, actual: 'actual_price', groups: 'group_prices', key: 'group' },
+  { accommodation: false, actual: 'pass_only_actual_price', groups: 'pass_only_group_prices', key: 'pass-only-group' }
+] as const;
+
+export type TicketFields = (typeof TICKETS)[number];
+
+export const discountedPrice = (draft: Pick<ConfigDraft, 'pass_price' | 'accommodation_price'>, accommodation: boolean) =>
+  (Number(draft.pass_price) || 0) + (accommodation ? Number(draft.accommodation_price) || 0 : 0);
+
+export const nextGroupPrice = (rows: GroupPriceDraft[]): GroupPriceDraft => ({
+  id: Math.max(-1, ...rows.map((row) => row.id)) + 1,
+  min_people: String(Math.min(MAX_GROUP_PEOPLE, Math.max(MIN_GROUP_PEOPLE - 1, ...rows.map((row) => Number(row.min_people) || 0)) + 1)),
+  price: ''
+});
+
+/** The same rules as the backend: one price per size, and a bigger group never pays more per person. */
+const ticketErrors = (draft: ConfigDraft, ticket: TicketFields): DraftErrors => {
+  const errors: DraftErrors = {};
+  let limit = discountedPrice(draft, ticket.accommodation);
+  const actual = draft[ticket.actual];
+  if (actual.trim()) {
+    const actualError = priceError(actual);
+    if (actualError) errors[ticket.actual] = actualError;
+    else if (Number(actual) > 0 && Number(actual) < limit) errors[ticket.actual] = `Must be ₹${limit} or more`;
+  }
+  const sorted = [...draft[ticket.groups]].sort((a, b) => Number(a.min_people) - Number(b.min_people));
+  sorted.forEach((row, index) => {
+    const people = Number(row.min_people);
+    const price = Number(row.price);
+    let error = '';
+    if (!Number.isInteger(people) || people < MIN_GROUP_PEOPLE || people > MAX_GROUP_PEOPLE) error = `People must be ${MIN_GROUP_PEOPLE} to ${MAX_GROUP_PEOPLE}`;
+    else if (index > 0 && Number(sorted[index - 1].min_people) === people) error = `There is already a price for ${people} people`;
+    else if (row.price.trim() === '' || !(price > 0)) error = 'Enter a price';
+    else if (price > limit) error = `Must be ₹${limit} or less, the price for fewer people`;
+    else limit = price;
+    if (error) errors[`${ticket.key}-${row.id}`] = error;
+  });
+  return errors;
+};
+
 export const validateDraft = (draft: ConfigDraft): DraftErrors => {
   const errors: DraftErrors = {};
   const configured = draft.days.filter((day) => day.opens || day.closes);
@@ -87,6 +151,7 @@ export const validateDraft = (draft: ConfigDraft): DraftErrors => {
   if (passError) errors.pass_price = passError;
   const stayError = priceError(draft.accommodation_price);
   if (stayError) errors.accommodation_price = stayError;
+  for (const ticket of TICKETS) Object.assign(errors, ticketErrors(draft, ticket));
   const hold = Number(draft.checkout_hold_minutes);
   if (!Number.isInteger(hold) || hold < 15 || hold > 120) errors.hold = 'Whole minutes between 15 and 120';
   if (draft.test_enabled) {
@@ -109,6 +174,10 @@ export const toPayload = (draft: ConfigDraft): FestConfigUpdate => {
     days,
     pass_price: Number(draft.pass_price),
     accommodation_price: Number(draft.accommodation_price),
+    actual_price: Number(draft.actual_price) || 0,
+    group_prices: groupPayload(draft.group_prices),
+    pass_only_actual_price: Number(draft.pass_only_actual_price) || 0,
+    pass_only_group_prices: groupPayload(draft.pass_only_group_prices),
     passes_on_sale: draft.passes_on_sale,
     accommodation_on_sale: draft.accommodation_on_sale,
     event_day_entry: draft.event_day_entry,
@@ -132,11 +201,14 @@ export const draftWarnings = (draft: ConfigDraft): string[] => {
   if (draft.tickets_on_dashboard && draft.days.some((day) => !day.opens || !day.closes)) {
     warnings.push('Tickets are shown on the dashboard but not every fest day has its times set. The gate refuses everyone on a day without times.');
   }
+  if (draft.passes_on_sale && !draft.accommodation_on_sale) {
+    warnings.push(`Accommodation is off: the website sells the pass alone for ₹${discountedPrice(draft, false)}, without a bed and food.`);
+  }
   if (draft.accommodation_on_sale && Number(draft.accommodation_price) === 0) {
     warnings.push('Accommodation is on sale but its price is ₹0, so nobody can buy it.');
   }
   if (draft.accommodation_on_sale && !draft.passes_on_sale) {
-    warnings.push('Accommodation is always bought with a pass. With passes off sale, only existing pass holders can book beds.');
+    warnings.push('Passes are off sale, so accommodation can only be booked with an event registration.');
   }
   return warnings;
 };

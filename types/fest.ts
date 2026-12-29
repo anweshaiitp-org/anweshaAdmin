@@ -28,11 +28,21 @@ export interface FestTestWindow {
   closes_at: string;
 }
 
+/** From this many people in one booking, everyone pays this price for the whole ticket. */
+export interface GroupPrice {
+  min_people: number;
+  price: number;
+}
+
 export interface FestConfig {
   id: string;
   days: FestDay[];
   pass_price: number;
   accommodation_price: number;
+  actual_price?: number;
+  group_prices?: GroupPrice[];
+  pass_only_actual_price?: number;
+  pass_only_group_prices?: GroupPrice[];
   passes_on_sale: boolean;
   accommodation_on_sale: boolean;
   event_day_entry: boolean;
@@ -48,6 +58,10 @@ export interface FestConfigUpdate {
   days?: FestDay[];
   pass_price?: number;
   accommodation_price?: number;
+  actual_price?: number;
+  group_prices?: GroupPrice[];
+  pass_only_actual_price?: number;
+  pass_only_group_prices?: GroupPrice[];
   passes_on_sale?: boolean;
   accommodation_on_sale?: boolean;
   event_day_entry?: boolean;
@@ -98,6 +112,13 @@ export interface RoomAllocation {
   beneficiary_ids: string[];
 }
 
+/** Someone in a group that was bought on the website. */
+export interface OrderPerson {
+  anwesha_id: string;
+  full_name: string;
+  email_id: string;
+}
+
 export interface FestOrder {
   order_id: string;
   channel: OrderChannel;
@@ -106,6 +127,7 @@ export interface FestOrder {
   items: OrderItem[];
   allocations: RoomAllocation[];
   member_ids: string[];
+  people?: OrderPerson[];
   gross_amount: number;
   discount_amount: number;
   total_amount: number;
