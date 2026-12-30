@@ -10,6 +10,9 @@ const TONES: Record<Tone, string> = {
   bad: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300',
 };
 
+/** Only the tones that stand for a state. */
+const DOTS: Partial<Record<Tone, string>> = { good: 'bg-emerald-500', wait: 'bg-amber-500', bad: 'bg-rose-500' };
+
 const GOOD = ['PAID', 'VERIFIED', 'APPROVED', 'CONFIRMED', 'SUCCESS', 'COMPLETED', 'ACTIVE', 'INSIDE', 'SENT', 'REGISTERED', 'OPEN', 'DONE', 'CONVERTED', 'FORM_CREATED'];
 const WAIT = ['PENDING', 'UNPAID', 'REQUESTED', 'UPLOADED', 'SUBMITTED', 'QUEUED', 'PENDING_PAYMENT', 'PAY_LATER', 'PAYMENT_DUE', 'NEW', 'AWAITING_PROOF', 'DRAFT', 'PROCESSING', 'WAITLISTED', 'REVIEWED', 'CONTACTED', 'MEETING_SCHEDULED'];
 const BAD = ['FAILED', 'REJECTED', 'CANCELLED', 'REVOKED', 'EXPIRED', 'REFUND_REQUIRED', 'LOCKED'];
@@ -29,7 +32,12 @@ export const words = (value?: string | null): string => {
 };
 
 export default function Badge({ tone = 'neutral', children, tip }: { tone?: Tone; children: React.ReactNode; tip?: string }) {
-  return <span data-tip={tip} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-xs font-medium ${TONES[tone]}`}>{children}</span>;
+  return (
+    <span data-tip={tip} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}>
+      {DOTS[tone] && <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOTS[tone]}`} />}
+      {children}
+    </span>
+  );
 }
 
 /** Any status of the backend, in words and in the colour of its meaning. */

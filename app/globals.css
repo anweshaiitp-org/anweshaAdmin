@@ -17,10 +17,6 @@
  *   emerald, green              -> success    amber, yellow, orange -> warning    rose, red -> danger
  */
 @theme {
-  --n-50: #f7f8fa;  --n-100: #eff1f5; --n-200: #e3e6ec; --n-300: #cdd2dc; --n-400: #949dae;
-  --n-500: #667085; --n-600: #475166; --n-700: #2b3240; --n-800: #1a1f29; --n-900: #12161d; --n-950: #0b0e13;
-  --b-50: #eef4ff;  --b-100: #dbe7fe; --b-200: #bfd4fd; --b-300: #93b6fb; --b-400: #6494f7;
-  --b-500: #3b73ee; --b-600: #2458d8; --b-700: #1e47b0; --b-800: #1d3d8d; --b-900: #1c3670; --b-950: #142145;
   --s-50: #ecfaf3;  --s-100: #d2f3e2; --s-200: #a8e5c8; --s-300: #70d1a6; --s-400: #3db682;
   --s-500: #1b9a67; --s-600: #117c53; --s-700: #0f6345; --s-800: #104f39; --s-900: #0e4130; --s-950: #06251b;
   --w-50: #fff8eb;  --w-100: #feedc7; --w-200: #fdd98a; --w-300: #fbc04d; --w-400: #f5a524;
@@ -60,8 +56,10 @@
   --color-orange-50: var(--w-50); --color-orange-100: var(--w-100); --color-orange-200: var(--w-200); --color-orange-300: var(--w-300); --color-orange-400: var(--w-400); --color-orange-500: var(--w-500); --color-orange-600: var(--w-600); --color-orange-700: var(--w-700); --color-orange-800: var(--w-800); --color-orange-900: var(--w-900); --color-orange-950: var(--w-950);
   --color-rose-50: var(--d-50); --color-rose-100: var(--d-100); --color-rose-200: var(--d-200); --color-rose-300: var(--d-300); --color-rose-400: var(--d-400); --color-rose-500: var(--d-500); --color-rose-600: var(--d-600); --color-rose-700: var(--d-700); --color-rose-800: var(--d-800); --color-rose-900: var(--d-900); --color-rose-950: var(--d-950);
   --color-red-50: var(--d-50); --color-red-100: var(--d-100); --color-red-200: var(--d-200); --color-red-300: var(--d-300); --color-red-400: var(--d-400); --color-red-500: var(--d-500); --color-red-600: var(--d-600); --color-red-700: var(--d-700); --color-red-800: var(--d-800); --color-red-900: var(--d-900); --color-red-950: var(--d-950);
-  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 7px; --radius-xl: 8px; --radius-2xl: 10px; --radius-3xl: 12px; --radius-4xl: 14px;
+  --radius-sm: 5px; --radius-md: 7px; --radius-lg: 10px; --radius-xl: 13px; --radius-2xl: 16px; --radius-3xl: 20px; --radius-4xl: 24px;
   --font-weight-black: 650; --font-weight-extrabold: 650; --font-weight-bold: 600; --font-weight-semibold: 550;
+  --shadow-card: 0 1px 2px rgb(20 12 18 / 0.04), 0 8px 24px -12px rgb(20 12 18 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(20 12 18 / 0.04), 0 16px 32px -14px rgb(20 12 18 / 0.2);
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.05);
   --shadow-md: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.04);
   --shadow-lg: 0 6px 16px -4px rgb(16 24 40 / 0.1), 0 2px 6px -2px rgb(16 24 40 / 0.05);
@@ -70,11 +68,41 @@
   --tracking-wider: 0.03em; --tracking-widest: 0.05em;
 }
 
+/*
+ * Every neutral and brand shade comes from two hues, so the whole portal changes with them. The Appearance page sets them on <html>;
+ * its small previews (.look-scope) set their own. The default is the first preset in lib/look.ts.
+ */
+:root { --hue: 335; --hue-2: 60; --strength: 0.85; }
+:root, .look-scope {
+  --n-50: oklch(0.965 calc(0.01 * var(--strength)) var(--hue));
+  --n-100: oklch(0.94 calc(0.014 * var(--strength)) var(--hue));
+  --n-200: oklch(0.9 calc(0.018 * var(--strength)) var(--hue));
+  --n-300: oklch(0.835 calc(0.022 * var(--strength)) var(--hue));
+  --n-400: oklch(0.69 calc(0.024 * var(--strength)) var(--hue));
+  --n-500: oklch(0.51 calc(0.026 * var(--strength)) var(--hue));
+  --n-600: oklch(0.42 calc(0.028 * var(--strength)) var(--hue));
+  --n-700: oklch(0.32 calc(0.026 * var(--strength)) var(--hue));
+  --n-800: oklch(0.265 calc(0.024 * var(--strength)) var(--hue));
+  --n-900: oklch(0.215 calc(0.02 * var(--strength)) var(--hue));
+  --n-950: oklch(0.165 calc(0.017 * var(--strength)) var(--hue));
+  --b-50: oklch(0.96 calc(0.025 * var(--strength)) var(--hue));
+  --b-100: oklch(0.925 calc(0.05 * var(--strength)) var(--hue));
+  --b-200: oklch(0.87 calc(0.085 * var(--strength)) var(--hue));
+  --b-300: oklch(0.79 calc(0.125 * var(--strength)) var(--hue));
+  --b-400: oklch(0.69 calc(0.17 * var(--strength)) var(--hue));
+  --b-500: oklch(0.58 calc(0.2 * var(--strength)) var(--hue));
+  --b-600: oklch(0.51 calc(0.2 * var(--strength)) var(--hue));
+  --b-700: oklch(0.44 calc(0.18 * var(--strength)) var(--hue));
+  --b-800: oklch(0.38 calc(0.15 * var(--strength)) var(--hue));
+  --b-900: oklch(0.33 calc(0.12 * var(--strength)) var(--hue));
+  --b-950: oklch(0.25 calc(0.08 * var(--strength)) var(--hue));
+}
+
 /* What the shell and the shared components are built from. */
-:root {
+:root, .look-light {
   color-scheme: light;
   --canvas: var(--n-50);
-  --surface: #ffffff;
+  --surface: oklch(0.992 calc(0.004 * var(--strength)) var(--hue));
   --surface-2: var(--n-100);
   --line: var(--n-200);
   --line-strong: var(--n-300);
@@ -84,20 +112,36 @@
   --accent: var(--b-600);
   --accent-ink: var(--b-700);
   --accent-soft: var(--b-50);
+  /* The deep colour of the menu, the dashboard banner and the sign-in page. The white logo stands on it in both themes. */
+  --nav: oklch(0.225 calc(0.06 * var(--strength)) var(--hue));
+  --nav-2: oklch(0.33 calc(0.11 * var(--strength)) var(--hue));
+  --nav-ink: oklch(0.8 calc(0.04 * var(--strength)) var(--hue));
+  --nav-line: rgb(255 255 255 / 0.08);
+  --glow: oklch(0.62 0.14 var(--hue-2));
+  /* Charts. c1 to c5 keep this order: neighbours differ in lightness, so they stay apart for colour-blind readers under any hue. */
+  --c1: var(--b-600); --c2: oklch(0.78 0.13 var(--hue-2)); --c3: var(--b-900); --c4: oklch(0.66 0.13 var(--hue-2)); --c5: var(--b-300);
+  --c-good: #1b9a67; --c-wait: #e2960f; --c-bad: #e2434f; --c-rest: var(--n-300);
 }
 .dark {
   color-scheme: dark;
   --canvas: var(--n-950);
   --surface: var(--n-900);
   --surface-2: var(--n-800);
-  --line: #232936;
-  --line-strong: #353d4c;
-  --ink: #eef0f4;
-  --ink-2: #b3bac7;
-  --ink-3: #8b94a5;
-  --accent: var(--b-500);
+  --line: oklch(0.3 calc(0.026 * var(--strength)) var(--hue));
+  --line-strong: oklch(0.39 calc(0.03 * var(--strength)) var(--hue));
+  --ink: oklch(0.955 calc(0.006 * var(--strength)) var(--hue));
+  --ink-2: oklch(0.8 calc(0.018 * var(--strength)) var(--hue));
+  --ink-3: oklch(0.68 calc(0.024 * var(--strength)) var(--hue));
+  --accent: oklch(0.52 calc(0.2 * var(--strength)) var(--hue));
   --accent-ink: var(--b-300);
-  --accent-soft: rgb(59 115 238 / 0.14);
+  --accent-soft: color-mix(in oklab, var(--b-500) 20%, transparent);
+  --nav: oklch(0.19 calc(0.04 * var(--strength)) var(--hue));
+  --nav-2: oklch(0.31 calc(0.1 * var(--strength)) var(--hue));
+  --nav-ink: oklch(0.8 calc(0.04 * var(--strength)) var(--hue));
+  --nav-line: rgb(255 255 255 / 0.08);
+  --glow: oklch(0.62 0.14 var(--hue-2));
+  --c1: oklch(0.64 calc(0.19 * var(--strength)) var(--hue)); --c2: oklch(0.83 0.12 var(--hue-2)); --c3: oklch(0.47 calc(0.15 * var(--strength)) var(--hue)); --c4: oklch(0.7 0.13 var(--hue-2)); --c5: var(--b-200);
+  --c-good: #23a873; --c-wait: #d28e05; --c-bad: #e2434f; --c-rest: oklch(0.5 calc(0.025 * var(--strength)) var(--hue));
 }
 @theme inline {
   --color-canvas: var(--canvas);
@@ -111,6 +155,10 @@
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-nav: var(--nav);
+  --color-nav-2: var(--nav-2);
+  --color-nav-ink: var(--nav-ink);
+  --color-nav-line: var(--nav-line);
 }
 
 @layer base {
@@ -119,7 +167,8 @@
   button:not(:disabled), [role="button"], select, label[for], summary { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   table { font-variant-numeric: tabular-nums; }
-  ::selection { background: rgb(59 115 238 / 0.22); }
+  ::selection { background: color-mix(in oklab, var(--b-500) 32%, transparent); }
+  h1, h2, h3 { text-wrap: balance; }
   * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 }
 
@@ -144,6 +193,14 @@
 @keyframes ui-sheet { from { transform: translateY(100%); } }
 @keyframes ui-from-left { from { transform: translateX(-100%); } }
 @keyframes ui-from-right { from { transform: translateX(100%); } }
+@keyframes ui-grow { from { transform: scaleX(0); } }
+@keyframes ui-arc { from { stroke-dasharray: 0 100; } }
+@keyframes ui-drift { to { transform: translate3d(6%, 8%, 0) scale(1.12); } }
+/* Parts that come in one after the other: set --i to the place in the row. */
+.motion-rise { animation: ui-rise 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.motion-grow { transform-origin: left; animation: ui-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.motion-arc { animation: ui-arc 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.motion-drift { animation: ui-drift 14s ease-in-out infinite alternate; }
 .motion-fade { animation: ui-fade 0.16s ease-out; }
 .motion-page { animation: ui-rise 0.22s cubic-bezier(0.2, 0.7, 0.3, 1); }
 .motion-pop { animation: ui-pop 0.14s ease-out; transform-origin: top right; }
@@ -155,15 +212,26 @@ tbody > tr, li > a { transition: background-color 0.12s; }
 button:active:not(:disabled) { transform: scale(0.98); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* The deep colour with a soft light of the second hue in one corner: the menu, the dashboard banner. */
+.on-navy {
+  background: radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--glow) 55%, transparent), transparent 55%), linear-gradient(120deg, var(--nav), var(--nav-2));
+  color: #fff;
+}
+
+/* Choosing a hue: the track shows them all */
+.hue-slider { appearance: none; height: 12px; border-radius: 999px; background: linear-gradient(90deg in oklch longer hue, oklch(0.62 0.16 0), oklch(0.62 0.16 359)); }
+.hue-slider::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / 0.4); cursor: grab; }
+.hue-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / 0.4); cursor: grab; }
 
 /* The red star after the name of a field that must be filled in. Screen readers get aria-required instead. */
 .needed::after { content: ' *'; content: ' *' / ''; color: #e11d48; font-weight: 600; }
 .dark .needed::after { color: #fb7185; }
 
 /* Bars that stick below the top bar make room for a warning there */
-body:has([data-notice]) .below-top { top: 6.75rem; }
+body:has([data-notice]) .below-top { top: 7.25rem; }
 
 /* Tables on phones, see components/shell/PhoneTables.tsx */
 @media (max-width: 639px) {
@@ -187,5 +255,5 @@ body:has([data-notice]) .below-top { top: 6.75rem; }
   .slim-scroll { scrollbar-width: auto; scrollbar-color: auto; }
   .slim-scroll::-webkit-scrollbar { width: 3px; }
   .slim-scroll::-webkit-scrollbar-track { background: transparent; }
-  .slim-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 3px; }
+  .slim-scroll::-webkit-scrollbar-thumb { background: rgb(255 255 255 / 0.18); border-radius: 3px; }
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { FiAward, FiBookOpen, FiUserPlus, FiUsers } from 'react-icons/fi';
 import { count } from '@/lib/format';
 import BarList from '@/components/ui/BarList';
 import Section from '@/components/ui/Section';
@@ -20,10 +21,10 @@ export default function ProgramOverview({ program, members, loading, onLeaderboa
       <Stats
         loading={loading}
         items={[
-          { label: `Active ${program.many}`, value: count(approved.length) },
-          { label: 'Colleges', value: count(new Set(approved.map((item) => item.college_name.trim().toUpperCase())).size) },
-          { label: 'People they brought', value: count(sum('referral_count')), note: `${count(sum('event_registration_count'))} registered, ${count(sum('paid_registration_count'))} paid` },
-          { label: 'Points given', value: count(sum('total_points')) },
+          { label: `Active ${program.many}`, value: count(approved.length), icon: FiUsers },
+          { label: 'Colleges', value: count(new Set(approved.map((item) => item.college_name.trim().toUpperCase())).size), icon: FiBookOpen },
+          { label: 'People they brought', value: count(sum('referral_count')), note: `${count(sum('event_registration_count'))} registered, ${count(sum('paid_registration_count'))} paid`, icon: FiUserPlus },
+          { label: 'Points given', value: count(sum('total_points')), icon: FiAward },
         ]}
       />
       {!loading && (

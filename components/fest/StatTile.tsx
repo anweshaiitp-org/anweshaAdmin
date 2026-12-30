@@ -1,5 +1,7 @@
 import React from 'react';
 import { card } from '@/components/ui/styles';
+import CountUp from '@/components/ui/CountUp';
+import { count } from '@/lib/format';
 
 interface StatTileProps {
   dark?: boolean;
@@ -12,14 +14,15 @@ interface StatTileProps {
 }
 
 export default function StatTile({ label, value, hint, onClick }: StatTileProps) {
+  const text = typeof value === 'number' ? count(value) : value;
   const body = (
     <>
-      <span className="block text-xs font-medium text-ink-3">{label}</span>
-      <span className="mt-1 block text-xl font-semibold tabular-nums tracking-tight">{value}</span>
-      {hint && <span className="mt-0.5 block text-xs text-ink-3">{hint}</span>}
+      <span className="block text-[13px] font-medium text-ink-2">{label}</span>
+      <span className="mt-1.5 block text-2xl font-semibold tracking-[-0.02em]">{typeof text === 'string' ? <CountUp text={text} /> : text}</span>
+      {hint && <span className="mt-1 block text-xs text-ink-3">{hint}</span>}
     </>
   );
   return onClick
-    ? <button type="button" onClick={onClick} className={`${card} px-4 py-3.5 text-left hover:border-line-strong hover:bg-surface-2/60`}>{body}</button>
-    : <div className={`${card} px-4 py-3.5`}>{body}</div>;
+    ? <button type="button" onClick={onClick} className={`${card} p-4 text-left transition-[box-shadow,border-color] hover:border-accent/40 hover:shadow-lift sm:p-5`}>{body}</button>
+    : <div className={`${card} p-4 sm:p-5`}>{body}</div>;
 }

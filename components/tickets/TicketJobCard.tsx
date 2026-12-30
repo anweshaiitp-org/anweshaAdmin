@@ -20,7 +20,7 @@ export default function TicketJobCard({ job, dark }: { job: TicketJob; dark: boo
           <h2 className="text-sm font-semibold">{running ? 'Sending tickets' : stopped ? 'Sending stopped' : 'Last sending finished'}</h2>
           <p className={`text-xs mt-0.5 ${festMuted(dark)}`}>Started {formatIST(job.created_at)}</p>
           <div className="h-2 rounded-full mt-3 overflow-hidden bg-surface-2">
-            <div className={`h-full transition-all ${stopped ? 'bg-rose-500' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
+            <div className={`h-full rounded-full transition-[width] duration-500 ${stopped ? 'bg-rose-500' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
           </div>
           <p className="text-xs mt-2 font-semibold">
             {job.processed} of {job.total} people · {job.queued} emails queued

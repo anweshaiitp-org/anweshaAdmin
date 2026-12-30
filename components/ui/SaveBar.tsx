@@ -9,7 +9,7 @@ export default function SaveBar({ shown, busy, onDiscard, onSave, kept, note = '
   useUnsaved(shown && !busy, { kept });
   if (!shown) return null;
   return (
-    <div className="motion-page sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-lg border border-line-strong bg-surface p-3 shadow-lg">
+    <div className="motion-page sticky bottom-3 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line-strong bg-surface/90 p-3 pl-4 shadow-xl backdrop-blur-md">
       <span className="text-sm text-ink-2">{note}</span>
       <span className="flex shrink-0 gap-2">
         <button type="button" disabled={busy} onClick={onDiscard} className={secondary}>Discard</button>

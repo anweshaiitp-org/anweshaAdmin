@@ -36,7 +36,7 @@ export default function RoomsTab({ rooms, onCreate, onEdit }: { rooms: Room[]; o
                       <td className={td}>
                         <span className="flex items-center gap-3 tabular-nums">
                           {room.current_occupancy} of {room.total_capacity}
-                          <span aria-hidden className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-surface-2 sm:block"><span className={`block h-full rounded-full ${free === 0 ? 'bg-rose-500' : 'bg-accent'}`} style={{ width: `${room.total_capacity ? Math.min(100, (room.current_occupancy / room.total_capacity) * 100) : 0}%` }} /></span>
+                          <span aria-hidden className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-surface-2 sm:block"><span className={`motion-grow block h-full rounded-full ${free === 0 ? 'bg-rose-500' : 'bg-accent'}`} style={{ width: `${room.total_capacity ? Math.min(100, (room.current_occupancy / room.total_capacity) * 100) : 0}%` }} /></span>
                         </span>
                       </td>
                       <td className={td}>{free === 0 ? 'Full' : free}</td>

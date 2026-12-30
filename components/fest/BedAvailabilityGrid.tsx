@@ -22,12 +22,12 @@ function GenderRow({ entry, gender }: { entry?: BedAvailability; gender: BedGend
           {occupied} / {capacity} beds
         </span>
       </div>
-      <div className="h-1.5 rounded-full overflow-hidden bg-surface-2">
-        <div className="h-full rounded-full transition-all duration-500 bg-accent" style={{ width: `${pct}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-accent/12">
+        <div className={`motion-grow h-full rounded-full transition-[width] duration-500 ${capacity > 0 && !entry?.available ? 'bg-rose-500' : 'bg-accent'}`} style={{ width: `${pct}%` }} />
       </div>
       <div className={`flex justify-between text-xs mt-1 ${festMuted()}`}>
         <span>
-          <strong className={entry && entry.available === 0 && capacity > 0 ? 'text-rose-500' : 'text-emerald-500'}>{entry?.available || 0}</strong> available
+          <strong className={entry && entry.available === 0 && capacity > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}>{entry?.available || 0}</strong> available
         </span>
         <span>{entry?.rooms || 0} room{entry?.rooms === 1 ? '' : 's'}</span>
       </div>

@@ -63,7 +63,7 @@ export default function Dialog({ title, description, onClose, children, footer, 
 
   // Outside of the table row or card that opened it, so it takes over none of their layout
   return <>{createPortal(
-    <div className="motion-fade fixed inset-0 z-[60] flex items-end justify-center bg-black/50 sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) close.current(); }}>
+    <div className="motion-fade fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-[3px] sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) close.current(); }}>
       <div
         ref={panel}
         role="dialog"
@@ -71,7 +71,7 @@ export default function Dialog({ title, description, onClose, children, footer, 
         aria-labelledby={titleId}
         tabIndex={-1}
         onChange={(event) => { if (!typed && event.target instanceof Element && event.target.matches(TYPED) && event.target.closest('form')) setTyped(true); }}
-        className={`motion-dialog flex max-h-[92dvh] w-full flex-col rounded-t-xl border border-line bg-surface text-ink shadow-2xl outline-none sm:rounded-xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
+        className={`motion-dialog flex max-h-[92dvh] w-full flex-col rounded-t-3xl border border-line bg-surface text-ink shadow-2xl outline-none sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
       >
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">
