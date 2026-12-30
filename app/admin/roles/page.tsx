@@ -3,11 +3,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FiPlus } from 'react-icons/fi';
+import { FiEye, FiPlus } from 'react-icons/fi';
 import { useUrlState } from '@/hooks/useUrlState';
 import { fetchPermissionCatalogue, fetchRoles, type RoleRecord } from '@/lib/roleService';
 import { groupPermissions, permissionLabel, type Permission } from '@/lib/access';
 import { errorText } from '@/lib/format';
+import { canViewAs } from '@/components/shell/ViewAs';
+import { useAccess } from '@/context/AccessContext';
+import { startViewAs } from '@/lib/viewAs';
 import Badge from '@/components/ui/Badge';
 import IconButton from '@/components/ui/IconButton';
 import PageHeader from '@/components/ui/PageHeader';
@@ -23,6 +26,7 @@ const heldBy = (role: RoleRecord, catalogue: Permission[]): Permission[] => [...
 
 export default function RolesPage() {
   const router = useRouter();
+  const { isSuperAdmin } = useAccess();
   const [search, setSearch] = useUrlState('q', '');
   const [roles, setRoles] = useState<RoleRecord[] | null>(null);
   const [catalogue, setCatalogue] = useState<Permission[]>([]);
@@ -61,7 +65,7 @@ export default function RolesPage() {
           : (
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className={thead}><tr><th className={th}>Role</th><th className={th}>Can work with</th><th className={th}>Permissions</th></tr></thead>
+                <thead className={thead}><tr><th className={th}>Role</th><th className={th}>Can work with</th><th className={th}>Permissions</th>{isSuperAdmin && <th className={th}><span className="sr-only">View as</span></th>}</tr></thead>
                 <tbody className={rows}>
                   {shown.map((role) => {
                     const all = role.permissions.includes('*');
@@ -83,6 +87,7 @@ export default function RolesPage() {
                           </span>
                         </td>
                         <td className={`${td} tabular-nums`}>{all ? 'All' : held.length}</td>
+                        {isSuperAdmin && <td className={`${td} text-right`}>{canViewAs(role.role_id) && <IconButton icon={FiEye} label={`View as ${role.name}`} tone="plain" onClick={(event) => { event.stopPropagation(); startViewAs(role.role_id); }} />}</td>}
                       </tr>
                     );
                   })}

@@ -1,7 +1,8 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { fallbackPermissions, holds, SUPER_ADMIN, type Permission } from '@/lib/access';
+import { cleanRole, readViewAs } from '@/lib/viewAs';
 import { useAuth } from './AuthContext';
 
 interface AccessContextType {
@@ -9,17 +10,22 @@ interface AccessContextType {
   isCertain: boolean;
   role: string;
   isSuperAdmin: boolean;
+  /** The role a Super Admin is looking as, or an empty text. Everything else here then describes that role. */
+  viewAs: string;
   /** True when any one of these permissions is held. */
   can: (permission?: Permission | Permission[]) => boolean;
 }
 
 const AccessContext = createContext<AccessContextType | undefined>(undefined);
 
+const never = () => () => undefined;
+
 interface Known { for: string; role: string; permissions: Permission[] }
 
 export function AccessProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id || '';
+  const viewAs = useSyncExternalStore(never, readViewAs, () => '');
   const [known, setKnown] = useState<Known | null>(null);
 
   useEffect(() => {
@@ -47,15 +53,17 @@ export function AccessProvider({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   const mine = known && known.for === userId ? known : null;
-  const role = mine?.role || user?.role || '';
+  // Until the access of the other role is known, nothing is shown rather than too much
+  const fits = !viewAs || cleanRole(mine?.role) === viewAs;
+  const role = viewAs || mine?.role || user?.role || '';
   const permissions = useMemo(
-    () => (mine && mine.role ? mine.permissions : fallbackPermissions(user?.role)),
-    [mine, user?.role]
+    () => (!fits ? [] : mine && mine.role ? mine.permissions : fallbackPermissions(user?.role)),
+    [fits, mine, user?.role]
   );
   const can = useCallback((wanted?: Permission | Permission[]) => holds(permissions, wanted), [permissions]);
   const value = useMemo(
-    () => ({ isCertain: !!mine, role, isSuperAdmin: role === SUPER_ADMIN, can }),
-    [mine, role, can]
+    () => ({ isCertain: !!mine, role, isSuperAdmin: role === SUPER_ADMIN, viewAs, can }),
+    [mine, role, viewAs, can]
   );
   return <AccessContext.Provider value={value}>{children}</AccessContext.Provider>;
 }

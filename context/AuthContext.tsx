@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { forgetKeptAnswers, installClientFetch, onSessionEnded } from '@/lib/clientFetch';
 import { forgetKeptState } from '@/hooks/useKeptState';
+import { forgetViewAs } from '@/lib/viewAs';
 
 export interface User {
   id: string;
@@ -78,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     forgetKeptAnswers();
     forgetKeptState();
+    forgetViewAs();
     router.replace(callbackUrl);
     router.refresh();
   }, [router]);
@@ -85,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     forgetKeptAnswers();
     forgetKeptState();
+    forgetViewAs();
     await signOut({ redirect: true, callbackUrl: '/login' });
   }, []);
 
