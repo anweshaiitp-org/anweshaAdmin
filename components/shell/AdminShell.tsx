@@ -16,6 +16,7 @@ import { RouteProgress, ScrollKeeper } from './Navigation';
 import PhoneTables from './PhoneTables';
 import LeaveGuard from './LeaveGuard';
 import Notices from './Notices';
+import { ViewAsBar } from './ViewAs';
 
 /* The menu open or closed to its icons, remembered on this computer. */
 const listeners = new Set<() => void>();
@@ -92,6 +93,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="sticky top-0 z-30">
+          <ViewAsBar />
           <Notices />
           <Topbar crumbs={crumbs} onOpenMenu={() => setMenuOpen(true)} menuClosed={collapsed} onToggleMenu={toggleCollapsed} />
         </div>

@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { FiChevronRight, FiLock, FiLogOut, FiMenu, FiDroplet, FiMoon, FiSidebar, FiSun, FiUser } from 'react-icons/fi';
+import { FiChevronRight, FiLock, FiLogOut, FiMenu, FiDroplet, FiEye, FiMoon, FiSidebar, FiSun, FiUser } from 'react-icons/fi';
 import PlaceLink from '@/components/ui/PlaceLink';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';
+import { ViewAsDialog } from './ViewAs';
 import { roleName } from '@/lib/roleNames';
 
 export interface Crumb { name: string; path?: string }
@@ -21,8 +22,9 @@ interface TopbarProps {
 
 export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }: TopbarProps) {
   const { user, logout, isDarkMode, toggleTheme } = useAuth();
-  const { role } = useAccess();
+  const { role, isSuperAdmin } = useAccess();
   const [open, setOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,11 +90,13 @@ export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }:
             </div>
             <Link role="menuitem" href="/admin/profile" onClick={() => setOpen(false)} className={item}><FiUser size={16} className="text-ink-3" /> My profile</Link>
             <Link role="menuitem" href="/admin/appearance" onClick={() => setOpen(false)} className={item}><FiDroplet size={16} className="text-ink-3" /> Appearance</Link>
+            {isSuperAdmin && <button role="menuitem" type="button" onClick={() => { setOpen(false); setChoosing(true); }} className={item}><FiEye size={16} className="text-ink-3" /> View as a role</button>}
             <Link role="menuitem" href="/admin/change-password" onClick={() => setOpen(false)} className={item}><FiLock size={16} className="text-ink-3" /> Change password</Link>
             <button role="menuitem" type="button" onClick={() => void logout()} className={`${item} border-t border-line`}><FiLogOut size={16} className="text-ink-3" /> Sign out</button>
           </div>
         )}
       </div>
+      {choosing && <ViewAsDialog onClose={() => setChoosing(false)} />}
     </header>
   );
 }
