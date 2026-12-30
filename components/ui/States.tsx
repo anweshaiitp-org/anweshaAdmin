@@ -7,7 +7,7 @@ interface PanelProps { icon: React.ElementType; title: string; children?: React.
 function Panel({ icon: Icon, title, children, action, tone = 'bg-surface-2 text-ink-2', compact }: PanelProps) {
   return (
     <div className={`flex flex-col items-center justify-center px-6 text-center ${compact ? 'py-8' : 'min-h-[50vh] py-12'}`}>
-      <span className={`flex h-11 w-11 items-center justify-center rounded-lg ${tone}`}><Icon size={20} aria-hidden /></span>
+      <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${tone}`}><Icon size={24} aria-hidden /></span>
       <h2 className="mt-4 text-base font-semibold text-ink">{title}</h2>
       {children && <div className="mt-1.5 max-w-md text-sm text-ink-2">{children}</div>}
       {action && <div className="mt-5">{action}</div>}
@@ -60,7 +60,7 @@ export function PageSkeleton() {
         <div className="skeleton h-4 w-72 max-w-full" />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[0, 1, 2, 3].map((item) => <div key={item} className="skeleton h-20" />)}
+        {[0, 1, 2, 3].map((item) => <div key={item} className="skeleton h-28 !rounded-2xl" />)}
       </div>
       <TableSkeleton />
     </div>
@@ -69,7 +69,7 @@ export function PageSkeleton() {
 
 export function TableSkeleton({ rows = 8 }: { rows?: number }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-line bg-surface">
+    <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-card">
       {Array.from({ length: rows }, (_, row) => (
         <div key={row} className="flex items-center gap-4 border-b border-line px-4 py-3.5 last:border-0">
           <div className="skeleton h-4 w-1/4" />

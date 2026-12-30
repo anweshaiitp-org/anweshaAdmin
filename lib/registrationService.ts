@@ -4,7 +4,7 @@ import type {
   GlobalRegistrationsResponse,
   EventRegistrationsResponse,
   TeamDetailsResponse,
-  ExportRegistrationsResponse,
+  ExportPeopleResponse,
   ExitAttendeeResponse,
   ExitAllResponse,
   AdminEditRegistrationPayload,
@@ -180,44 +180,19 @@ export async function fetchTeamDetails(
   return data as TeamDetailsResponse;
 }
 
-/**
-  * Fetch enriched successful event registrations for document dossier export (DOCX/PDF).
-  * Includes participant details and presigned S3 ID card URLs.
-  */
-export async function fetchEventRegistrationsExport(
-  eventId: string,
-  accommodation: 'all' | 'with' | 'without' = 'all'
-): Promise<ExportRegistrationsResponse> {
-  if (!eventId) {
-    throw new Error('Event ID is required');
-  }
-
-  const params = new URLSearchParams({
-    accommodation,
-  });
-
-  const res = await fetch(
-    `${BASE}/${encodeURIComponent(eventId)}/export?${params.toString()}`,
-    {
-      cache: 'no-store',
-    }
-  );
-
-  if (!res.ok) {
-    const message = await getErrorMessage(
-      res,
-      `Failed to load export data for event (${res.status})`
-    );
-    throw new Error(message);
-  }
-
-  const data = await res.json();
-  if (!data || typeof data !== 'object') {
-    throw new Error('Invalid export response received from server');
-  }
-
-  return data as ExportRegistrationsResponse;
+async function postExport<T>(path: string, body: object, fallback: string): Promise<T> {
+  const res = await fetch(`${BASE}/export${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+  if (!res.ok) throw new Error(await getErrorMessage(res, fallback));
+  return res.json();
 }
+
+/** Everybody in at least one of the events, or in the fest. Each person comes once. */
+export const fetchExportPeople = (eventIds: string[], fest: boolean) =>
+  postExport<ExportPeopleResponse>('', { event_ids: eventIds, fest }, 'The participants could not be loaded.');
+
+/** Links to college IDs by user id, for at most 100 people. They stop working after a few minutes. */
+export const fetchIdLinks = async (userIds: string[]): Promise<Record<string, string>> =>
+  (await postExport<{ links: Record<string, string> }>('/links', { user_ids: userIds }, 'The college IDs could not be opened.')).links;
 
 export async function exitAttendee(
   userId: string,

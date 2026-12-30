@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { FiCalendar, FiCheckCircle, FiClipboard, FiClock, FiCreditCard, FiStar } from 'react-icons/fi';
 import { usePaged, useRows } from '@/hooks/usePaged';
 import { InnerPager } from '@/components/ui/Pager';
 import RowsSelect from '@/components/ui/RowsSelect';
@@ -14,6 +15,7 @@ import type { DashboardStatsResponse, EventWiseStat } from '@/types/registration
 import ExportDropdown from '@/components/common/ExportDropdown';
 import Badge, { words } from '@/components/ui/Badge';
 import BarList from '@/components/ui/BarList';
+import Donut from '@/components/ui/Donut';
 import PageHeader from '@/components/ui/PageHeader';
 import Section from '@/components/ui/Section';
 import Stats from '@/components/ui/Stat';
@@ -62,21 +64,24 @@ export default function RegistrationOverviewPage() {
 
       <Stats
         items={[
-          { label: 'Registrations', value: count(totals.total_registrations), href: '/admin/registration/events' },
-          { label: 'Paid', value: count(totals.paid), note: `${paidShare}% of all`, href: '/admin/registration/events?payment_status=PAID' },
-          { label: 'Not paid', value: count(totals.unpaid) },
-          { label: 'Revenue', value: rupees(totals.revenue) },
-          { label: 'Special events', value: count(totals.special_event_registrations), note: rupees(totals.special_event_revenue) },
-          { label: 'Events', value: count(totals.solo_event_count + totals.team_event_count), note: `${totals.solo_event_count} single, ${totals.team_event_count} team` },
+          { label: 'Registrations', value: count(totals.total_registrations), href: '/admin/registration/events', icon: FiClipboard },
+          { label: 'Paid', value: count(totals.paid), note: `${paidShare}% of all`, share: paidShare / 100, href: '/admin/registration/events?payment_status=PAID', icon: FiCheckCircle },
+          { label: 'Not paid', value: count(totals.unpaid), icon: FiClock },
+          { label: 'Revenue', value: rupees(totals.revenue), icon: FiCreditCard },
+          { label: 'Special events', value: count(totals.special_event_registrations), note: rupees(totals.special_event_revenue), icon: FiStar },
+          { label: 'Events', value: count(totals.solo_event_count + totals.team_event_count), note: `${totals.solo_event_count} single, ${totals.team_event_count} team`, icon: FiCalendar },
         ]}
       />
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Section title="Most registrations">
-          <BarList items={byRegistrations.slice(0, 8).map((event) => ({ key: event.event_id, label: event.event_name, value: event.total_registrations, text: count(event.total_registrations), note: `${count(event.paid)} paid`, href: listOf(event) }))} />
+        <Section title="Most registrations" className="lg:row-span-2">
+          <BarList split={['Paid', 'Not paid']} items={byRegistrations.slice(0, 8).map((event) => ({ key: event.event_id, label: event.event_name, value: event.total_registrations, text: count(event.total_registrations), note: `${count(event.paid)} paid`, done: event.paid, href: listOf(event) }))} />
+        </Section>
+        <Section title="Paid and not paid">
+          <Donut slices={[{ key: 'paid', label: 'Paid', value: totals.paid, color: 'good', href: '/admin/registration/events?payment_status=PAID' }, { key: 'unpaid', label: 'Not paid', value: totals.unpaid, color: 'wait' }]} center={{ value: `${paidShare}%`, label: 'paid' }} empty="No registrations yet." />
         </Section>
         <Section title="Most revenue">
-          <BarList items={byRevenue.slice(0, 8).map((event) => ({ key: event.event_id, label: event.event_name, value: event.revenue, text: rupees(event.revenue), note: `fee ${rupees(event.fee)}`, href: listOf(event) }))} empty="No paid registrations yet." />
+          <BarList items={byRevenue.slice(0, 5).map((event) => ({ key: event.event_id, label: event.event_name, value: event.revenue, text: rupees(event.revenue), note: `fee ${rupees(event.fee)}`, href: listOf(event) }))} empty="No paid registrations yet." />
         </Section>
       </div>
 

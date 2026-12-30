@@ -77,14 +77,14 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
       <PhoneTables />
       <LeaveGuard />
 
-      <aside className={`sticky top-0 hidden h-dvh shrink-0 overflow-hidden border-r border-line bg-surface transition-[width] duration-200 lg:block ${collapsed ? 'w-16' : 'w-60'}`}>
+      <aside className={`sticky top-0 hidden h-dvh shrink-0 overflow-hidden bg-nav transition-[width] duration-300 ease-out dark:border-r dark:border-line lg:block ${collapsed ? 'w-16' : 'w-60'}`}>
         <Sidebar {...shared} />
       </aside>
 
       {menuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="motion-fade absolute inset-0 h-full w-full bg-black/50" />
-          <div className="motion-left relative h-full w-72 max-w-[85vw] bg-surface shadow-2xl">
+          <button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="motion-fade absolute inset-0 h-full w-full bg-black/60 backdrop-blur-[3px]" />
+          <div className="motion-left relative h-full w-72 max-w-[85vw] bg-nav shadow-2xl">
             <Sidebar {...shared} onClose={() => setMenuOpen(false)} />
           </div>
         </div>
@@ -96,7 +96,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           <Topbar crumbs={crumbs} onOpenMenu={() => setMenuOpen(true)} menuClosed={collapsed} onToggleMenu={toggleCollapsed} />
         </div>
         {tabs.length > 1 && (
-          <nav aria-label={`${item?.name} pages`} className="border-b border-line bg-surface px-3 sm:px-6">
+          <nav aria-label={`${item?.name} pages`} className="border-b border-line bg-surface px-3 sm:px-8">
             <ul className="-mb-px flex gap-5 overflow-x-auto">
               {tabs.map((entry) => (
                 <li key={entry.path}>
@@ -114,7 +114,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             </ul>
           </nav>
         )}
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-6 sm:py-6">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-3 py-5 sm:px-8 sm:py-8">
           <div key={path} className="motion-page"><AccessGate>{children}</AccessGate></div>
         </main>
       </div>

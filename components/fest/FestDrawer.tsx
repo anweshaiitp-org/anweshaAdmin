@@ -44,7 +44,7 @@ export default function FestDrawer({ title, subtitle, ariaLabel, onClose, onRefr
 
   return (
     <>
-      <div className="motion-fade fixed inset-0 z-50 bg-black/50" onClick={onClose} />
+      <div className="motion-fade fixed inset-0 z-50 bg-black/60 backdrop-blur-[3px]" onClick={onClose} />
       <aside role="dialog" aria-modal="true" aria-label={ariaLabel} className="motion-right fixed inset-y-0 right-0 z-[55] flex w-full max-w-xl flex-col border-l border-line bg-surface text-ink shadow-2xl">
         <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div className="min-w-0">

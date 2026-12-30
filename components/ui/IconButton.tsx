@@ -22,14 +22,14 @@ interface IconButtonProps {
 const TONES: Record<Tone, string> = {
   plain: 'text-ink-2 hover:bg-surface-2 hover:text-ink',
   outline: 'border border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink',
-  primary: 'bg-accent text-white hover:brightness-110',
+  primary: 'bg-accent text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(15_26_58/0.2)] hover:brightness-110',
   danger: 'text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10',
 };
 
 export default function IconButton({
   icon: Icon, label, tone = 'outline', href, external, onClick, disabled, spinning, showLabel, type = 'button', className = '',
 }: IconButtonProps) {
-  const classes = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors sm:h-9 ${
+  const classes = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-[background-color,border-color,color,filter,transform] sm:h-9 ${
     showLabel ? 'w-10 sm:w-auto sm:px-3.5' : 'w-10 sm:w-9'
   } disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]} ${className}`;
   const body = (

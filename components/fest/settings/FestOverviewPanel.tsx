@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import { useRouter } from 'next/navigation';
-import { FiCreditCard, FiDollarSign, FiHome, FiTag, FiTrendingUp, FiWifi } from 'react-icons/fi';
+import { FiCheckCircle, FiClock, FiCreditCard, FiHome, FiTag } from 'react-icons/fi';
 import type { EntitlementStatus, FestOverview, StatusCounts } from '@/types/fest';
 import {
   BED_GENDERS,
@@ -14,121 +13,76 @@ import {
   PASS_LABEL
 } from '@/lib/festConstants';
 import { formatINR } from '@/lib/festFormat';
+import { count } from '@/lib/format';
+import BarList from '@/components/ui/BarList';
+import { totalOf, type ChartColor, type Slice } from '@/components/ui/chart';
+import Donut from '@/components/ui/Donut';
+import Section from '@/components/ui/Section';
+import { Legend, PartsBar } from '@/components/ui/SplitBar';
+import Stats from '@/components/ui/Stat';
 import BedAvailabilityGrid from '../BedAvailabilityGrid';
-import StatTile from '../StatTile';
-import { festCard, festMuted } from '../styles';
 
-const STATUS_COLORS: Record<EntitlementStatus, string> = {
-  ACTIVE: 'bg-emerald-500',
-  PAYMENT_DUE: 'bg-amber-500',
-  CANCELLED: 'bg-gray-400',
-  REVOKED: 'bg-rose-500'
-};
+const STATUS_COLORS: Record<EntitlementStatus, ChartColor> = { ACTIVE: 'good', PAYMENT_DUE: 'wait', CANCELLED: 'rest', REVOKED: 'bad' };
 
-const sumCounts = (counts?: StatusCounts<EntitlementStatus>) =>
-  ENTITLEMENT_STATUSES.reduce((sum, status) => sum + (counts?.[status] || 0), 0);
-
-function StackedBar({ label, counts, max }: { label: string; counts?: StatusCounts<EntitlementStatus>; max: number; }) {
-  const total = sumCounts(counts);
-  return (
-    <div>
-      <div className="flex items-center justify-between text-xs font-semibold mb-1">
-        <span>{label}</span>
-        <span className="tabular-nums">{total}</span>
-      </div>
-      <div className="h-3 rounded-full overflow-hidden flex bg-surface-2" style={{ width: '100%' }}>
-        {ENTITLEMENT_STATUSES.map((status) => {
-          const value = counts?.[status] || 0;
-          if (!value || !max) return null;
-          return (
-            <div
-              key={status}
-              className={`${STATUS_COLORS[status]} h-full transition-all duration-500`}
-              style={{ width: `${(value / max) * 100}%` }}
-              title={`${ENTITLEMENT_STATUS_LABELS[status]}: ${value}`}
-            />
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function Legend() {
-  return (
-    <div className={`flex flex-wrap gap-3 text-xs ${festMuted()}`}>
-      {ENTITLEMENT_STATUSES.map((status) => (
-        <span key={status} className="flex items-center gap-1.5">
-          <span className={`w-2.5 h-2.5 rounded-full ${STATUS_COLORS[status]}`} />
-          {ENTITLEMENT_STATUS_LABELS[status]}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function Panel({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
-  return (
-    <section className={`p-5 ${festCard()}`}>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      {subtitle && <p className={`text-xs mb-4 ${festMuted()}`}>{subtitle}</p>}
-      {children}
-    </section>
-  );
-}
+const slicesOf = (counts?: StatusCounts<EntitlementStatus>): Slice[] =>
+  ENTITLEMENT_STATUSES.map((status) => ({ key: status, label: ENTITLEMENT_STATUS_LABELS[status], value: counts?.[status] || 0, color: STATUS_COLORS[status] }));
 
 export default function FestOverviewPanel({ overview }: { overview: FestOverview; }) {
-  const router = useRouter();
-  const activePasses = overview.passes.ACTIVE || 0;
-  const duePasses = overview.passes.PAYMENT_DUE || 0;
-  const stayMax = Math.max(1, ...BED_GENDERS.map((gender) => sumCounts(overview.accommodation[gender])));
+  const passes = slicesOf(overview.passes);
+  const stays = BED_GENDERS.map((gender) => ({ gender, slices: slicesOf(overview.accommodation[gender]) }));
+  const stayMax = Math.max(1, ...stays.map((stay) => totalOf(stay.slices)));
   const freeBeds = overview.beds.reduce((sum, entry) => sum + entry.available, 0);
+  const { collected, online, offline } = overview.revenue;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatTile label="Revenue collected" value={formatINR(overview.revenue.collected)} icon={FiDollarSign} tone="emerald" hint="All paid orders" />
-        <StatTile label="Online" value={formatINR(overview.revenue.online)} icon={FiWifi} tone="sky" />
-        <StatTile label="Offline" value={formatINR(overview.revenue.offline)} icon={FiCreditCard} tone="amber" hint="Marked paid by admins" />
-        <StatTile label="Active passes" value={activePasses} icon={FiTag} tone="violet" hint={`${duePasses} payment due`} />
-        <StatTile label="Free beds" value={freeBeds} icon={FiHome} tone="gray" hint="Across active rooms" />
-      </div>
+    <div className="space-y-5">
+      <Stats
+        items={[
+          { label: 'Revenue collected', value: formatINR(collected), note: 'All paid orders', icon: FiCreditCard },
+          { label: 'Active passes', value: count(overview.passes.ACTIVE), icon: FiTag },
+          { label: 'Payment due', value: count(overview.passes.PAYMENT_DUE), note: 'Passes not paid yet', icon: FiClock },
+          { label: 'Paid orders', value: count(overview.orders.PAID), href: '/admin/fest/orders?status=PAID', icon: FiCheckCircle },
+          { label: 'Free beds', value: count(freeBeds), note: 'Across active rooms', icon: FiHome },
+        ]}
+      />
 
-      <Panel title="Orders by status" subtitle="Click a status to open those orders.">
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-          {ORDER_STATUSES.map((status) => (
-            <StatTile
-              key={status}
-              label={ORDER_STATUS_LABELS[status]}
-              value={overview.orders[status] || 0}
-              icon={FiTrendingUp}
-              tone={status === 'REFUND_REQUIRED' ? 'rose' : status === 'PAID' ? 'emerald' : status === 'PAY_LATER' ? 'sky' : status === 'PENDING_PAYMENT' ? 'amber' : 'gray'}
-              onClick={() => router.push(`/admin/fest/orders?status=${status}`)}
-            />
-          ))}
-        </div>
-      </Panel>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <Panel title="Passes" subtitle="Issued passes split by status.">
-          <div className="space-y-4">
-            <StackedBar label={PASS_LABEL} counts={overview.passes} max={Math.max(1, sumCounts(overview.passes))} />
-            <Legend />
-          </div>
-        </Panel>
-        <Panel title="Accommodation bookings" subtitle="Beds booked through passes, by gender.">
-          <div className="space-y-4">
-            {BED_GENDERS.map((gender) => (
-              <StackedBar key={gender} label={GENDER_LABELS[gender]} counts={overview.accommodation[gender]} max={stayMax} />
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <Section title="Orders by status">
+          <BarList
+            items={ORDER_STATUSES.map((status) => ({
+              key: status, label: ORDER_STATUS_LABELS[status], value: overview.orders[status] || 0, text: count(overview.orders[status]), href: `/admin/fest/orders?status=${status}`,
+            }))}
+          />
+        </Section>
+        <Section title="Where the revenue came in">
+          <Donut
+            slices={[
+              { key: 'online', label: 'Online', value: online, text: formatINR(online), color: 'c1' },
+              { key: 'offline', label: 'Marked paid by admins', value: offline, text: formatINR(offline), color: 'c2' },
+            ]}
+            center={{ value: formatINR(collected), label: 'collected' }}
+            empty="No revenue yet."
+          />
+        </Section>
+        <Section title={`${PASS_LABEL} by status`}>
+          <Donut slices={passes} center={{ value: count(totalOf(passes)), label: 'issued' }} empty="No passes issued yet." />
+        </Section>
+        <Section title="Beds booked through passes">
+          <div className="space-y-5">
+            {stays.map(({ gender, slices }) => (
+              <div key={gender}>
+                <div className="mb-1.5 flex items-center justify-between text-sm"><span className="font-medium">{GENDER_LABELS[gender]}</span><span className="font-semibold tabular-nums">{count(totalOf(slices))}</span></div>
+                <PartsBar slices={slices} max={stayMax} label={`Beds booked, ${GENDER_LABELS[gender]}`} />
+              </div>
             ))}
-            <Legend />
+            <Legend slices={passes} />
           </div>
-        </Panel>
+        </Section>
       </div>
 
-      <Panel title="Bed availability" subtitle="Live capacity of active rooms by gender.">
+      <Section title="Beds in active rooms">
         <BedAvailabilityGrid beds={overview.beds} />
-      </Panel>
+      </Section>
     </div>
   );
 }

@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { FiCreditCard, FiHome, FiClipboard, FiMapPin, FiRefreshCw, FiUsers } from 'react-icons/fi';
+import AnweshaLogo from '@/components/AnweshaLogo';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';
 import { fetchUserDashboard } from '@/lib/userService';
@@ -10,17 +12,21 @@ import { fetchSpecialEvents } from '@/lib/eventService';
 import { fetchPaymentList } from '@/lib/paymentService';
 import { visibleGroups } from '@/lib/navConfig';
 import { count, day, dayTime, errorText, rupees } from '@/lib/format';
+import { roleName } from '@/lib/roleNames';
 import type { DashboardStatsResponse, GlobalRegistrationItem } from '@/types/registration';
 import type { Event } from '@/types/events';
 import type { PaymentRecord } from '@/types/payment';
 import PaymentDetailsModal from '@/components/payment/PaymentDetailsModal';
 import Badge, { Status, words } from '@/components/ui/Badge';
-import PageHeader from '@/components/ui/PageHeader';
+import Avatar from '@/components/ui/Avatar';
+import BarList from '@/components/ui/BarList';
+import { percent } from '@/components/ui/chart';
+import Donut from '@/components/ui/Donut';
 import Section from '@/components/ui/Section';
 import Stats, { type StatItem } from '@/components/ui/Stat';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
 
-interface UserKpis { totalRegistrations?: number; verifiedAttendees?: number; accommodationDemands?: number }
+interface UserKpis { totalRegistrations?: number; completedProfiles?: number; verifiedAttendees?: number; accommodationDemands?: number }
 interface Gate { inside?: number; totalEntries?: number }
 
 /** One block of the dashboard: each loads on its own, so one that fails does not hide the others. */
@@ -54,6 +60,29 @@ function Part({ part, children }: { part: { data?: unknown; error?: string; load
   return <TableSkeleton rows={5} />;
 }
 
+/** The top of the dashboard, on the deep colour of the menu. */
+function Banner({ name, onRefresh, refreshing }: { name?: string; onRefresh?: () => void; refreshing: boolean }) {
+  const { role } = useAccess();
+  const [today] = useState(() => new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' }));
+  return (
+    <header className="on-navy relative overflow-hidden rounded-3xl px-6 py-7 shadow-lift sm:px-9 sm:py-9">
+      <AnweshaLogo aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-80 w-80 text-white/[0.07]" />
+      <div className="relative flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm text-blue-200">{today}</p>
+          <h1 className="mt-1.5 break-words text-[28px] font-semibold leading-tight tracking-[-0.025em] sm:text-4xl">{name ? `Welcome, ${name}` : 'Dashboard'}</h1>
+          {role && <p className="mt-3 inline-block rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-blue-100">{roleName(role)}</p>}
+        </div>
+        {onRefresh && (
+          <button type="button" onClick={onRefresh} disabled={refreshing} aria-label="Refresh" data-tip="Refresh" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 transition-colors hover:bg-white/20 focus-visible:outline-white disabled:opacity-60">
+            <FiRefreshCw size={17} aria-hidden className={refreshing ? 'animate-spin' : ''} />
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const { can } = useAccess();
@@ -72,7 +101,7 @@ export default function DashboardPage() {
   const payments = usePart<PaymentRecord[]>(seesPayments, loadPayments, turn);
   const refresh = useCallback(() => setTurn((value) => value + 1), []);
 
-  const wait = <span className="skeleton block h-6 w-16" />;
+  const wait = <span className="skeleton block h-8 w-20" />;
   const number = (part: { loading: boolean; error?: string }, value?: number) => (part.loading ? wait : part.error && value === undefined ? <span className="text-sm font-medium text-rose-600 dark:text-rose-400">Not loaded</span> : count(value));
   const kpis = users.data?.kpis;
   const totals = stats.data?.global_stats;
@@ -80,22 +109,27 @@ export default function DashboardPage() {
 
   const items: StatItem[] = [
     ...(seesUsers ? [
-      { label: 'Users', value: number(users, kpis?.totalRegistrations), note: kpis && `${count(kpis.verifiedAttendees)} with a verified ID`, href: can('users:read') ? '/admin/users' : undefined },
-      { label: 'Inside the main gate', value: number(users, main?.inside), note: main && `${count(main.totalEntries)} entries`, href: can('users:read') ? '/admin/gate/attendees' : undefined },
-      { label: 'Need a stay', value: number(users, kpis?.accommodationDemands), href: can('accommodation:*') ? '/admin/accommodation' : undefined },
+      { label: 'Users', value: number(users, kpis?.totalRegistrations), note: kpis && `${count(kpis.verifiedAttendees)} with a verified ID`, icon: FiUsers, href: can('users:read') ? '/admin/users' : undefined },
+      { label: 'Inside the main gate', value: number(users, main?.inside), note: main && `${count(main.totalEntries)} entries`, icon: FiMapPin, href: can('users:read') ? '/admin/gate/attendees' : undefined },
+      { label: 'Need a stay', value: number(users, kpis?.accommodationDemands), icon: FiHome, href: can('accommodation:*') ? '/admin/accommodation' : undefined },
     ] : []),
     ...(seesRegistrations ? [
-      { label: 'Event registrations', value: number(stats, totals?.total_registrations), note: totals && `${count(totals.paid)} paid`, href: '/admin/registration' },
-      { label: 'Event revenue', value: stats.loading ? wait : totals ? rupees(totals.revenue) : number(stats, undefined), href: can('payments:analytics') ? '/admin/payment' : undefined },
+      { label: 'Event registrations', value: number(stats, totals?.total_registrations), note: totals && `${count(totals.paid)} paid`, icon: FiClipboard, href: '/admin/registration' },
+      { label: 'Event revenue', value: stats.loading ? wait : totals ? rupees(totals.revenue) : number(stats, undefined), icon: FiCreditCard, href: can('payments:analytics') ? '/admin/payment' : undefined },
     ] : []),
   ];
+
+  const everyone = kpis?.totalRegistrations || 0;
+  const readiness = [['Profile complete', kpis?.completedProfiles], ['ID verified', kpis?.verifiedAttendees], ['Need a stay', kpis?.accommodationDemands]] as const;
+  const popular = [...(stats.data?.event_wise_stats || [])].sort((a, b) => b.total_registrations - a.total_registrations).slice(0, 6);
+  const loading = [users, stats, special, recent, payments].some((part) => part.loading);
 
   const nothing = !seesUsers && !seesRegistrations && !seesPayments && !seesEvents;
   const shortcuts = visibleGroups(can).flatMap((group) => group.items).filter((item) => item.path !== '/admin');
 
   return (
     <div className="space-y-5">
-      <PageHeader title={user?.name ? `Welcome, ${user.name.split(' ')[0]}` : 'Dashboard'} onRefresh={nothing ? undefined : refresh} />
+      <Banner name={user?.name?.split(' ')[0]} onRefresh={nothing ? undefined : refresh} refreshing={loading} />
 
       {items.length > 0 && <Stats items={items} />}
 
@@ -109,13 +143,47 @@ export default function DashboardPage() {
         </Section>
       ) : <EmptyState title="Your role has no pages yet">Ask a Super Admin to add permissions to it.</EmptyState>)}
 
+      {(seesRegistrations || seesUsers) && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {seesRegistrations && (
+            <Section title="Most popular events" className={seesUsers ? 'lg:row-span-2' : ''} action={<Link href="/admin/registration" className={link}>All events</Link>}>
+              <Part part={stats}>
+                <BarList
+                  split={['Paid', 'Not paid']}
+                  items={popular.map((event) => ({ key: event.event_id, label: event.event_name, value: event.total_registrations, done: event.paid, text: count(event.total_registrations), note: `${count(event.paid)} paid`, href: `/admin/registration/events?eventId=${encodeURIComponent(event.event_id)}` }))}
+                  empty="No registrations yet."
+                />
+              </Part>
+            </Section>
+          )}
+          {seesRegistrations && (
+            <Section title="Event payments">
+              <Part part={stats}>
+                <Donut
+                  slices={[{ key: 'paid', label: 'Paid', value: totals?.paid || 0, color: 'good', href: '/admin/registration/events?payment_status=PAID' }, { key: 'unpaid', label: 'Not paid', value: totals?.unpaid || 0, color: 'wait' }]}
+                  center={{ value: percent(totals?.paid || 0, (totals?.paid || 0) + (totals?.unpaid || 0)), label: 'paid' }}
+                  empty="No registrations yet."
+                />
+              </Part>
+            </Section>
+          )}
+          {seesUsers && (
+            <Section title="How far users are" action={<Link href="/admin/users/dashboard" className={link}>Statistics</Link>}>
+              <Part part={users}>
+                <BarList max={everyone} items={readiness.map(([label, value]) => ({ key: label, label, value: value || 0, text: count(value), note: `${percent(value || 0, everyone)} of users` }))} />
+              </Part>
+            </Section>
+          )}
+        </div>
+      )}
+
       {seesEvents && (
         <Section title="Special events and passes" flush action={<Link href="/admin/events/list" className={link}>All events</Link>}>
           <Part part={special}>
             {special.data?.length ? (
               <ul className="-mb-px -mr-px grid overflow-hidden sm:grid-cols-2 xl:grid-cols-3">
                 {special.data.map((event) => (
-                  <li key={event.id} className="relative border-b border-r border-line px-4 py-3.5 hover:bg-surface-2/60">
+                  <li key={event.id} className="relative border-b border-r border-line px-5 py-4 transition-colors hover:bg-surface-2/60">
                     <div className="flex items-center justify-between gap-3">
                       <Link href={`/admin/events/${encodeURIComponent(event.id)}`} className="truncate font-semibold after:absolute after:inset-0">{event.name}</Link>
                       <Badge tone={event.is_active ? 'good' : 'neutral'}>{event.is_active ? 'Visible' : 'Hidden'}</Badge>
@@ -141,8 +209,9 @@ export default function DashboardPage() {
                     const name = team ? item.team_name : item.full_name;
                     const href = team ? `/admin/registration/team/${encodeURIComponent(item.team_id || '')}` : can('users:details') ? `/admin/users/${encodeURIComponent(item.user_id || item.anwesha_id || '')}` : '';
                     return (
-                      <li key={item.registration_id || item.team_id || index} className="relative flex items-center justify-between gap-3 px-4 py-3 hover:bg-surface-2/60">
-                        <div className="min-w-0">
+                      <li key={item.registration_id || item.team_id || index} className="relative flex items-center justify-between gap-3 px-5 py-3 transition-colors hover:bg-surface-2/60">
+                        <Avatar name={name} />
+                        <div className="min-w-0 flex-1">
                           {href ? <Link href={href} className="block truncate text-sm font-semibold after:absolute after:inset-0">{name}</Link> : <span className="block truncate text-sm font-semibold">{name}</span>}
                           <p className="truncate text-xs text-ink-2">{item.event_name}{team && ', team'}</p>
                         </div>
@@ -166,8 +235,9 @@ export default function DashboardPage() {
                 <ul className="divide-y divide-line">
                   {payments.data.slice(0, 6).map((item) => (
                     <li key={item.paymentId}>
-                      <button type="button" onClick={() => setPayment(item)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2/60">
-                        <span className="min-w-0">
+                      <button type="button" onClick={() => setPayment(item)} className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left transition-colors hover:bg-surface-2/60">
+                        <Avatar name={item.full_name} />
+                        <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">{item.full_name || item.anwesha_id || item.paymentId}</span>
                           <span className="block truncate text-xs text-ink-2">{words(item.domain)}</span>
                         </span>

@@ -16,7 +16,8 @@ import {
 } from 'docx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { ExportParticipantItem } from '@/types/registration';
+import { fetchIdLinks } from '@/lib/registrationService';
+import type { ExportPerson } from '@/types/registration';
 
 export interface ExportProgress {
   current: number;
@@ -106,49 +107,35 @@ export async function fetchImageForDossier(
   }
 }
 
-/**
- * Concurrently loads all participant images with concurrency limit and progress updates.
- */
+/** Links to IDs last a few minutes, so a long file asks for them in small groups, just before they are used. */
+const LINKS_AT_ONCE = 40;
+
+/** Loads the ID pictures of everybody, a few at a time. */
 export async function preloadParticipantImages(
-  participants: ExportParticipantItem[],
+  participants: ExportPerson[],
   concurrency = 4,
   onProgress?: (progress: ExportProgress) => void
 ): Promise<Map<string, DossierImageInfo>> {
   const imageMap = new Map<string, DossierImageInfo>();
-  const total = participants.length;
+  const withId = participants.filter((item) => item.has_college_id);
+  const total = withId.length;
   let completed = 0;
+  const report = () => onProgress?.({ current: completed, total, message: `Loading ID pictures, ${completed} of ${total}` });
+  report();
 
-  if (onProgress) {
-    onProgress({ current: 0, total, message: `Preparing to download ${total} ID card images...` });
+  for (let start = 0; start < total; start += LINKS_AT_ONCE) {
+    const queue = withId.slice(start, start + LINKS_AT_ONCE);
+    const links = await fetchIdLinks(queue.map((item) => item.user_id));
+    const worker = async () => {
+      for (let person = queue.shift(); person; person = queue.shift()) {
+        const info = links[person.user_id] ? await fetchImageForDossier(links[person.user_id]) : null;
+        if (info) imageMap.set(person.user_id, info);
+        completed++;
+        report();
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, worker));
   }
-
-  const queue = [...participants];
-
-  const worker = async () => {
-    while (queue.length > 0) {
-      const p = queue.shift();
-      if (!p) break;
-
-      if (p.college_id_url) {
-        const info = await fetchImageForDossier(p.college_id_url);
-        if (info) {
-          imageMap.set(p.registration_id || p.user_id, info);
-        }
-      }
-
-      completed++;
-      if (onProgress) {
-        onProgress({
-          current: completed,
-          total,
-          message: `Downloading student ID images (${completed}/${total})...`,
-        });
-      }
-    }
-  };
-
-  const workers = Array.from({ length: Math.min(concurrency, total) }, () => worker());
-  await Promise.all(workers);
 
   return imageMap;
 }
@@ -177,13 +164,15 @@ export function downloadFileBlob(blob: Blob, filename: string) {
  */
 export async function generateDossierDocx({
   eventName,
-  accommodationFilter,
+  filterLabel,
   participants,
   onProgress,
 }: {
+  /** The chosen events, as one line. */
   eventName: string;
-  accommodationFilter: 'all' | 'with' | 'without';
-  participants: ExportParticipantItem[];
+  /** The chosen days and stay, as one line. */
+  filterLabel: string;
+  participants: ExportPerson[];
   onProgress?: (progress: ExportProgress) => void;
 }): Promise<Blob> {
   const total = participants.length;
@@ -194,13 +183,6 @@ export async function generateDossierDocx({
   if (onProgress) {
     onProgress({ current: total, total, message: 'Making the Word file' });
   }
-
-  const filterLabel =
-    accommodationFilter === 'with'
-      ? 'With Accommodation Only'
-      : accommodationFilter === 'without'
-      ? 'Without Accommodation Only'
-      : 'All Participants';
 
   // Table borders styling
   const cellBorder = {
@@ -282,7 +264,7 @@ export async function generateDossierDocx({
   // Participant Data Rows
   const dataRows: TableRow[] = participants.map((item, index) => {
     const sNo = String(index + 1);
-    const key = item.registration_id || item.user_id;
+    const key = item.user_id;
     const imgInfo = imageMap.get(key);
 
     // Calculate image dimensions to fit within cell (approx 240 x 140 max)
@@ -314,7 +296,7 @@ export async function generateDossierDocx({
         spacing: { after: 60 },
         children: [
           new TextRun({ text: 'Contacts: ', bold: true, color: '1E293B', size: 18, font: 'Arial' }),
-          new TextRun({ text: item.contact || item.phone_number || 'N/A', color: '334155', size: 18, font: 'Arial' }),
+          new TextRun({ text: item.phone_number || 'N/A', color: '334155', size: 18, font: 'Arial' }),
         ],
       }),
       new Paragraph({
@@ -387,7 +369,7 @@ export async function generateDossierDocx({
           alignment: AlignmentType.CENTER,
           children: [
             new TextRun({
-              text: item.college_id_card ? '[Image Not Available]' : '[No ID Card Uploaded]',
+              text: item.has_college_id ? '[Image Not Available]' : '[No ID Card Uploaded]',
               color: '94A3B8',
               size: 18,
               italics: true,
@@ -499,13 +481,15 @@ export async function generateDossierDocx({
  */
 export async function generateDossierPdf({
   eventName,
-  accommodationFilter,
+  filterLabel,
   participants,
   onProgress,
 }: {
+  /** The chosen events, as one line. */
   eventName: string;
-  accommodationFilter: 'all' | 'with' | 'without';
-  participants: ExportParticipantItem[];
+  /** The chosen days and stay, as one line. */
+  filterLabel: string;
+  participants: ExportPerson[];
   onProgress?: (progress: ExportProgress) => void;
 }): Promise<Blob> {
   const total = participants.length;
@@ -514,7 +498,7 @@ export async function generateDossierPdf({
   const imageMap = await preloadParticipantImages(participants, 4, onProgress);
 
   if (onProgress) {
-    onProgress({ current: total, total, message: 'Constructing PDF document layout...' });
+    onProgress({ current: total, total, message: 'Making the PDF file' });
   }
 
   const doc = new jsPDF({
@@ -535,26 +519,21 @@ export async function generateDossierPdf({
   doc.setFont('helvetica', 'bold');
   doc.text("ANWESHA '27 — PARTICIPANT REGISTRATION DOSSIER", 24, 32);
 
-  const filterLabel =
-    accommodationFilter === 'with'
-      ? 'With Accommodation Only'
-      : accommodationFilter === 'without'
-      ? 'Without Accommodation Only'
-      : 'All Participants';
-
   // Subtitle
   doc.setTextColor(30, 41, 59);
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
-  doc.text(`Event: ${eventName}`, 24, 76);
+  const eventLines: string[] = doc.splitTextToSize(`Event: ${eventName}`, pageWidth - 48);
+  doc.text(eventLines, 24, 76);
+  const below = 76 + (eventLines.length - 1) * doc.getLineHeight();
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 116, 139);
   doc.text(
-    `Filter: ${filterLabel}   •   Total Verified Registrations: ${total}   •   Exported on ${timestamp}`,
+    `Filter: ${filterLabel}   •   Total participants: ${total}   •   Exported on ${timestamp}`,
     24,
-    92
+    below + 16
   );
 
   // Table Data Preparation
@@ -565,7 +544,7 @@ export async function generateDossierPdf({
     const details = [
       `Name: ${item.full_name || 'N/A'}`,
       `Email: ${item.email_id || 'N/A'}`,
-      `Contacts: ${item.contact || item.phone_number || 'N/A'}`,
+      `Contacts: ${item.phone_number || 'N/A'}`,
       `Aadhar: ${item.aadhar_id_number || 'N/A'}`,
       `College Name: ${item.college_name || 'N/A'}`,
       `Accommodation: ${item.accomadation_selected ? 'Opted In' : 'Not Opted'}`,
@@ -575,7 +554,7 @@ export async function generateDossierPdf({
   });
 
   autoTable(doc, {
-    startY: 104,
+    startY: below + 28,
     head,
     body,
     theme: 'grid',
@@ -604,7 +583,7 @@ export async function generateDossierPdf({
         const participant = participants[data.row.index];
         if (!participant) return;
 
-        const key = participant.registration_id || participant.user_id;
+        const key = participant.user_id;
         const imgInfo = imageMap.get(key);
 
         if (imgInfo && imgInfo.dataUrl) {
@@ -644,7 +623,7 @@ export async function generateDossierPdf({
         } else {
           doc.setFontSize(8);
           doc.setTextColor(148, 163, 184);
-          const txt = participant.college_id_card ? '[Image Not Available]' : '[No ID Uploaded]';
+          const txt = participant.has_college_id ? '[Image Not Available]' : '[No ID Uploaded]';
           doc.text(txt, data.cell.x + 40, data.cell.y + data.cell.height / 2);
         }
       }

@@ -17,7 +17,7 @@ export default function PageHeader({ title, description, onRefresh, refreshing, 
   return (
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight text-ink break-words sm:text-2xl">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink break-words sm:text-[28px] sm:leading-9">{title}</h1>
         {description && <div className="mt-1 max-w-2xl text-sm text-ink-2">{description}</div>}
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { FiChevronRight, FiLock, FiLogOut, FiMenu, FiMoon, FiSidebar, FiSun, FiUser } from 'react-icons/fi';
+import { FiChevronRight, FiLock, FiLogOut, FiMenu, FiDroplet, FiMoon, FiSidebar, FiSun, FiUser } from 'react-icons/fi';
 import PlaceLink from '@/components/ui/PlaceLink';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';
@@ -38,11 +38,11 @@ export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }:
   }, [open]);
 
   const name = user?.name || user?.email || '';
-  const iconButton = 'flex h-10 w-10 items-center justify-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink sm:h-9 sm:w-9';
+  const iconButton = 'flex h-10 w-10 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink sm:h-9 sm:w-9';
   const item = 'flex w-full items-center gap-3 px-3 py-2.5 text-sm text-ink hover:bg-surface-2';
 
   return (
-    <header className="flex h-14 items-center gap-2 border-b border-line bg-surface px-3 sm:px-6">
+    <header className="flex h-16 items-center gap-2 border-b border-line bg-surface/85 px-3 backdrop-blur-md sm:px-8">
       <button type="button" onClick={onOpenMenu} aria-label="Open menu" className={`${iconButton} -ml-1 lg:hidden`}><FiMenu size={20} /></button>
       <button type="button" onClick={onToggleMenu} aria-label={menuClosed ? 'Open menu' : 'Close menu'} aria-expanded={!menuClosed} data-tip={menuClosed ? 'Open menu' : 'Close menu'} className={`${iconButton} -ml-3 !hidden lg:!flex`}><FiSidebar size={18} /></button>
 
@@ -62,6 +62,7 @@ export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }:
         </ol>
       </nav>
 
+      <Link href="/admin/appearance" aria-label="Change colours" data-tip="Change colours" className={iconButton}><FiDroplet size={18} /></Link>
       <button type="button" onClick={toggleTheme} aria-label={isDarkMode ? 'Light theme' : 'Dark theme'} data-tip={isDarkMode ? 'Light theme' : 'Dark theme'} className={iconButton}>
         {isDarkMode ? <FiSun size={18} /> : <FiMoon size={18} />}
       </button>
@@ -74,18 +75,19 @@ export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }:
           aria-haspopup="menu"
           aria-expanded={open}
           data-tip={open ? undefined : name || 'Your account'}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white ring-2 ring-accent/20 transition-shadow hover:ring-4"
         >
           {name ? name.trim()[0].toUpperCase() : <FiUser size={16} />}
         </button>
         {open && (
-          <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-lg border border-line bg-surface shadow-xl motion-pop">
+          <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-surface shadow-xl motion-pop">
             <div className="border-b border-line px-3 py-3">
               <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
               <p className="truncate text-xs text-ink-2">{user?.email}</p>
               {role && <p className="mt-1.5 inline-block rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">{roleName(role)}</p>}
             </div>
             <Link role="menuitem" href="/admin/profile" onClick={() => setOpen(false)} className={item}><FiUser size={16} className="text-ink-3" /> My profile</Link>
+            <Link role="menuitem" href="/admin/appearance" onClick={() => setOpen(false)} className={item}><FiDroplet size={16} className="text-ink-3" /> Appearance</Link>
             <Link role="menuitem" href="/admin/change-password" onClick={() => setOpen(false)} className={item}><FiLock size={16} className="text-ink-3" /> Change password</Link>
             <button role="menuitem" type="button" onClick={() => void logout()} className={`${item} border-t border-line`}><FiLogOut size={16} className="text-ink-3" /> Sign out</button>
           </div>

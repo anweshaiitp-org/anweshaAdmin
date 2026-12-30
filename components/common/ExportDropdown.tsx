@@ -48,7 +48,7 @@ export default function ExportDropdown({ label = 'Export', onExport }: ExportDro
       <IconButton icon={progress === null ? FiDownload : FiRefreshCw} spinning={progress !== null} label={progress ?? label} onClick={() => setOpen((value) => !value)} disabled={progress !== null} />
       {progress !== null && <span role="status" className="sr-only">{progress}</span>}
       {open && (
-        <div role="menu" aria-label={label} className="absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-xl">
+        <div role="menu" aria-label={label} className="absolute right-0 z-40 mt-2 w-48 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-xl">
           <p className="px-3 py-1.5 text-xs text-ink-3">{label}</p>
           {FORMATS.map((format) => (
             <button key={format.value} role="menuitem" type="button" onClick={() => void run(format.value)} className="flex w-full items-center gap-2.5 px-3 py-2 text-sm hover:bg-surface-2">

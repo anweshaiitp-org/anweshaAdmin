@@ -115,7 +115,7 @@ const PAGE_NAMES: [RegExp, string][] = [
   [/\/events\/add$/, "New event"], [/\/edit$/, "Edit"], [/^\/admin\/events\/[^/]+$/, "Event"], [/\/registration\/team\//, "Team"],
   [/\/roles\/create$/, "New role"], [/^\/admin\/broadcast\/?$/, "New broadcast"], [/^\/admin\/broadcast\/[^/]+$/, "Broadcast"],
   [/^\/admin\/forms\/[^/]+$/, "Form"], [/\/workshops\/[^/]+$/, "Workshop"], [/^\/admin\/profile$/, "My profile"],
-  [/^\/admin\/change-password$/, "Change password"],
+  [/^\/admin\/change-password$/, "Change password"], [/^\/admin\/appearance$/, "Appearance"],
 ];
 
 /** The name of a page that is not in the menu itself. */

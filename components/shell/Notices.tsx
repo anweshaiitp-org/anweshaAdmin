@@ -11,7 +11,7 @@ const VERY_LOW = 10;
 
 function Bar({ icon: Icon, tone, children, onClose }: { icon: React.ElementType; tone: string; children: React.ReactNode; onClose: () => void }) {
   return (
-    <div role="alert" data-notice className={`motion-fade flex min-h-10 items-center gap-2.5 px-3 text-sm font-medium sm:px-6 ${tone}`}>
+    <div role="alert" data-notice className={`motion-fade flex min-h-10 items-center gap-2.5 px-3 text-sm font-medium sm:px-8 ${tone}`}>
       <Icon size={16} aria-hidden className="shrink-0" />
       <span className="min-w-0 flex-1 py-1.5">{children}</span>
       <button type="button" onClick={onClose} aria-label="Close this message" data-tip="Close" className="-mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-black/10"><FiX size={17} /></button>

@@ -225,33 +225,34 @@ export interface TeamDetailsResponse {
   };
 }
 
-export interface ExportParticipantItem {
-  registration_id: string;
+/** One person of an export. `from` holds the ids of the sources this person is in. */
+export interface ExportPerson {
   user_id: string;
   anwesha_id: string;
   full_name: string;
   email_id: string;
-  contact: string;
   phone_number: string;
+  /** Only the last 4 digits. */
   aadhar_id_number: string;
   college_name: string;
   accomadation_selected: boolean;
-  college_id_card: string | null;
-  college_id_url: string | null;
-  payment_status: string;
-  registration_status: string;
-  has_attended: boolean;
-  date_of_registration?: string;
+  has_college_id: boolean;
+  from: string[];
 }
 
-export interface ExportRegistrationsResponse {
+/** One chosen event, or the fest registrations (`FEST`), with the days (YYYY-MM-DD) it runs on. */
+export interface ExportSource {
+  id: string;
+  name: string;
+  dates: string[];
+}
+
+export interface ExportPeopleResponse {
   success: boolean;
-  event_id: string;
-  event_name: string;
-  registration_type: 'solo';
   total_count: number;
-  accommodation_filter: 'all' | 'with' | 'without';
-  data: ExportParticipantItem[];
+  fest_days: { day: number; label: string; date: string }[];
+  sources: ExportSource[];
+  data: ExportPerson[];
 }
 
 export interface ExitPass {
