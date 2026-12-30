@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { forgetKeptAnswers, installClientFetch, onSessionEnded } from '@/lib/clientFetch';
 import { forgetKeptState } from '@/hooks/useKeptState';
 import { forgetViewAs } from '@/lib/viewAs';

@@ -3,12 +3,14 @@
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FiLogOut } from 'react-icons/fi';
+import { toast } from 'sonner';
+import { FiCopy, FiLogOut, FiMoreHorizontal, FiUser } from 'react-icons/fi';
 import { User } from '@/types/users';
 import { dayTime } from '@/lib/format';
 import { roleName } from '@/lib/roleNames';
 import Badge, { IdCardStatus, words } from '@/components/ui/Badge';
 import IconButton from '@/components/ui/IconButton';
+import Menu, { MenuItem, MenuLine } from '@/components/ui/Menu';
 import { EmptyState, TableSkeleton } from '@/components/ui/States';
 import { rows, td as cell, th as head, thead } from '@/components/ui/styles';
 
@@ -28,6 +30,8 @@ interface UserTableProps {
   onExitUser?: (user: User) => void;
 }
 
+const copyId = (id: string) => navigator.clipboard.writeText(id).then(() => toast.success('Anwesha ID copied.'), () => toast.error('The ID could not be copied.'));
+
 const isInside = (user: User) => user.mainGate_status === 'INSIDE' || user.festArena_status === 'INSIDE';
 
 export default function UserTable({ users, selectedUserIds, onSelectUser, onSelectAll, isLoading, canOpen, canSelect, onExitUser }: UserTableProps) {
@@ -43,7 +47,7 @@ export default function UserTable({ users, selectedUserIds, onSelectUser, onSele
           <tr>
             <th className={th}>
               <span className="flex items-center gap-3">
-                {canSelect && <input type="checkbox" aria-label="Select everyone on this page" checked={selectedUserIds.length === users.length} onChange={(event) => onSelectAll(event.target.checked)} className="h-4 w-4 accent-blue-600" />}
+                {canSelect && <input type="checkbox" aria-label="Select everyone on this page" checked={selectedUserIds.length === users.length} onChange={(event) => onSelectAll(event.target.checked)} className="h-4 w-4" />}
                 Name and role
               </span>
             </th>
@@ -53,6 +57,7 @@ export default function UserTable({ users, selectedUserIds, onSelectUser, onSele
             <th className={th}>Stay</th>
             <th className={th}>ID card</th>
             <th className={th}>Gate</th>
+            <th className={th}><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody className={rows}>
@@ -63,7 +68,7 @@ export default function UserTable({ users, selectedUserIds, onSelectUser, onSele
                 <td className={td}>
                   <div className="flex items-start gap-3">
                     {canSelect && (
-                      <input type="checkbox" aria-label={`Select ${user.full_name}`} checked={selectedUserIds.includes(user.id)} onClick={(event) => event.stopPropagation()} onChange={() => onSelectUser(user.id)} className="mt-1 h-4 w-4 shrink-0 accent-blue-600" />
+                      <input type="checkbox" aria-label={`Select ${user.full_name}`} checked={selectedUserIds.includes(user.id)} onClick={(event) => event.stopPropagation()} onChange={() => onSelectUser(user.id)} className="mt-1 h-4 w-4 shrink-0" />
                     )}
                     <div className="min-w-0 sm:min-w-48">
                       <span className="flex items-center gap-1.5">
@@ -93,11 +98,16 @@ export default function UserTable({ users, selectedUserIds, onSelectUser, onSele
                 <td className={td}><IdCardStatus value={user.id_card_status} /></td>
                 <td className={td} onClick={(event) => event.stopPropagation()}>
                   {user.ticket_revoked_at ? <Badge tone="bad">Ticket cancelled</Badge> : isInside(user) ? (
-                    <span className="flex items-center gap-1">
-                      <Badge tone="good">Inside</Badge>
-                      {onExitUser && <IconButton icon={FiLogOut} label="Mark as out" tone="danger" onClick={() => onExitUser(user)} />}
-                    </span>
-                  ) : <span className="text-ink-3">{user.mainGate_status || user.festArena_status ? 'Outside' : 'Not scanned'}</span>}
+                    <Badge tone="good">Inside</Badge>) : <span className="text-ink-3">{user.mainGate_status || user.festArena_status ? 'Outside' : 'Not scanned'}</span>}
+                </td>
+                <td className={`${td} text-right`} onClick={(event) => event.stopPropagation()}>
+                  {(canOpen || user.anwesha_id || (onExitUser && isInside(user))) && (
+                    <Menu label={`Actions for ${user.full_name || 'this person'}`} trigger={<IconButton icon={FiMoreHorizontal} label="Actions" tone="plain" />}>
+                      {canOpen && <MenuItem icon={FiUser} href={href}>Open profile</MenuItem>}
+                      {user.anwesha_id && <MenuItem icon={FiCopy} onSelect={() => void copyId(user.anwesha_id || '')}>Copy Anwesha ID</MenuItem>}
+                      {onExitUser && !user.ticket_revoked_at && isInside(user) && <><MenuLine /><MenuItem icon={FiLogOut} danger onSelect={() => onExitUser(user)}>Mark as out</MenuItem></>}
+                    </Menu>
+                  )}
                 </td>
               </tr>
             );

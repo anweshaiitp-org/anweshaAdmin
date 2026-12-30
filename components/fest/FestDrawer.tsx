@@ -32,7 +32,7 @@ export function DrawerSection({ title, children }: { title: string; children: Re
 export default function FestDrawer({ title, subtitle, ariaLabel, onClose, onRefresh, refreshing, children }: FestDrawerProps) {
   useEffect(() => {
     // A dialog opened from here closes first
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && document.querySelectorAll('[role="dialog"]').length === 1) onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented && document.querySelectorAll('[role="dialog"]').length === 1) onClose(); };
     window.addEventListener('keydown', onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';

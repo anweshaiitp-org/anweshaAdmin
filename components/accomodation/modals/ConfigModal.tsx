@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { updateAccommodationConfig } from '@/lib/accommodationService';
 import { errorText } from '@/lib/format';
 import type { AccommodationConfig } from '@/types/accommodation';

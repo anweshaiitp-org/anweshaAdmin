@@ -27,7 +27,7 @@ export default function PermissionPicker({ catalogue, chosen, onChange, disabled
             <div className="space-y-2.5">
               {list.map((permission) => (
                 <label key={permission} data-tip={permission} className={`flex items-start gap-2.5 text-sm ${disabled ? 'opacity-70' : 'cursor-pointer'}`}>
-                  <input type="checkbox" checked={held.has(permission)} disabled={disabled} onChange={(event) => set([permission], event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+                  <input type="checkbox" checked={held.has(permission)} disabled={disabled} onChange={(event) => set([permission], event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
                   {permissionLabel(permission)}
                 </label>
               ))}

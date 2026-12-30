@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FiClipboard, FiEdit2, FiExternalLink, FiLogOut, FiTrash2 } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAccess } from '@/context/AccessContext';
 import { useGoBack } from '@/hooks/useGoBack';
 import { deleteEvent, fetchEvent, getEventPosterUrl, parseOrganizers } from '@/lib/eventService';

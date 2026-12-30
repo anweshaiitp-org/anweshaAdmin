@@ -13,7 +13,7 @@ import EmptyOrders from '@/components/fest/orders/EmptyOrders';
 import { exportOrdersCsv } from '@/components/fest/orders/orderFilters';
 import { festCard } from '@/components/fest/styles';
 import IconButton from '@/components/ui/IconButton';
-import { control } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 export type OrderFilter = 'ALL' | 'OVERDUE' | OrderStatus;
 
@@ -51,11 +51,11 @@ export default function FestOrdersTab({ formId, group, orders, paymentDueAt, fil
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <select aria-label="Status" value={filter} onChange={(event) => onFilter(event.target.value as OrderFilter)} className={control}>
+        <Select dots aria-label="Status" value={filter} onChange={(event) => onFilter(event.target.value as OrderFilter)}>
           <option value="ALL">All orders ({orders.length})</option>
           {(counts.overdue > 0 || filter === 'OVERDUE') && <option value="OVERDUE">Overdue ({counts.overdue})</option>}
           {ORDER_STATUSES.filter((status) => counts.byStatus[status] > 0 || filter === status).map((status) => <option key={status} value={status}>{ORDER_STATUS_LABELS[status]} ({counts.byStatus[status]})</option>)}
-        </select>
+        </Select>
         <span className="ml-auto"><RowsSelect value={size} onChange={setSize} /></span>
         <IconButton icon={FiDownload} label="Download as CSV" disabled={!visible.length} onClick={() => exportOrdersCsv(visible, `form-${formId}-orders.csv`)} />
       </div>

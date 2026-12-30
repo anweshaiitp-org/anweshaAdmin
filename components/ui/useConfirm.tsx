@@ -15,6 +15,7 @@ export function useConfirm(): [(question: Question) => Promise<boolean>, React.R
 
   const dialog = open && (
     <Dialog
+      compact
       title={open.title}
       onClose={() => open.answer(false)}
       footer={

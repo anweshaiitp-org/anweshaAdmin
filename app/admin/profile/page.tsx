@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCamera, FiEdit2, FiLock } from 'react-icons/fi';
 import { useCaResource } from '@/hooks/useCaResource';
 import { fetchProfilePhotoUrl, fetchUserProfile } from '@/lib/userService';

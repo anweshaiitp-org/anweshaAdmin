@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { fetchAllEvents } from '@/lib/eventService';
 import { exitAttendee } from '@/lib/registrationService';
 import { dayTime, errorText } from '@/lib/format';
@@ -12,7 +12,8 @@ import { words } from '@/components/ui/Badge';
 import Details from '@/components/ui/Details';
 import Dialog from '@/components/ui/Dialog';
 import Field from '@/components/ui/Field';
-import { control, primary, secondary } from '@/components/ui/styles';
+import { primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 export default function ExitUserModal({ userId, userName, onClose }: { userId: string; userName: string; onClose: (exited: boolean) => void }) {
   const [events, setEvents] = useState<Event[] | null>(null);
@@ -84,9 +85,9 @@ export default function ExitUserModal({ userId, userName, onClose }: { userId: s
         : events.length === 0 ? <p className="text-sm text-ink-2">No event has exit turned on. Set &quot;Exit from the app opens&quot; in the event first.</p>
         : (
           <Field title="Event" hint="Closes only this event. Passes, stay and other events keep working.">
-            <select value={eventId} onChange={(event) => setEventId(event.target.value)} className={`${control} w-full`}>
+            <Select value={eventId} onChange={(event) => setEventId(event.target.value)} className="w-full">
               {events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}
-            </select>
+            </Select>
           </Field>
         )}
     </Dialog>

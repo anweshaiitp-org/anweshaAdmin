@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiRefreshCw, FiSend } from 'react-icons/fi';
 import type { Event } from '@/types/events';
 import type { TicketJob, TicketPreview, TicketSendRequest } from '@/types/tickets';

@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { useRows } from '@/hooks/usePaged';
 import RowsSelect from '@/components/ui/RowsSelect';
 import { useAccess } from '@/context/AccessContext';
@@ -9,7 +8,8 @@ import { useUrlState } from '@/hooks/useUrlState';
 import type { FestAccommodationRequest } from '@/types/accommodation';
 import Badge from '@/components/ui/Badge';
 import SearchField from '@/components/ui/SearchField';
-import { control } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
+import PersonLink from '@/components/users/PersonLink';
 
 /** Search and gender, shared by the lists of this page. */
 export function useStayFilter() {
@@ -22,9 +22,9 @@ export function useStayFilter() {
   const filters = (placeholder: string) => (
     <>
       <SearchField value={search} onChange={setSearch} placeholder={placeholder} className="sm:max-w-xs" />
-      <select aria-label="Gender" value={gender} onChange={(event) => setGender(event.target.value)} className={control}>
+      <Select aria-label="Gender" value={gender} onChange={(event) => setGender(event.target.value)}>
         <option value="ALL">Any gender</option><option value="MALE">Male</option><option value="FEMALE">Female</option>
-      </select>
+      </Select>
       <RowsSelect value={size} onChange={setSize} />
     </>
   );
@@ -35,7 +35,7 @@ export function PersonCell({ item }: { item: FestAccommodationRequest }) {
   const { can } = useAccess();
   return (
     <>
-      {can('users:details') ? <Link href={`/admin/users/${encodeURIComponent(item.user_id)}`} className="font-semibold hover:underline">{item.full_name}</Link> : <span className="font-semibold">{item.full_name}</span>}
+      {can('users:details') ? <PersonLink id={item.user_id}>{item.full_name}</PersonLink> : <span className="font-semibold">{item.full_name}</span>}
       <span className="block font-mono text-xs text-ink-3">{item.anwesha_id}</span>
     </>
   );

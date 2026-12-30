@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useUnsaved } from '@/hooks/useUnsaved';
 import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useGoBack } from '@/hooks/useGoBack';
 import { EventTag, SpecialEventType, type Event, type EventFormData } from '@/types/events';
 import type { FestDayNumber } from '@/types/fest';
@@ -17,6 +17,8 @@ import Section from '@/components/ui/Section';
 import { control, label, primary, secondary } from '@/components/ui/styles';
 import TiptapEditor from '../TiptapEditor';
 import PosterUpload from './PosterUpload';
+import Select from '@/components/ui/Select';
+import DateField from '@/components/ui/DateField';
 
 const SPECIAL: Record<SpecialEventType, string> = {
   [SpecialEventType.FEST_PASS]: 'Fest pass',
@@ -226,16 +228,16 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
 
       <Section title="When and where">
         <div className={grid}>
-          <Field title="Event starts" error={errors.start_time} hint="When the event itself begins."><input type="datetime-local" {...text('start_time')} /></Field>
-          <Field title="Event ends" error={errors.end_time} hint="When the event itself is over."><input type="datetime-local" {...text('end_time')} /></Field>
-          <Field title="Registration deadline" error={errors.registration_deadline} hint="The last time to fill the form. Empty: the form stays open."><input type="datetime-local" {...text('registration_deadline')} /></Field>
-          <Field title="Exit from the app opens" error={errors.exit_enabled_at} hint="From then on, people inside can check out in the app. Empty: off."><input type="datetime-local" {...text('exit_enabled_at')} /></Field>
+          <Field title="Event starts" error={errors.start_time} hint="When the event itself begins."><DateField time {...text('start_time')} className="" /></Field>
+          <Field title="Event ends" error={errors.end_time} hint="When the event itself is over."><DateField time {...text('end_time')} className="" /></Field>
+          <Field title="Registration deadline" error={errors.registration_deadline} hint="The last time to fill the form. Empty: the form stays open."><DateField time defaultTime="23:59" {...text('registration_deadline')} className="" /></Field>
+          <Field title="Exit from the app opens" error={errors.exit_enabled_at} hint="From then on, people inside can check out in the app. Empty: off."><DateField time {...text('exit_enabled_at')} className="" /></Field>
           <Field title="Venue"><input {...text('venue')} disabled={form.is_online} /></Field>
           <Field title="Fest day" hint="Registered people may enter on this day, where day entry is on.">
-            <select value={form.fest_day} onChange={(event) => update('fest_day', event.target.value)} className={input}>
+            <Select value={form.fest_day} onChange={(event) => update('fest_day', event.target.value)} className="w-full">
               <option value="">Not on a fest day</option>
               {FEST_DAYS.map((day) => <option key={day} value={String(day)}>Day {day}</option>)}
-            </select>
+            </Select>
           </Field>
           <Check title="Online event" checked={form.is_online} onChange={(value) => update('is_online', value)} />
         </div>
@@ -256,9 +258,9 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
           <Check title="Special event or pass" hint="For example a fest pass, Garba or a pronite." checked={form.is_special} onChange={(value) => update('is_special', value)} />
           {form.is_special ? (
             <Field title="Special type">
-              <select value={form.special_event_type} onChange={(event) => update('special_event_type', event.target.value as SpecialEventType)} className={input}>
+              <Select value={form.special_event_type} onChange={(event) => update('special_event_type', event.target.value as SpecialEventType)} className="w-full">
                 {Object.entries(SPECIAL).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-              </select>
+              </Select>
             </Field>
           ) : <span className="hidden sm:block" />}
           <div>
@@ -266,11 +268,11 @@ export default function EventForm({ initialData }: { initialData?: Event }) {
             {errors.is_parent && <p role="alert" className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">{errors.is_parent}</p>}
           </div>
           <Field title="Part of" hint="A sub-event takes its special type from the parent.">
-            <select value={form.parent_event_id} disabled={form.is_parent} onChange={(event) => update('parent_event_id', event.target.value)} className={input}>
+            <Select value={form.parent_event_id} disabled={form.is_parent} onChange={(event) => update('parent_event_id', event.target.value)} className="w-full">
               <option value="">No parent event</option>
               {form.parent_event_id && !parents.some((event) => event.id === form.parent_event_id) && <option value={form.parent_event_id}>Parent chosen earlier</option>}
               {parents.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field title="Earlier edition" hint="Only for an old event, for example GARBA_2026. It is kept, but gives no ticket."><input {...text('edition')} maxLength={40} /></Field>
           <Field title="Place in the list" needed error={errors.order} hint="Smaller numbers come first."><input type="number" {...text('order')} /></Field>

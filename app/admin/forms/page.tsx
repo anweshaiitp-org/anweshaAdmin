@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
 import { FiFileText, FiPlus } from 'react-icons/fi';
 import { usePaged, useRows } from '@/hooks/usePaged';
 import Pager from '@/components/ui/Pager';
@@ -10,6 +10,7 @@ import RowsSelect from '@/components/ui/RowsSelect';
 import { useAccess } from '@/context/AccessContext';
 import { useFestResource } from '@/hooks/useFestResource';
 import { useUrlState } from '@/hooks/useUrlState';
+import { rememberPlace } from '@/lib/places';
 import { fetchAllEvents } from '@/lib/eventService';
 import { FORM_TYPE_LABELS, FORM_TYPES } from '@/lib/festConstants';
 import { count, errorText } from '@/lib/format';
@@ -23,7 +24,8 @@ import IconButton from '@/components/ui/IconButton';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchField from '@/components/ui/SearchField';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
-import { card, control, rows, th, thead } from '@/components/ui/styles';
+import { card, rows, th, thead } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 const loadForms = async () => (await fetchForms()).forms || [];
 
@@ -31,7 +33,19 @@ export default function FormsPage() {
   const router = useRouter();
   const { can } = useAccess();
   const mayEdit = can('forms:manage');
-  const [creating, setCreating] = useState(false);
+  // The quick search opens this page with ?new=1
+  const asked = useSearchParams().get('new') === '1';
+  const [pressed, setPressed] = useState(false);
+  const creating = mayEdit && (pressed || asked);
+  const stopCreating = () => {
+    setPressed(false);
+    if (!asked) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('new');
+    // Without the old state, so that useSearchParams notices
+    window.history.replaceState(null, '', url);
+    rememberPlace();
+  };
   const [sharing, setSharing] = useState<CustomFormSummary | null>(null);
   const forms = useFestResource<CustomFormSummary[]>(loadForms, true, 'The forms could not be loaded.');
   const events = useFestResource<Event[]>(fetchAllEvents, creating, 'The events could not be loaded.');
@@ -68,20 +82,20 @@ export default function FormsPage() {
         description={forms.data ? `${count(list.length)} in all, ${count(open)} open` : undefined}
         onRefresh={forms.reload}
         refreshing={forms.loading}
-        actions={mayEdit && <IconButton icon={FiPlus} label="New form" tone="primary" showLabel onClick={() => setCreating(true)} />}
+        actions={mayEdit && <IconButton icon={FiPlus} label="New form" tone="primary" showLabel onClick={() => setPressed(true)} />}
       />
 
       <div className="flex flex-wrap gap-2">
         <SearchField value={query} onChange={setQuery} placeholder="Title, event, college or leader" className="basis-full sm:max-w-xs sm:basis-auto sm:flex-1" />
-        <select aria-label="Type" value={type} onChange={(event) => setType(event.target.value)} className={`${control} flex-1 sm:flex-none`}>
+        <Select aria-label="Type" value={type} onChange={(event) => setType(event.target.value)} className="flex-1 sm:flex-none">
           <option value="">All types</option>
           {FORM_TYPES.map((item) => <option key={item} value={item}>{FORM_TYPE_LABELS[item]}</option>)}
-        </select>
-        <select aria-label="Open or closed" value={state} onChange={(event) => setState(event.target.value)} className={`${control} flex-1 sm:flex-none`}>
+        </Select>
+        <Select aria-label="Open or closed" value={state} onChange={(event) => setState(event.target.value)} className="flex-1 sm:flex-none">
           <option value="">Open and closed</option>
           <option value="open">Open</option>
           <option value="closed">Closed</option>
-        </select>
+        </Select>
         <RowsSelect value={size} onChange={setSize} className="flex-1 sm:flex-none" />
       </div>
 
@@ -102,7 +116,7 @@ export default function FormsPage() {
 
       <Pager {...paged.pager} />
 
-      {creating && <CreateFormModal events={events.data || []} eventsLoading={events.loading} onClose={() => setCreating(false)} onCreated={(form) => router.push(`/admin/forms/${form.form_id}`)} />}
+      {creating && <CreateFormModal events={events.data || []} eventsLoading={events.loading} onClose={stopCreating} onCreated={(form) => router.push(`/admin/forms/${form.form_id}`)} />}
       {sharing && <ShareFormModal form={sharing} onClose={() => setSharing(null)} />}
     </div>
   );

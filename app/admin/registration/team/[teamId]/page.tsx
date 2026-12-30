@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { FiEdit2, FiTrash2 } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAccess } from '@/context/AccessContext';
 import { useGoBack } from '@/hooks/useGoBack';
 import { adminDeleteRegistration, fetchTeamDetails } from '@/lib/registrationService';
@@ -20,6 +20,7 @@ import Stats from '@/components/ui/Stat';
 import { ErrorState, PageSkeleton } from '@/components/ui/States';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { rows, td, th, thead } from '@/components/ui/styles';
+import PersonLink from '@/components/users/PersonLink';
 
 const LIST = '/admin/registration/events';
 type Member = TeamDetailsResponse['team']['members'][number] & { user_id?: string; id_card_status?: string };
@@ -97,7 +98,7 @@ export default function TeamPage() {
                   <td className={td}>
                     <span className="flex items-center gap-2">
                       {can('users:details')
-                        ? <Link href={`/admin/users/${encodeURIComponent(member.user_id || member.anwesha_id)}`} className="font-semibold hover:underline">{member.full_name}</Link>
+                        ? <PersonLink id={member.user_id || member.anwesha_id}>{member.full_name}</PersonLink>
                         : <span className="font-semibold">{member.full_name}</span>}
                       {member.role === 'LEADER' && <Badge tone="brand">Leader</Badge>}
                     </span>

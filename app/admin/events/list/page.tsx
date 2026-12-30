@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FiCornerDownRight, FiEdit2, FiPlus, FiX } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { usePaged, useRows } from '@/hooks/usePaged';
 import RowsSelect from '@/components/ui/RowsSelect';
 import { useAccess } from '@/context/AccessContext';
@@ -20,7 +20,8 @@ import PageHeader from '@/components/ui/PageHeader';
 import Pager from '@/components/ui/Pager';
 import SearchField from '@/components/ui/SearchField';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
-import { card, control, rows, td, th, thead } from '@/components/ui/styles';
+import { card, rows, td, th, thead } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 export default function EventListPage() {
   const { can } = useAccess();
@@ -77,22 +78,22 @@ export default function EventListPage() {
       />
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <SearchField value={search} onChange={setSearch} placeholder="Search name, venue or organiser" className="col-span-2 sm:max-w-xs sm:flex-1" />
-        <select aria-label="Kind" value={kind} onChange={(event) => setKind(event.target.value)} className={`${control} col-span-2 min-w-0`}>
+        <Select aria-label="Kind" value={kind} onChange={(event) => setKind(event.target.value)} className="col-span-2 min-w-0">
           <option value="">Every kind</option>
           <option value="REGULAR">Normal events</option>
           <option value="SPECIAL">All special events</option>
           {Object.values(SpecialEventType).map((value) => <option key={value} value={value}>Special: {words(value)}</option>)}
-        </select>
-        <select aria-label="Category" value={tag} onChange={(event) => setTag(event.target.value)} className={`${control} min-w-0`}>
+        </Select>
+        <Select aria-label="Category" value={tag} onChange={(event) => setTag(event.target.value)} className="min-w-0">
           <option value="">All categories</option>
           {tag && !Object.values(EventTag).includes(tag as EventTag) && <option value={tag}>{words(tag)}</option>}
           {Object.values(EventTag).map((value) => <option key={value} value={value}>{words(value)}</option>)}
-        </select>
-        <select aria-label="Visibility" value={status} onChange={(event) => setStatus(event.target.value)} className={`${control} min-w-0`}>
+        </Select>
+        <Select aria-label="Visibility" value={status} onChange={(event) => setStatus(event.target.value)} className="min-w-0">
           <option value="">Visible and hidden</option>
           <option value="active">Visible</option>
           <option value="inactive">Hidden</option>
-        </select>
+        </Select>
         <RowsSelect value={size} onChange={setSize} className="col-span-2" />
         {filtered && (
           <button type="button" onClick={() => { setSearch(''); setKind(''); setTag(''); setStatus(''); }} className="col-span-2 inline-flex h-9 items-center justify-center gap-1.5 px-2 text-sm font-medium text-accent-ink hover:underline">

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { FiEdit2, FiTrash2, FiX } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useRows } from '@/hooks/usePaged';
 import RowsSelect from '@/components/ui/RowsSelect';
 import { useAccess } from '@/context/AccessContext';
@@ -23,7 +23,9 @@ import PageHeader from '@/components/ui/PageHeader';
 import Pager from '@/components/ui/Pager';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
 import { useConfirm } from '@/components/ui/useConfirm';
-import { card, control, rows, td, th, thead } from '@/components/ui/styles';
+import PersonLink from '@/components/users/PersonLink';
+import { card, rows, td, th, thead } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 type Row = EditableRegistration & Partial<SoloParticipant> & Partial<Omit<TeamRegistration, 'members'>> & {
   registration_type: 'solo' | 'team';
@@ -127,12 +129,12 @@ export default function RegistrationsPage() {
       />
 
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        <select aria-label="Event" value={eventId} onChange={(event) => filter(setEventId)(event.target.value)} className={`${control} col-span-2 min-w-0 sm:w-72`}>
+        <Select aria-label="Event" value={eventId} onChange={(event) => filter(setEventId)(event.target.value)} className="col-span-2 min-w-0 sm:w-72">
           <option value="">All events</option>
           {eventId && !events.some((event) => event.id === eventId) && <option value={eventId}>{list?.eventName || 'Chosen event'}</option>}
           {special.length > 0 && <optgroup label="Special events and passes">{special.map(option)}</optgroup>}
           {regular.length > 0 && <optgroup label="Events">{regular.map(option)}</optgroup>}
-        </select>
+        </Select>
         <PaymentFilter value={payment} onChange={filter(setPayment)} />
         <IdCardFilter value={idCard} onChange={filter(setIdCard)} />
         <RowsSelect value={size} onChange={(next) => { setSize(next); setPage(1); }} className="col-span-2" />
@@ -174,7 +176,7 @@ export default function RegistrationsPage() {
                     return (
                       <tr key={row.registration_id || row.team_id || index} className="hover:bg-surface-2/60">
                         <td className={td}>
-                          {href ? <Link href={href} className="font-semibold hover:underline">{name}</Link> : <span className="font-semibold">{name}</span>}
+                          {!team && href ? <PersonLink id={row.user_id || row.anwesha_id || ''}>{name}</PersonLink> : href ? <Link href={href} className="font-semibold hover:underline">{name}</Link> : <span className="font-semibold">{name}</span>}
                           <span className="block font-mono text-xs text-ink-3">{team ? row.team_id : row.anwesha_id}</span>
                         </td>
                         {!eventId && (

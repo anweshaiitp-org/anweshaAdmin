@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import Dialog from '@/components/ui/Dialog';
 import Field from '@/components/ui/Field';
 import { control, primary, secondary } from '@/components/ui/styles';
 import { errorText } from '@/lib/format';
 import { updateUserProfile } from '@/lib/userService';
 import type { UserProfile } from '@/types/user';
+import Select from '@/components/ui/Select';
+import DateField from '@/components/ui/DateField';
 
 const input = `${control} w-full`;
 
@@ -45,8 +47,8 @@ export default function EditProfileDialog({ profile, onClose, onDone }: { profil
         <Field title="Full name" needed><input required {...set('full_name')} className={input} /></Field>
         <Field title="Phone"><input type="tel" {...set('phone_number')} className={input} /></Field>
         <Field title="College" className="sm:col-span-2"><input {...set('collage_name')} className={input} /></Field>
-        <Field title="Gender"><select {...set('gender')} className={input}><option value="">Not given</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></select></Field>
-        <Field title="Date of birth"><input type="date" {...set('dob')} className={input} /></Field>
+        <Field title="Gender"><Select {...set('gender')} className="w-full"><option value="">Not given</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></Select></Field>
+        <Field title="Date of birth"><DateField {...set('dob')} className="" /></Field>
         <Field title="Instagram" className="sm:col-span-2"><input {...set('instagram_id')} className={input} /></Field>
       </form>
     </Dialog>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiBattery, FiWifiOff, FiX } from 'react-icons/fi';
 import { useBattery } from '@/hooks/useBattery';
 import { isNetworkUp, subscribeNetwork } from '@/lib/network';

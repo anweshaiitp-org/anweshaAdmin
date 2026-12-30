@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheck, FiFileText, FiImage, FiList, FiX } from 'react-icons/fi';
 import { useCaResource } from '@/hooks/useCaResource';
 import { useDebounced } from '@/hooks/useDebounced';
@@ -22,7 +22,8 @@ import RowsSelect from '@/components/ui/RowsSelect';
 import Section from '@/components/ui/Section';
 import Stats from '@/components/ui/Stat';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
-import { card, control, primary, rows, td, th, thead } from '@/components/ui/styles';
+import { card, primary, rows, td, th, thead } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 type Stay = 'all' | 'with' | 'without';
 
@@ -173,7 +174,7 @@ export default function RegistrationExportPage() {
         </div>
       </Section>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <select aria-label="Stay" value={stay} disabled={busy} onChange={(event) => setStay(event.target.value)} className={control}><option value="all">With and without a stay</option><option value="with">With a stay</option><option value="without">Without a stay</option></select>
+        <Select aria-label="Stay" value={stay} disabled={busy} onChange={(event) => setStay(event.target.value)}><option value="all">With and without a stay</option><option value="with">With a stay</option><option value="without">Without a stay</option></Select>
         <RowsSelect value={size} onChange={setSize} />
       </div>
       {progress && (

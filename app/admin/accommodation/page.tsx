@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { FiSettings, FiZap } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAccess } from '@/context/AccessContext';
 import { useAccommodationData } from '@/hooks/useAccommodationData';
 import { useUrlState } from '@/hooks/useUrlState';

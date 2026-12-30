@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiSend } from 'react-icons/fi';
 import type { Broadcast } from '@/types/broadcast';
 import { useAccess } from '@/context/AccessContext';

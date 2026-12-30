@@ -7,7 +7,7 @@ import { useConfirm } from '@/components/ui/useConfirm';
 interface NavigateEvent extends Event { navigationType: string; userInitiated: boolean; hashChange: boolean; destination: { key: string } }
 interface Navigation extends EventTarget { traverseTo: (key: string) => void }
 
-const QUESTION = { title: 'Leave without saving?', body: 'What you changed on this page is not saved and will be lost.', action: 'Leave' };
+export const LEAVE_QUESTION = { title: 'Leave without saving?', body: 'What you changed on this page is not saved and will be lost.', action: 'Leave' };
 
 /** Asks before unsaved work is lost: by closing the tab, by a link, or by the Back button of the browser. */
 export default function LeaveGuard() {
@@ -26,7 +26,7 @@ export default function LeaveGuard() {
       // Before every other listener of this click, so no page change begins
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (!(await confirm(QUESTION))) return;
+      if (!(await confirm(LEAVE_QUESTION))) return;
       passing.current = true;
       pressed.click();
       passing.current = false;
@@ -39,7 +39,7 @@ export default function LeaveGuard() {
       if (event.navigationType !== 'traverse' || !event.userInitiated || !event.cancelable || passing.current || !wouldBeLost()) return;
       const { key } = event.destination;
       event.preventDefault();
-      if (!(await confirm(QUESTION))) return;
+      if (!(await confirm(LEAVE_QUESTION))) return;
       passing.current = true;
       navigation?.traverseTo(key);
       setTimeout(() => { passing.current = false; }, 500);

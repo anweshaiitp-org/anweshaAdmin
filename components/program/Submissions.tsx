@@ -13,10 +13,11 @@ import { Status, words } from '@/components/ui/Badge';
 import IconButton from '@/components/ui/IconButton';
 import SearchField from '@/components/ui/SearchField';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
-import { card, control, rows as rowLines, td, th, thead } from '@/components/ui/styles';
+import { card, rows as rowLines, td, th, thead } from '@/components/ui/styles';
 import ReviewDialog from './ReviewDialog';
 import type { PointsRules } from './points';
 import type { Program, Queue, Submission } from './types';
+import Select from '@/components/ui/Select';
 
 const FILTERS: Record<Queue, string[]> = {
   social: ['PENDING', 'APPROVED', 'REJECTED', 'ALL'],
@@ -45,7 +46,7 @@ export default function Submissions({ program, type, rules, onReviewed }: { prog
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row">
         <SearchField value={search} onChange={setSearch} placeholder={type === 'sponsor' ? 'Name, college or sponsor' : 'Name, college or code'} className="sm:max-w-xs" />
-        <select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value === FILTERS[type][0] ? '' : event.target.value)} className={control}>{FILTERS[type].map((item) => <option key={item} value={item}>{words(item)}</option>)}</select>
+        <Select dots aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value === FILTERS[type][0] ? '' : event.target.value)}>{FILTERS[type].map((item) => <option key={item} value={item}>{words(item)}</option>)}</Select>
         <RowsSelect value={size} onChange={setSize} />
       </div>
       <div className={`${card} overflow-hidden`}>

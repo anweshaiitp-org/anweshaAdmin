@@ -1,8 +1,7 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheck, FiX } from 'react-icons/fi';
 import { usePaged, useRows } from '@/hooks/usePaged';
 import Pager from '@/components/ui/Pager';
@@ -16,8 +15,10 @@ import IconButton from '@/components/ui/IconButton';
 import SearchField from '@/components/ui/SearchField';
 import { EmptyState } from '@/components/ui/States';
 import { useConfirm } from '@/components/ui/useConfirm';
-import { card, control, rows, td, th, thead } from '@/components/ui/styles';
+import { card, rows, td, th, thead } from '@/components/ui/styles';
 import type { Program, ProgramMember } from './types';
+import Select from '@/components/ui/Select';
+import PersonLink from '@/components/users/PersonLink';
 
 const FILTERS = ['PENDING', 'APPROVED', 'REJECTED', 'ALL'];
 
@@ -60,7 +61,7 @@ export default function Applications({ program, members, onChanged }: { program:
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row">
         <SearchField value={search} onChange={setSearch} placeholder="Name, email, college or code" className="sm:max-w-xs" />
-        <select aria-label="Status" value={filter} onChange={(event) => setFilter(event.target.value)} className={control}>{FILTERS.map((item) => <option key={item} value={item}>{words(item)} ({total(item)})</option>)}</select>
+        <Select dots aria-label="Status" value={filter} onChange={(event) => setFilter(event.target.value)}>{FILTERS.map((item) => <option key={item} value={item}>{words(item)} ({total(item)})</option>)}</Select>
         <RowsSelect value={size} onChange={setSize} />
       </div>
       <div className={`${card} overflow-hidden`}>
@@ -72,7 +73,7 @@ export default function Applications({ program, members, onChanged }: { program:
                 {list.shown.map((item) => (
                   <tr key={item.user_id} className="hover:bg-surface-2/60">
                     <td className={td}>
-                      {can('users:details') ? <Link href={`/admin/users/${encodeURIComponent(item.user_id)}`} className="font-semibold hover:underline">{item.user_details?.full_name || 'Unknown'}</Link> : <span className="font-semibold">{item.user_details?.full_name || 'Unknown'}</span>}
+                      {can('users:details') ? <PersonLink id={item.user_id}>{item.user_details?.full_name || 'Unknown'}</PersonLink> : <span className="font-semibold">{item.user_details?.full_name || 'Unknown'}</span>}
                       <span className="block text-xs text-ink-3">{item.user_details?.email_id}</span>
                     </td>
                     <td className={td}>{item.college_name}<span className="block text-xs text-ink-3">{item.state}</span></td>

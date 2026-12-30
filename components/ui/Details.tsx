@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { FiCheck, FiCopy } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiEdit2, FiLock, FiPlus, FiPower, FiTrash2 } from 'react-icons/fi';
 import type { Coupon } from '@/types/fest';
 import { ROWS, usePaged, useRows } from '@/hooks/usePaged';

@@ -3,7 +3,8 @@ import type { Event } from '@/types/events';
 import type { TicketSendMode, TicketSendRequest, TicketTarget } from '@/types/tickets';
 import { FEST_DAYS } from '@/lib/festConstants';
 import { TICKET_SOURCES } from '@/lib/ticketService';
-import { festCard, festChip, festInput, festLabel, festMuted } from '../fest/styles';
+import { festCard, festChip, festLabel, festMuted } from '../fest/styles';
+import Select from '@/components/ui/Select';
 
 const TARGETS: { value: TicketTarget; label: string }[] = [
   { value: 'ALL', label: 'Everyone' },
@@ -44,12 +45,12 @@ export default function TicketFiltersForm({ value, events, dark, disabled, onCha
         {value.target === 'EVENT' && (
           <label className="mt-3 block">
           <span className={`${festLabel} needed`}>Event</span>
-          <select
+          <Select
             aria-required
             value={value.event_id || ''}
             disabled={disabled}
             onChange={(event) => patch({ event_id: event.target.value })}
-            className={`max-w-md ${festInput(dark)}`}
+            className="w-full max-w-md"
           >
             <option value="">Choose an event</option>
             {events.map((event) => (
@@ -58,7 +59,7 @@ export default function TicketFiltersForm({ value, events, dark, disabled, onCha
                 {event.fest_day ? ` (Day ${event.fest_day})` : ''}
               </option>
             ))}
-          </select>
+          </Select>
           </label>
         )}
         {value.target === 'DAY' && (
@@ -96,7 +97,7 @@ export default function TicketFiltersForm({ value, events, dark, disabled, onCha
                   active ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'
                 }`}
               >
-                <span className="block text-sm font-semibold">{mode.label}</span>
+                <span className="flex items-center justify-between gap-2 text-sm font-semibold">{mode.label}<span aria-hidden className={`choice ${active ? 'choice-on' : ''}`} /></span>
                 <span className={`block text-xs mt-0.5 ${festMuted(dark)}`}>{mode.hint}</span>
               </button>
             );

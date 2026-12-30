@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiTrash2, FiUserX } from 'react-icons/fi';
 import type { Event } from '@/types/events';
 import type { CustomFormDetail } from '@/types/forms';

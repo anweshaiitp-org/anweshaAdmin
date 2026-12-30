@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { FiSend } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useRoles } from '@/hooks/useRoles';
 import { inviteUser } from '@/lib/userService';
 import { errorText } from '@/lib/format';
@@ -49,7 +49,7 @@ export default function InvitePage() {
           <div className="divide-y divide-line overflow-hidden rounded-lg border border-line-strong">
             {roles.map((item) => (
               <label key={item.value} className={`flex cursor-pointer items-start gap-3 px-3.5 py-3 text-sm ${role === item.value ? 'bg-accent-soft' : 'hover:bg-surface-2'}`}>
-                <input type="radio" name="role" checked={role === item.value} onChange={() => setRole(item.value)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+                <input type="radio" name="role" checked={role === item.value} onChange={() => setRole(item.value)} className="mt-0.5 h-4 w-4" />
                 <span><span className="font-medium">{item.label}</span>{item.desc && <span className="block text-xs text-ink-2">{item.desc}</span>}</span>
               </label>
             ))}

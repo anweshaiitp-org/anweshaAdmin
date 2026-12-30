@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import Link from 'next/link';
+import PersonLink from '@/components/users/PersonLink';
 import type { FormRegistration } from '@/types/forms';
 import { usePaged, useRows } from '@/hooks/usePaged';
 import Pager from '@/components/ui/Pager';
@@ -13,7 +13,8 @@ import { dayTime, plural, rupees } from '@/lib/format';
 import OrdersToolbar from '@/components/fest/orders/OrdersToolbar';
 import { Status } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/States';
-import { card, control, rows, td, th, thead } from '@/components/ui/styles';
+import { card, rows, td, th, thead } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 const HEAD = ['Registration ID', 'Type', 'Team', 'Anwesha ID', 'Name', 'Email', 'Phone', 'College', 'College ID', 'Date of birth', 'Aadhaar number', 'Payment', 'Amount paid', 'Registration', 'Registered on'];
 const cells = (row: FormRegistration) => [
@@ -52,10 +53,10 @@ export default function FormPeople({ formId, people, onRefresh, refreshing }: Pr
         summary={shown.length === people.length ? plural(people.length, 'registration') : `${shown.length} of ${plural(people.length, 'registration')}`}
       >
         {payments.length > 1 && (
-          <select aria-label="Payment" value={payment} onChange={(event) => setPayment(event.target.value)} className={control}>
+          <Select dots aria-label="Payment" value={payment} onChange={(event) => setPayment(event.target.value)}>
             <option value="">Any payment</option>
             {payments.map((item) => <option key={item} value={item}>{item[0] + item.slice(1).toLowerCase().replace(/_/g, ' ')}</option>)}
-          </select>
+          </Select>
         )}
         <RowsSelect value={size} onChange={setSize} />
       </OrdersToolbar>
@@ -68,7 +69,7 @@ export default function FormPeople({ formId, people, onRefresh, refreshing }: Pr
                 {list.shown.map((row) => (
                   <tr key={row.registration_id}>
                     <td className={td}>
-                      {profiles && row.user_id ? <Link href={`/admin/users/${row.user_id}`} className="font-semibold hover:text-accent-ink">{row.full_name}</Link> : <span className="font-semibold">{row.full_name}</span>}
+                      {profiles && row.user_id ? <PersonLink id={row.user_id}>{row.full_name}</PersonLink> : <span className="font-semibold">{row.full_name}</span>}
                       {row.type === 'team' && <span className="block text-xs text-ink-2">Team {row.team_name}</span>}
                       <span className="block font-mono text-xs text-ink-3">{row.anwesha_id}</span>
                     </td>

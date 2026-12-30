@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useUnsaved } from '@/hooks/useUnsaved';
 import { useParams } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheckCircle, FiUploadCloud } from 'react-icons/fi';
 import { useAccess } from '@/context/AccessContext';
 import { useCaResource } from '@/hooks/useCaResource';

@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Image from 'next/image';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiImage, FiRefreshCw, FiTrash2, FiUploadCloud } from 'react-icons/fi';
 import type { WorkshopPosterContentType } from '@/types/workshops';
 import { festGhostButton, festMuted } from '../styles';

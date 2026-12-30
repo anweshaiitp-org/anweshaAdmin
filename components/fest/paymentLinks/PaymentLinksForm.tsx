@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import type { PaymentCategory, PaymentRouting } from '@/types/externalPayments';
 import { savePaymentRouting } from '@/lib/festService';
 import { errorMessage, formatIST } from '@/lib/festFormat';

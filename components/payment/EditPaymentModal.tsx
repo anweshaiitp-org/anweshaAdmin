@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { adminUpdatePayment } from '@/lib/paymentService';
 import { PAYMENT_PURPOSES } from '@/lib/paymentLabels';
 import { errorText } from '@/lib/format';
@@ -9,6 +9,7 @@ import type { AdminUpdatePaymentPayload, PaymentDetail, PaymentPurpose, PaymentR
 import { words } from '@/components/ui/Badge';
 import Dialog from '@/components/ui/Dialog';
 import { control, hint, label, primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 const STATUSES: PaymentStatus[] = ['PAID', 'PENDING', 'UNPAID', 'FAILED', 'CANCELLED'];
 
@@ -83,8 +84,8 @@ export default function EditPaymentModal({ payment, onClose, onSaved }: Props) {
     >
       <form id="edit-payment" onSubmit={save} className="grid gap-4 sm:grid-cols-2">
         {problem && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-300 sm:col-span-2">{problem}</p>}
-        <div><label className={label} htmlFor="ep-status">Status</label><select id="ep-status" value={form.payment_status} onChange={set('payment_status')} className={`${control} w-full`}>{STATUSES.map((value) => <option key={value} value={value}>{words(value)}</option>)}</select></div>
-        <div><label className={label} htmlFor="ep-domain">For</label><select id="ep-domain" value={form.domain} onChange={set('domain')} className={`${control} w-full`}>{PAYMENT_PURPOSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
+        <div><label className={label} htmlFor="ep-status">Status</label><Select dots id="ep-status" value={form.payment_status} onChange={set('payment_status')} className="w-full">{STATUSES.map((value) => <option key={value} value={value}>{words(value)}</option>)}</Select></div>
+        <div><label className={label} htmlFor="ep-domain">For</label><Select id="ep-domain" value={form.domain} onChange={set('domain')} className="w-full">{PAYMENT_PURPOSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</Select></div>
         {money('amount', 'Amount (₹)')}
         {money('amount_paid', 'Amount paid (₹)')}
         {input('payment_mode', 'Payment method')}
@@ -93,7 +94,7 @@ export default function EditPaymentModal({ payment, onClose, onSaved }: Props) {
         {input('bank_txn_id', 'Bank transaction ID', true)}
         <div className="sm:col-span-2"><label className={label} htmlFor="ep-reason">Reason it failed</label><input id="ep-reason" value={form.failure_reason} onChange={set('failure_reason')} className={`${control} w-full`} /></div>
         <label className="flex items-start gap-2.5 text-sm sm:col-span-2">
-          <input type="checkbox" checked={sync} onChange={(event) => setSync(event.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+          <input type="checkbox" checked={sync} onChange={(event) => setSync(event.target.checked)} className="mt-0.5 h-4 w-4" />
           <span>Update the registration too<span className={`${hint} block`}>The event registration or team gets the same payment status.</span></span>
         </label>
       </form>

@@ -2,7 +2,7 @@
 
 import React, { useId, useState } from 'react';
 import { useUnsaved } from '@/hooks/useUnsaved';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiExternalLink, FiLink, FiPower, FiRefreshCw, FiSave, FiVideo } from 'react-icons/fi';
 import type { AdminWorkshop } from '@/types/workshops';
 import { FestApiError, updateWorkshop } from '@/lib/festService';

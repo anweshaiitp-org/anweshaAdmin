@@ -7,7 +7,7 @@ import { fetchAllRegistrations, fetchEventRegistrationsPaginated } from '@/lib/r
 import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
 import { fetchPaymentList } from '@/lib/paymentService';
 import type { User, UserListResponse } from '@/types/users';
-import { toast } from 'react-hot-toast';
+import { toast } from 'sonner';
 
 export type ExportFormat = 'csv' | 'pdf' | 'excel';
 

@@ -15,6 +15,7 @@ import Section from '@/components/ui/Section';
 import Stats from '@/components/ui/Stat';
 import { EmptyState } from '@/components/ui/States';
 import { control, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 type GateCounts = Record<string, { inside: number; outside: number; totalEntries: number }>;
 const SAME_CODE_MS = 3000;
@@ -89,7 +90,7 @@ export default function GateScannerPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-3">
           <div className="flex gap-2">
-            <select aria-label="Gate" value={gate} onChange={(event) => setGate(event.target.value)} className={`${control} min-w-0 flex-1`}><option value="MAIN_GATE">Main gate</option><option value="FEST_ARENA">Fest arena</option></select>
+            <Select aria-label="Gate" value={gate} onChange={(event) => setGate(event.target.value)} className="min-w-0 flex-1"><option value="MAIN_GATE">Main gate</option><option value="FEST_ARENA">Fest arena</option></Select>
             <div role="group" aria-label="Direction" className="flex rounded-lg border border-line-strong p-0.5">
               {([['ENTRY', 'Entry', FiLogIn, 'bg-accent text-white'], ['EXIT', 'Exit', FiLogOut, 'bg-amber-600 text-white']] as const).map(([value, label, Icon, active]) => (
                 <button key={value} type="button" aria-pressed={action === value} onClick={() => setAction(value)} className={`flex items-center gap-1.5 rounded-md px-3.5 text-sm font-medium ${action === value ? active : 'text-ink-2 hover:text-ink'}`}><Icon size={15} aria-hidden /> {label}</button>

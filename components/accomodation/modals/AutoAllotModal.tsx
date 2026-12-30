@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { autoAllotRooms } from '@/lib/accommodationService';
 import { errorText, plural } from '@/lib/format';
 import type { FestAccommodationRequest, Room } from '@/types/accommodation';
@@ -9,7 +9,8 @@ import type { BedGender } from '@/types/fest';
 import { words } from '@/components/ui/Badge';
 import Dialog from '@/components/ui/Dialog';
 import Field from '@/components/ui/Field';
-import { control, primary, secondary } from '@/components/ui/styles';
+import { primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 const GENDERS: BedGender[] = ['MALE', 'FEMALE'];
 
@@ -50,7 +51,7 @@ export default function AutoAllotModal({ requests, rooms, onClose, onDone }: { r
     >
       <div className="space-y-4">
         <Field title="For">
-          <select value={gender} onChange={(event) => setGender(event.target.value as typeof gender)} className={`${control} w-full`}><option value="ALL">Everyone</option><option value="MALE">Male</option><option value="FEMALE">Female</option></select>
+          <Select value={gender} onChange={(event) => setGender(event.target.value as typeof gender)} className="w-full"><option value="ALL">Everyone</option><option value="MALE">Male</option><option value="FEMALE">Female</option></Select>
         </Field>
         <ul className="divide-y divide-line rounded-lg border border-line">
           {plan.map((item) => (

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useUnsaved } from '@/hooks/useUnsaved';
 import { FiTrash2 } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useGoBack } from '@/hooks/useGoBack';
 import { createRole, deleteRole, fetchPermissionCatalogue, fetchRole, updateRole, type RoleRecord } from '@/lib/roleService';
 import { SUPER_ADMIN, type Permission } from '@/lib/access';

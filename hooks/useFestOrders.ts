@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import type { AdminFestOrder, OrderStatus } from '@/types/fest';
 import { fetchAllFestOrders, fetchFestOrders } from '@/lib/festService';
 import { errorMessage, needsFulfilmentAttention } from '@/lib/festFormat';

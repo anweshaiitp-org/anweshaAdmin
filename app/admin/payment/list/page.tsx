@@ -19,7 +19,8 @@ import PageHeader from '@/components/ui/PageHeader';
 import Pager from '@/components/ui/Pager';
 import SearchField from '@/components/ui/SearchField';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
-import { card, control, rows, td, th, thead } from '@/components/ui/styles';
+import { card, rows, td, th, thead } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 export default function PaymentListPage() {
   const [search, setSearch] = useUrlState('search', '');
@@ -77,10 +78,10 @@ export default function PaymentListPage() {
 
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <SearchField value={search} onChange={filter(setSearch)} placeholder="Anwesha ID or transaction ID" className="col-span-2 sm:max-w-xs sm:flex-1" />
-        <select aria-label="Paid for" value={domain} onChange={(event) => filter(setDomain)(event.target.value)} className={`${control} col-span-2 min-w-0`}>
+        <Select aria-label="Paid for" value={domain} onChange={(event) => filter(setDomain)(event.target.value)} className="col-span-2 min-w-0">
           <option value="ALL">Paid for anything</option>
           {PAYMENT_PURPOSES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </select>
+        </Select>
         <PaymentFilter value={status} onChange={filter(setStatus)} />
         <IdCardFilter value={idCard} onChange={filter(setIdCard)} />
         <RowsSelect value={size} onChange={(next) => { setSize(next); setPage(1); setTrail([undefined]); }} className="col-span-2" />

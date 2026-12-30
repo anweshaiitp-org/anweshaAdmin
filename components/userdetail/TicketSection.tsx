@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiDownload, FiMaximize, FiRefreshCw, FiRotateCcw, FiSend, FiSlash } from 'react-icons/fi';
 import type { TicketAction, TicketDetails, TicketEmailStatus } from '@/types/tickets';
 import { useFestResource } from '@/hooks/useFestResource';
@@ -159,7 +159,7 @@ export default function TicketSection({ userId, userName, onChanged }: TicketSec
           )}
           {confirming === 'reset-qr' && !revoked && (
             <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-              <input type="checkbox" checked={sendNew} onChange={(event) => setSendNew(event.target.checked)} className="w-4 h-4 accent-violet-600" />
+              <input type="checkbox" checked={sendNew} onChange={(event) => setSendNew(event.target.checked)} className="w-4 h-4" />
               Email the new ticket now
             </label>
           )}

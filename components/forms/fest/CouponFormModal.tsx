@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiAlertTriangle } from 'react-icons/fi';
 import type { Coupon } from '@/types/fest';
 import { createCoupon, updateCoupon } from '@/lib/festService';
@@ -11,6 +11,8 @@ import { primary, secondary } from '@/components/ui/styles';
 import ToggleSwitch from '@/components/forms/ToggleSwitch';
 import { festInput, festLabel, festMuted } from '@/components/fest/styles';
 import { couponPayload, couponToDraft, emptyCouponDraft, validateCoupon, type CouponDraft } from './couponDraft';
+import Select from '@/components/ui/Select';
+import DateField from '@/components/ui/DateField';
 
 interface CouponFormModalProps {
   formId: string;
@@ -99,10 +101,10 @@ export default function CouponFormModal({ formId, coupon, onClose, onSaved }: Co
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className={festLabel}>Type</label>
-              <select value={draft.discount_type} onChange={(event) => patch({ discount_type: event.target.value as CouponDraft['discount_type'] })} className={input()}>
+              <Select value={draft.discount_type} onChange={(event) => patch({ discount_type: event.target.value as CouponDraft['discount_type'] })} className="w-full">
                 <option value="PERCENT">Percentage</option>
                 <option value="FLAT">Flat amount</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className={`${festLabel} needed`}>{draft.discount_type === 'PERCENT' ? 'Discount %' : 'Discount ₹'}</label>
@@ -135,11 +137,11 @@ export default function CouponFormModal({ formId, coupon, onClose, onSaved }: Co
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={festLabel}>Valid from (IST)</label>
-              <input type="datetime-local" value={draft.valid_from} onChange={(event) => patch({ valid_from: event.target.value })} className={input()} />
+              <DateField time value={draft.valid_from} onChange={(event) => patch({ valid_from: event.target.value })} />
             </div>
             <div>
               <label className={festLabel}>Valid until (IST)</label>
-              <input type="datetime-local" value={draft.valid_until} onChange={(event) => patch({ valid_until: event.target.value })} className={input(visible.valid_until)} />
+              <DateField time defaultTime="23:59" value={draft.valid_until} onChange={(event) => patch({ valid_until: event.target.value })} invalid={Boolean(visible.valid_until)} />
               <FieldError message={visible.valid_until} />
             </div>
           </div>

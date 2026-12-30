@@ -30,7 +30,8 @@ export default function FormTypeSelector({ value, onChange }: FormTypeSelectorPr
             className={`rounded-lg border p-3 text-left transition-colors ${active ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'}`}
           >
             <span className={`flex items-center gap-2 text-sm font-semibold ${active ? 'text-accent-ink' : ''}`}>
-              <Icon size={15} /> {FORM_TYPE_LABELS[type]}
+              <Icon size={15} /> <span className="flex-1">{FORM_TYPE_LABELS[type]}</span>
+              <span aria-hidden className={`choice ${active ? 'choice-on' : ''}`} />
             </span>
             <span className="block text-xs mt-1 leading-snug text-ink-3">{FORM_TYPE_HINTS[type]}</span>
           </button>

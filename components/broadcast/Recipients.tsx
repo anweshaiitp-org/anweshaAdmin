@@ -15,9 +15,9 @@ import { STAFF_ROLES } from '@/lib/roleNames';
 import { searchAdminUsers } from '@/lib/userService';
 import Field from '@/components/ui/Field';
 import SearchField from '@/components/ui/SearchField';
-import { control, label } from '@/components/ui/styles';
+import { label } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
-const input = `${control} w-full`;
 type Change = (change: Partial<BroadcastDraft>) => void;
 
 function PeoplePicker({ people, onChange }: { people: BroadcastDraft['people']; onChange: Change }) {
@@ -69,24 +69,24 @@ export default function Recipients({ draft, onChange }: { draft: BroadcastDraft;
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field title="To">
-          <select value={draft.audience} onChange={(event) => onChange({ audience: event.target.value })} className={input}>
+          <Select value={draft.audience} onChange={(event) => onChange({ audience: event.target.value })} className="w-full">
             {Object.entries(AUDIENCES).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-          </select>
+          </Select>
         </Field>
         {draft.audience === 'EVENT_SPECIFIC' && (
           <Field title="Event" needed error={events.error || undefined}>
-            <select value={draft.eventId} disabled={!events.data} onChange={(event) => onChange({ eventId: event.target.value })} className={input}>
+            <Select value={draft.eventId} disabled={!events.data} onChange={(event) => onChange({ eventId: event.target.value })} className="w-full">
               <option value="">{events.loading ? 'Loading' : 'Choose an event'}</option>
               {(events.data || []).map((item) => <option key={item.id} value={item.id}>{item.name}{item.start_time ? `, ${day(item.start_time)}` : ''}</option>)}
-            </select>
+            </Select>
           </Field>
         )}
         {draft.audience === 'ROLE_BASED' && (
           <Field title="Role" needed>
-            <select value={draft.role} onChange={(event) => onChange({ role: event.target.value })} className={input}>
+            <Select value={draft.role} onChange={(event) => onChange({ role: event.target.value })} className="w-full">
               <option value="">Choose a role</option>
               {options.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
-            </select>
+            </Select>
           </Field>
         )}
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheck, FiX } from 'react-icons/fi';
 import { count, errorText } from '@/lib/format';
 import { words } from '@/components/ui/Badge';
@@ -10,6 +10,7 @@ import Field from '@/components/ui/Field';
 import { control, primary, secondary } from '@/components/ui/styles';
 import { SPONSOR_STEPS, socialPoints, type PointsRules } from './points';
 import type { Program, Queue, ReviewStatus, Submission } from './types';
+import Select from '@/components/ui/Select';
 
 const COUNTS = ['views', 'likes', 'comments', 'shares', 'saves'] as const;
 const whole = (value: string) => value.trim() !== '' && Number.isInteger(Number(value)) && Number(value) >= 0;
@@ -76,7 +77,7 @@ export default function ReviewDialog({ program, type, item, rules, onClose, onDo
           <>
             <p className="text-sm text-ink-2">{[item.contact_person, item.contact_phone, item.contact_email].filter(Boolean).join(', ')}</p>
             <Field title="New status" hint={more === null ? undefined : more > 0 ? `Gives ${count(more)} more points.` : 'Gives no more points. Points already given stay.'}>
-              <select value={step} onChange={(event) => setStep(event.target.value as typeof step)} className={input}>{steps.map((value) => <option key={value} value={value}>{words(value)}</option>)}</select>
+              <Select dots value={step} onChange={(event) => setStep(event.target.value as typeof step)} className="w-full">{steps.map((value) => <option key={value} value={value}>{words(value)}</option>)}</Select>
             </Field>
           </>
         )}

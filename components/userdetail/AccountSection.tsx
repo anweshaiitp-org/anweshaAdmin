@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheck, FiEye, FiEyeOff, FiLock, FiUnlock } from 'react-icons/fi';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';

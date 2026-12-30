@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';
 import { useRoles } from '@/hooks/useRoles';
@@ -14,6 +14,8 @@ import { words } from '@/components/ui/Badge';
 import Dialog from '@/components/ui/Dialog';
 import Field, { Check } from '@/components/ui/Field';
 import { control, primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
+import DateField from '@/components/ui/DateField';
 
 const GENDERS = ['MALE', 'FEMALE', 'OTHER', 'PREFER_NOT_TO_SAY'];
 const TYPES = ['STUDENT', 'NON_STUDENT', 'ALUMNI', 'FACULTY'];
@@ -86,14 +88,14 @@ export default function EditUserDialog({ profile, onClose, onSaved }: { profile:
         <Field title="Name" needed><input {...set('full_name')} /></Field>
         <Field title="Phone"><input type="tel" {...set('phone_number')} /></Field>
         <Field title="College"><input {...set('college_name')} /></Field>
-        <Field title="Date of birth"><input type="date" {...set('dob')} /></Field>
-        <Field title="Gender"><select {...set('gender')}>{!initial.gender && <option value="">Not given</option>}{list(GENDERS, initial.gender)}</select></Field>
-        <Field title="Type of user"><select {...set('user_type')}>{!initial.user_type && <option value="">Not given</option>}{list(TYPES, initial.user_type)}</select></Field>
+        <Field title="Date of birth"><DateField {...set('dob')} className="" /></Field>
+        <Field title="Gender"><Select {...set('gender')} className="w-full">{!initial.gender && <option value="">Not given</option>}{list(GENDERS, initial.gender)}</Select></Field>
+        <Field title="Type of user"><Select {...set('user_type')} className="w-full">{!initial.user_type && <option value="">Not given</option>}{list(TYPES, initial.user_type)}</Select></Field>
         <Field title="Role" className="sm:col-span-2" hint={isSelf ? 'You cannot change your own role.' : mayChangeRole ? roles.find((role) => role.value === form.role)?.desc : 'Only a Super Admin can change this role.'}>
-          <select {...set('role')} disabled={!mayChangeRole}>
+          <Select {...set('role')} className="w-full" disabled={!mayChangeRole}>
             {!roleOptions.some((role) => role.value === initial.role) && <option value={initial.role}>{roleName(initial.role)}</option>}
-            {roleOptions.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
-          </select>
+            {roleOptions.map((role) => <option key={role.value} value={role.value} data-desc={'desc' in role ? role.desc : undefined}>{role.label}</option>)}
+          </Select>
         </Field>
         <Check title="Wants accommodation" checked={form.accommodation_selected} onChange={(value) => setForm({ ...form, accommodation_selected: value })} />
         <Check title="Email is verified" checked={form.is_email_verified} onChange={(value) => setForm({ ...form, is_email_verified: value })} />

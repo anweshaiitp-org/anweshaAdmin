@@ -3,7 +3,7 @@
 import React, { useCallback, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiAlertTriangle, FiArrowRight, FiCheckCircle, FiExternalLink, FiRefreshCw, FiXCircle } from 'react-icons/fi';
 import type { ConfirmExternalPaymentPayload, ExternalPaymentDetail } from '@/types/externalPayments';
 import { useFestResource } from '@/hooks/useFestResource';

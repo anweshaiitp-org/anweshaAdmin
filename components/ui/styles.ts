@@ -12,3 +12,6 @@ export const th = 'whitespace-nowrap px-4 py-2.5 text-left text-xs font-medium t
 export const td = 'px-4 py-3 align-middle text-sm text-ink';
 export const thead = 'border-b border-line bg-surface-2/60';
 export const rows = 'divide-y divide-line';
+/** What opens over the page: lists, menus, the calendar. Above dialogs, since it also opens from them. */
+export const popup = 'motion-pop z-[80] overflow-hidden rounded-[13px] border border-line bg-surface text-ink shadow-xl outline-none';
+export const popupItem = 'flex min-h-11 cursor-pointer select-none items-center gap-2.5 rounded-[7px] px-2.5 py-1.5 text-sm outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 sm:min-h-9';

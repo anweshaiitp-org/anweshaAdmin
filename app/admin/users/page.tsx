@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FiSend, FiUserPlus, FiX } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useRows } from '@/hooks/usePaged';
 import RowsSelect from '@/components/ui/RowsSelect';
 import { useAccess } from '@/context/AccessContext';
@@ -22,6 +22,7 @@ import SearchField from '@/components/ui/SearchField';
 import Pager from '@/components/ui/Pager';
 import { ErrorState } from '@/components/ui/States';
 import { card, control } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 export default function UsersPage() {
   const { can } = useAccess();
@@ -123,11 +124,11 @@ export default function UsersPage() {
 
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <SearchField value={search} onChange={filter(setSearch)} placeholder="Search name, email, phone or Anwesha ID" className="col-span-2 sm:max-w-sm sm:flex-1" />
-        <select aria-label="Role" value={role} onChange={(event) => filter(setRole)(event.target.value)} className={control}>
+        <Select aria-label="Role" value={role} onChange={(event) => filter(setRole)(event.target.value)}>
           <option value="">All roles</option>
           <option value="USER">Participants</option>
           {STAFF_ROLES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </select>
+        </Select>
         <input aria-label="College" value={college} onChange={(event) => filter(setCollege)(event.target.value)} placeholder="College" className={`${control} min-w-0 sm:w-44`} />
         <RowsSelect value={limit} onChange={filter(setLimit)} className="col-span-2" />
         {filtered && (

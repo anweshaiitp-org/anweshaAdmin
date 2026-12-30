@@ -20,7 +20,8 @@ import PageHeader from '@/components/ui/PageHeader';
 import Section from '@/components/ui/Section';
 import Stats from '@/components/ui/Stat';
 import { ErrorState, PageSkeleton } from '@/components/ui/States';
-import { control, rows, td, th, thead } from '@/components/ui/styles';
+import { rows, td, th, thead } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 const listOf = (event: EventWiseStat) => `/admin/registration/events?eventId=${encodeURIComponent(event.event_id)}`;
 
@@ -96,11 +97,11 @@ export default function RegistrationOverviewPage() {
         flush
         action={
           <span className="flex gap-2">
-          <select aria-label="Which events" value={kind} onChange={(event) => setKind(event.target.value)} className={control}>
+          <Select aria-label="Which events" value={kind} onChange={(event) => setKind(event.target.value)}>
             <option value="ALL">All events</option>
             <option value="SPECIAL">Special events</option>
             <option value="REGULAR">Other events</option>
-          </select>
+          </Select>
           <RowsSelect value={size} onChange={setSize} />
           </span>
         }

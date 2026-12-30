@@ -2,6 +2,7 @@ import React from 'react';
 import ToggleSwitch from '@/components/forms/ToggleSwitch';
 import type { FormDraft, FormDraftErrors } from './formDraft';
 import { formError, formHint, formInput, formLabel } from './formStyles';
+import DateField from '@/components/ui/DateField';
 
 interface FestOptionsFieldsProps {
   draft: FormDraft;
@@ -58,11 +59,11 @@ export default function FestOptionsFields({ draft, errors, dark, onPatch }: Fest
 
       <div className="max-w-sm">
         <label className={formLabel}>Payment due by (IST)</label>
-        <input
-          type="datetime-local"
+        <DateField
+          time defaultTime="23:59"
           value={draft.payment_due_at}
           onChange={(event) => onPatch({ payment_due_at: event.target.value })}
-          className={formInput(dark, Boolean(errors.payment_due_at))}
+          invalid={Boolean(errors.payment_due_at)}
         />
         {errors.payment_due_at ? (
           <p className={formError}>{errors.payment_due_at}</p>

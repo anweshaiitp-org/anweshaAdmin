@@ -3,6 +3,7 @@ import { FiMoon } from 'react-icons/fi';
 import type { DayDraft, DraftErrors } from './configDraft';
 import { crossesMidnightIST, formatDuration, hoursBetween, istInputToIso } from '@/lib/festFormat';
 import { festInput, festLabel, festMuted } from '../styles';
+import DateField from '@/components/ui/DateField';
 
 interface DayWindowsEditorProps {
   days: DayDraft[];
@@ -58,22 +59,20 @@ export default function DayWindowsEditor({ days, errors, dark, disabled, onChang
               </div>
               <div>
                 <label className={`${festLabel} ${Boolean(day.opens || day.closes) ? 'needed' : ''}`}>Gates open (IST)</label>
-                <input aria-required={Boolean(day.opens || day.closes)}
-                  type="datetime-local"
+                <DateField aria-required={Boolean(day.opens || day.closes)}
+                  time
                   value={day.opens}
                   disabled={disabled}
                   onChange={(event) => onChange({ ...day, opens: event.target.value })}
-                  className={festInput(dark)}
                 />
               </div>
               <div>
                 <label className={`${festLabel} ${Boolean(day.opens || day.closes) ? 'needed' : ''}`}>Gates close (IST)</label>
-                <input aria-required={Boolean(day.opens || day.closes)}
-                  type="datetime-local"
+                <DateField aria-required={Boolean(day.opens || day.closes)}
+                  time defaultTime="23:59"
                   value={day.closes}
                   disabled={disabled}
                   onChange={(event) => onChange({ ...day, closes: event.target.value })}
-                  className={festInput(dark)}
                 />
               </div>
             </div>

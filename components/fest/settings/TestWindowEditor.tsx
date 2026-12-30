@@ -3,7 +3,9 @@ import type { FestDayNumber } from '@/types/fest';
 import { FEST_DAYS } from '@/lib/festConstants';
 import ToggleSwitch from '@/components/forms/ToggleSwitch';
 import type { ConfigDraft } from './configDraft';
-import { festInput, festLabel, festMuted } from '../styles';
+import { festLabel, festMuted } from '../styles';
+import Select from '@/components/ui/Select';
+import DateField from '@/components/ui/DateField';
 
 type TestFields = Pick<ConfigDraft, 'test_enabled' | 'test_day' | 'test_opens' | 'test_closes'>;
 
@@ -31,37 +33,35 @@ export default function TestWindowEditor({ value, error, dark, disabled, onChang
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
             <label className={festLabel}>Acts as</label>
-            <select
+            <Select
               value={value.test_day}
               disabled={disabled}
               onChange={(event) => onChange({ test_day: Number(event.target.value) as FestDayNumber })}
-              className={festInput(dark)}
+              className="w-full"
             >
               {FEST_DAYS.map((day) => (
                 <option key={day} value={day}>
                   Day {day}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className={`${festLabel} needed`}>Starts (IST)</label>
-            <input aria-required
-              type="datetime-local"
+            <DateField aria-required
+              time
               value={value.test_opens}
               disabled={disabled}
               onChange={(event) => onChange({ test_opens: event.target.value })}
-              className={festInput(dark)}
             />
           </div>
           <div>
             <label className={`${festLabel} needed`}>Ends (IST)</label>
-            <input aria-required
-              type="datetime-local"
+            <DateField aria-required
+              time defaultTime="23:59"
               value={value.test_closes}
               disabled={disabled}
               onChange={(event) => onChange({ test_closes: event.target.value })}
-              className={festInput(dark)}
             />
           </div>
         </div>

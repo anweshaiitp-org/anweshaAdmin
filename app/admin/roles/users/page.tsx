@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FiX } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useDebounced } from '@/hooks/useDebounced';
 import { useUrlState } from '@/hooks/useUrlState';
 import { fetchUsers } from '@/lib/userService';

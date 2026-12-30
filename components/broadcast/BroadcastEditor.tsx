@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { useUnsaved } from '@/hooks/useUnsaved';
 import { useRouter } from 'next/navigation';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiSave, FiSend } from 'react-icons/fi';
 import type { Broadcast, BroadcastDraft, EmailContent } from '@/types/broadcast';
 import { useAccess } from '@/context/AccessContext';

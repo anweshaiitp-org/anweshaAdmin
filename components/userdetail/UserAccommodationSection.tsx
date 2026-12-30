@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { FiRefreshCw } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAccess } from '@/context/AccessContext';
 import { allotRoom, fetchAccommodationRequests, fetchRooms, unallotRoom } from '@/lib/accommodationService';
 import { errorText, plural } from '@/lib/format';
@@ -14,7 +14,8 @@ import IconButton from '@/components/ui/IconButton';
 import Section from '@/components/ui/Section';
 import { ErrorState } from '@/components/ui/States';
 import { useConfirm } from '@/components/ui/useConfirm';
-import { control, primary, secondary } from '@/components/ui/styles';
+import { primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 export default function UserAccommodationSection({ userId, anweshaId }: { userId: string; anweshaId?: string }) {
   const { can } = useAccess();
@@ -75,13 +76,13 @@ export default function UserAccommodationSection({ userId, anweshaId }: { userId
             {canAllot && (
               <div className="flex flex-wrap items-end gap-2 border-t border-line pt-4">
                 <Field title={record.allotted ? 'Change room' : 'Give a room'} needed className="min-w-56 flex-1">
-                  <select value={roomId} onChange={(event) => setRoomId(event.target.value)} className={`${control} w-full`}>
+                  <Select value={roomId} onChange={(event) => setRoomId(event.target.value)} className="w-full">
                     <option value="">Choose a room</option>
                     {fitting.map((room) => {
                       const free = Math.max(0, room.total_capacity - room.current_occupancy);
                       return <option key={room.id} value={room.id} disabled={free === 0 && room.id !== record.room_id}>{room.room_number}, {room.address || 'campus'} ({room.id === record.room_id ? 'present room' : `${plural(free, 'bed')} free`})</option>;
                     })}
-                  </select>
+                  </Select>
                 </Field>
                 {record.allotted && <button type="button" className={secondary} onClick={() => void remove()} disabled={busy}>Take back</button>}
                 <button type="button" className={primary} disabled={busy || !roomId || roomId === record.room_id} onClick={() => void change(() => allotRoom({ user_id: record.user_id, room_id: roomId }), 'The room could not be given.')}>{record.allotted ? 'Change' : 'Give room'}</button>

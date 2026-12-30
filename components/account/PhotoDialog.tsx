@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Cropper, { type Area } from 'react-easy-crop';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import Dialog from '@/components/ui/Dialog';
 import { primary, secondary } from '@/components/ui/styles';
 import { errorText } from '@/lib/format';
