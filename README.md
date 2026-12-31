@@ -52,6 +52,11 @@ NEXTAUTH_SECRET=your-super-secret-key
 
 # Frontend URL
 NEXTAUTH_URL=http://localhost:3000
+
+# Contact messages: the spreadsheet, and the script inside it (set up as described in docs/contact-sheet.gs)
+CONTACT_SHEET_URL=https://docs.google.com/spreadsheets/d/your-sheet/edit
+CONTACT_SHEET_SCRIPT_URL=https://script.google.com/macros/s/your-script/exec
+CONTACT_SHEET_KEY=a-long-random-text
 ```
 
 > **BACKEND_URL** should point to your deployed backend API Gateway.

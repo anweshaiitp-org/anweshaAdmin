@@ -1,11 +1,11 @@
 import type { IconType } from "react-icons";
 import {
   FiGrid, FiUsers, FiCalendar, FiClipboard, FiHome, FiCreditCard, FiAward, FiRadio, FiMaximize, FiActivity, FiUserPlus,
-  FiFileText, FiSliders, FiShoppingBag, FiTag, FiInbox, FiKey, FiBookOpen, FiLink, FiCheckSquare, FiSend, FiStar, FiUserCheck,
+  FiFileText, FiSliders, FiShoppingBag, FiTag, FiInbox, FiKey, FiBookOpen, FiLink, FiCheckSquare, FiSend, FiStar, FiUserCheck, FiMessageSquare,
 } from "react-icons/fi";
 import { pagePermissions, type Permission } from "./access";
 
-export type SidebarBadge = "newTeamRequests" | "submittedPayments";
+export type SidebarBadge = "newTeamRequests" | "submittedPayments" | "newContactMessages";
 
 export interface NavTab { name: string; path: string }
 
@@ -73,6 +73,7 @@ export const navGroups: NavGroup[] = [
   {
     name: "Messages",
     items: [
+      { name: "Contact messages", icon: FiMessageSquare, path: "/admin/contact", badge: "newContactMessages" },
       { name: "Broadcasts", icon: FiRadio, path: "/admin/broadcast/list", under: "/admin/broadcast" },
       { name: "Send tickets", icon: FiSend, path: "/admin/tickets" },
     ],
@@ -115,7 +116,7 @@ const PAGE_NAMES: [RegExp, string][] = [
   [/\/events\/add$/, "New event"], [/\/edit$/, "Edit"], [/^\/admin\/events\/[^/]+$/, "Event"], [/\/registration\/team\//, "Team"],
   [/\/roles\/create$/, "New role"], [/^\/admin\/broadcast\/?$/, "New broadcast"], [/^\/admin\/broadcast\/[^/]+$/, "Broadcast"],
   [/^\/admin\/forms\/[^/]+$/, "Form"], [/\/workshops\/[^/]+$/, "Workshop"], [/^\/admin\/profile$/, "My profile"],
-  [/^\/admin\/change-password$/, "Change password"], [/^\/admin\/appearance$/, "Appearance"],
+  [/^\/admin\/change-password$/, "Change password"], [/^\/admin\/appearance$/, "Appearance"], [/^\/admin\/quick-links$/, "Quick links"],
 ];
 
 /** The name of a page that is not in the menu itself. */

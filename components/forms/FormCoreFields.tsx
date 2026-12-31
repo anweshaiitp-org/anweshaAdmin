@@ -13,7 +13,6 @@ interface FormCoreFieldsProps {
   mode: 'create' | 'edit';
   events?: Event[];
   eventsLoading?: boolean;
-  linkedEventFee?: number;
   onPatch: (patch: Partial<FormDraft>) => void;
 }
 
@@ -50,13 +49,8 @@ function EventPicker({ draft, errors, dark, events = [], eventsLoading, onPatch 
   );
 }
 
-export default function FormCoreFields({ draft, errors, dark, mode, events, eventsLoading, linkedEventFee, onPatch }: FormCoreFieldsProps) {
+export default function FormCoreFields({ draft, errors, dark, mode, events, eventsLoading, onPatch }: FormCoreFieldsProps) {
   const type = draft.form_type;
-  const feeLabel = type === 'GROUP' ? 'Event fee per member (₹)' : 'Fee per participant (₹)';
-  const feeHint =
-    type === 'GROUP'
-      ? `Charged per member on top of their pass.${linkedEventFee !== undefined ? ` Standard event fee: ₹${linkedEventFee}.` : ''}`
-      : 'Price for everyone using this form. Set 0 for free entry.';
 
   return (
     <div className="space-y-4">
@@ -110,9 +104,9 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {type === 'EVENT' || (type === 'GROUP' && draft.event_id) ? (
+        {type === 'EVENT' ? (
           <div>
-            <label className={`${formLabel} needed`}>{feeLabel}</label>
+            <label className={`${formLabel} needed`}>Fee per participant (₹)</label>
             <input aria-required
               type="number"
               min={0}
@@ -120,12 +114,12 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
               onChange={(event) => onPatch({ total_amount: event.target.value })}
               className={formInput(dark, Boolean(errors.total_amount))}
             />
-            {errors.total_amount ? <p className={formError}>{errors.total_amount}</p> : <p className={formHint(dark)}>{feeHint}</p>}
+            {errors.total_amount ? <p className={formError}>{errors.total_amount}</p> : <p className={formHint(dark)}>Price for everyone using this form. Set 0 for free entry.</p>}
           </div>
         ) : (
           <div className="rounded-lg bg-surface-2/60 p-3 text-xs text-ink-2">
             {type === 'GROUP'
-              ? 'Each member picks a pass, and a stay if you allow it, at the normal prices.'
+              ? 'The amount the group paid is shared equally by its members. Normal prices of passes, beds and events are not used.'
               : 'Contingents pay only for passes and beds. Event registrations are free and the leader can enter members into any event.'}
           </div>
         )}

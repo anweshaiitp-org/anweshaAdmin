@@ -115,6 +115,7 @@ export interface FormRegistration {
   college_name: string;
   college_id_number?: string;
   dob?: string;
+  gender?: string;
   aadhar_id_number?: string;
   college_id_card?: string;
   aadhar_card?: string;
@@ -126,4 +127,23 @@ export interface FormRegistration {
   date_of_registration: string;
   has_attended?: boolean;
   type: 'solo' | 'team';
+  /** The account behind this entry was deleted; the entry stays. */
+  account_deleted?: boolean;
+}
+
+/** What staff can correct in an entry. */
+export interface EntryDetails {
+  full_name?: string;
+  phone_number?: string;
+  gender?: string;
+  dob?: string;
+  college_name?: string;
+  college_id_number?: string;
+}
+
+/** One person in a form. `id` is the member ID, or the registration ID in an event form. */
+export interface FormEntry extends EntryDetails {
+  id: string;
+  email_id: string;
+  has_account: boolean;
 }

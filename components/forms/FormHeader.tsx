@@ -18,6 +18,7 @@ import Meter from '@/components/ui/Meter';
 import PageHeader from '@/components/ui/PageHeader';
 import { card } from '@/components/ui/styles';
 import { getPublicFormUrl } from './formLink';
+import { groupShare } from './groupShare';
 import ShareFormModal from './ShareFormModal';
 
 interface Props {
@@ -37,6 +38,7 @@ export default function FormHeader({ form, event, onChange, onRefresh, refreshin
   const type = form.form_type || 'EVENT';
   const url = getPublicFormUrl(form.form_id);
   const prepaid = type === 'GROUP' && Boolean(form.prepaid_amount);
+  const share = type === 'GROUP' ? groupShare(form) : null;
 
   const toggle = async () => {
     setBusy(true);
@@ -54,10 +56,11 @@ export default function FormHeader({ form, event, onChange, onRefresh, refreshin
   const facts: DetailItem[] = [
     { label: 'Event', value: event?.name || form.event_id, hidden: type === 'CONTINGENT' },
     { label: 'College', value: form.target_college || 'All colleges' },
-    { label: type === 'GROUP' ? 'Event fee for each member' : 'Fee for each person', value: rupees(form.total_amount), hidden: type === 'CONTINGENT' },
+    { label: 'Fee for each person', value: rupees(form.total_amount), hidden: type !== 'EVENT' },
     { label: 'Leader', value: <>{form.leader_name || form.leader_email || 'Anyone with the link'} <Badge tone={form.leader_user_id ? 'good' : 'wait'}>{form.leader_user_id ? 'Signed up' : 'Not signed up'}</Badge></>, hidden: type !== 'CONTINGENT' },
     { label: 'Leader email', value: form.leader_email, copy: form.leader_email, hidden: type !== 'CONTINGENT' || !form.leader_email },
     { label: 'Paid in advance', value: `${rupees(form.prepaid_amount)}, ${rupees(Math.max(0, (form.prepaid_amount || 0) - (form.prepaid_used || 0)))} left`, hidden: !prepaid },
+    { label: 'Next share', value: share && `${rupees(share.amount)} each for ${share.places} free ${share.places === 1 ? 'place' : 'places'}`, hidden: !share },
     { label: 'Payment due', value: dayTime(form.payment_due_at, 'No date set'), hidden: type !== 'CONTINGENT' },
     { label: 'Registration closes', value: dayTime(form.expires_at, 'No closing date') },
     { label: 'Transaction ID', value: form.transaction_id, copy: form.transaction_id, hidden: !form.transaction_id },

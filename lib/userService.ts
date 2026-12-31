@@ -338,6 +338,8 @@ export async function deleteUser(
 ): Promise<{
   success: boolean;
   message?: string;
+  /** What was kept because it also covers other people, and refunds that were open. */
+  notes?: string[];
 }> {
   const res = await fetch(
     `${ADMIN_BASE}/${encodeURIComponent(userId)}`,

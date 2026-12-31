@@ -17,6 +17,7 @@ import type {
   TeamRequestStatus,
   TeamRequestUpdate
 } from '@/types/fest';
+import type { EntryDetails } from '@/types/forms';
 import type { PaymentRouting, PaymentRoutingUpdate } from '@/types/externalPayments';
 import type {
   AdminWorkshop,
@@ -122,10 +123,10 @@ export const fetchAllFestOrders = async (
 export const fetchFestOrder = (orderId: string) =>
   request<FestOrderDetail>(`orders/${enc(orderId)}`, { method: 'GET', fallback: 'Failed to load order' });
 
-export const markFestOrderPaid = (orderId: string, reference: string) =>
+export const markFestOrderPaid = (orderId: string, reference: string, amount?: number) =>
   request<{ result: MarkPaidResult; order: AdminFestOrder }>(`orders/${enc(orderId)}/mark-paid`, {
     method: 'POST',
-    body: JSON.stringify({ reference }),
+    body: JSON.stringify({ reference, amount }),
     fallback: 'Failed to mark the order as paid'
   });
 
@@ -168,6 +169,17 @@ export const deleteCoupon = (code: string) =>
 
 export const fetchFestFormDetail = (formId: string) =>
   request<AdminFestFormDetail>(`forms/${enc(formId)}`, { method: 'GET', fallback: 'Failed to load registration details' });
+
+export const updateFormEntry = (formId: string, entryId: string, details: EntryDetails) =>
+  request<{ message: string }>(`forms/${enc(formId)}/entries/${enc(entryId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(details),
+    fallback: 'Failed to save the entry'
+  });
+
+/** `notes` says which orders still need a refund or a lower amount. */
+export const deleteFormEntry = (formId: string, entryId: string) =>
+  request<{ message: string; notes?: string[] }>(`forms/${enc(formId)}/entries/${enc(entryId)}`, { method: 'DELETE', fallback: 'Failed to delete the entry' });
 
 export const fetchEntitlement = (userId: string) =>
   request<EntitlementLookup>(`entitlements/${enc(userId)}`, { method: 'GET', fallback: 'Failed to load pass details' });

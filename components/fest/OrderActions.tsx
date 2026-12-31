@@ -25,12 +25,14 @@ const BUTTON = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border t
 export default function OrderActions({ order, dark, canManage, onUpdated, layout = 'row' }: OrderActionsProps) {
   const [action, setAction] = useState<Action | null>(null);
   const [reference, setReference] = useState('');
+  const [received, setReceived] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const close = useCallback(() => {
     if (busy) return;
     setAction(null);
     setReference('');
+    setReceived(null);
   }, [busy]);
 
   if (!canManage) return null;
@@ -41,12 +43,17 @@ export default function OrderActions({ order, dark, canManage, onUpdated, layout
 
   if (!canMarkPaid && !canCancel && !canRetry) return null;
 
+  // A contingent may have agreed on another amount than the normal price
+  const openAmount = order.channel === 'CONTINGENT' && order.status === 'PAY_LATER';
+  const amount = openAmount && received !== null ? Number(received) : order.total_amount;
+  const amountWrong = !(amount > 0) && openAmount;
+
   const run = async () => {
     if (!action) return;
     setBusy(true);
     try {
       if (action === 'markPaid') {
-        const res = await markFestOrderPaid(order.order_id, reference.trim());
+        const res = await markFestOrderPaid(order.order_id, reference.trim(), openAmount ? amount : undefined);
         onUpdated(res.order);
         if (res.result === 'PAID') toast.success('Order marked as paid');
         else if (res.result === 'REFUND_REQUIRED') toast.error('Payment recorded, but the booking could not be restored. The order now needs a refund.', { duration: 7000 });
@@ -62,6 +69,7 @@ export default function OrderActions({ order, dark, canManage, onUpdated, layout
       }
       setAction(null);
       setReference('');
+      setReceived(null);
     } catch (error) {
       toast.error(errorMessage(error, 'Action failed'));
     } finally {
@@ -119,12 +127,12 @@ export default function OrderActions({ order, dark, canManage, onUpdated, layout
           title="Mark order as paid offline"
           confirmLabel="Mark as paid"
           busy={busy}
-          confirmDisabled={reference.trim().length < 3}
+          confirmDisabled={reference.trim().length < 3 || amountWrong}
           onConfirm={run}
           onCancel={close}
           message={
             <>
-              Record an offline payment of <strong>{formatINR(order.total_amount)}</strong> for order{' '}
+              Record an offline payment of <strong>{formatINR(amount || 0)}</strong> for order{' '}
               <span className="font-mono">{order.order_id}</span>. Passes and beds are issued once fulfilment completes.
               {released && (
                 <span className="block mt-2 text-amber-500">
@@ -134,6 +142,21 @@ export default function OrderActions({ order, dark, canManage, onUpdated, layout
             </>
           }
         >
+          {openAmount && (
+            <div className="mb-3">
+              <label htmlFor="received-amount" className={`${festLabel} needed`}>Amount received (₹)</label>
+              <input aria-required
+                id="received-amount"
+                type="number"
+                min={1}
+                step="0.01"
+                value={received ?? String(order.total_amount)}
+                onChange={(event) => setReceived(event.target.value)}
+                className={festInput(dark)}
+              />
+              <p className={`text-xs mt-1 ${festMuted(dark)}`}>Normal price: {formatINR(order.total_amount)}. What you enter becomes the full price, shared equally by the members of this order.</p>
+            </div>
+          )}
           <label className={`${festLabel} needed`}>Payment reference</label>
           <input aria-required
             autoFocus

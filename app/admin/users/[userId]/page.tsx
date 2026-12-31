@@ -70,8 +70,9 @@ export default function UserPage() {
   const remove = async () => {
     setBusy(true);
     try {
-      await deleteUser(profile.user_id);
+      const { notes = [] } = await deleteUser(profile.user_id);
       toast.success('User deleted.');
+      notes.forEach((note) => toast(note, { duration: 15000 }));
       goBack();
     } catch (err) {
       toast.error(errorText(err, 'The user could not be deleted.'));
@@ -145,7 +146,8 @@ export default function UserPage() {
             </>
           }
         >
-          <p className="mb-4 text-sm text-ink-2"><span className="font-medium text-ink">{profile.full_name}</span> loses the account and everything linked to it. This cannot be undone.</p>
+          <p className="mb-4 text-sm text-ink-2"><span className="font-medium text-ink">{profile.full_name}</span> loses the account, all payments, all registrations, the pass and the bed. This cannot be undone.</p>
+          <p className="mb-4 text-sm text-ink-2">Entries in forms stay, marked as cancelled. Orders that also cover other people stay too.</p>
           <Field title="Type DELETE to confirm" needed><input value={typed} onChange={(event) => setTyped(event.target.value)} className={`${control} w-full`} autoComplete="off" /></Field>
         </Dialog>
       )}

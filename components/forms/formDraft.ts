@@ -85,7 +85,7 @@ export const validateFormDraft = (draft: FormDraft, mode: 'create' | 'edit', cur
   const capacity = Number(draft.max_capacity);
   if (!Number.isInteger(capacity) || capacity < 1) errors.max_capacity = 'Enter a whole number of at least 1';
   else if (capacity < currentUses) errors.max_capacity = `Cannot be below the ${currentUses} seats already used`;
-  if (draft.form_type !== 'CONTINGENT') {
+  if (draft.form_type === 'EVENT') {
     const amount = Number(draft.total_amount);
     if (draft.total_amount.trim() === '' || !Number.isFinite(amount) || amount < 0) errors.total_amount = 'Enter an amount of 0 or more';
   }

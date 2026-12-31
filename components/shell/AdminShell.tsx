@@ -8,6 +8,7 @@ import { useAccess } from '@/context/AccessContext';
 import { findNavItem, findTab, subPageName, visibleGroups } from '@/lib/navConfig';
 import { pagePermissions } from '@/lib/access';
 import { useNewTeamRequestCount } from '@/hooks/useNewTeamRequestCount';
+import { useNewContactCount } from '@/hooks/useNewContactCount';
 import { useSubmittedPaymentCount } from '@/hooks/useSubmittedPaymentCount';
 import AccessGate from './AccessGate';
 import Sidebar from './Sidebar';
@@ -45,7 +46,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   const newTeamRequests = useNewTeamRequestCount(!!user && can('fest:read'));
   const submittedPayments = useSubmittedPaymentCount(!!user && can('payments:verify'));
-  const badges = { newTeamRequests, submittedPayments };
+  const newContactMessages = useNewContactCount(!!user && can('fest:read'));
+  const badges = { newTeamRequests, submittedPayments, newContactMessages };
 
   const groups = useMemo(() => (user ? visibleGroups(can) : []), [user, can]);
   const item = findNavItem(path);
