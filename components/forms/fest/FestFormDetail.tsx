@@ -49,10 +49,10 @@ export default function FestFormDetail({ form, event, onFormChange, onRefresh, r
   ];
 
   const body = () => {
-    if (tab === 'settings') return <FormSettings form={form} event={event} members={members} onSaved={(saved) => { onFormChange(saved); if (mayView) reload(); }} />;
+    if (tab === 'settings') return <FormSettings form={form} members={members} onSaved={(saved) => { onFormChange(saved); if (mayView) reload(); }} />;
     if (!mayView) return <NoAccess permission="fest:read" />;
     if (!data) return error ? <ErrorState message={error} onRetry={reload} /> : <TableSkeleton />;
-    if (tab === 'members') return <FestMembersTab formId={form.form_id} group={form.form_type === 'GROUP'} members={data.members} onOpenOrder={setOpenOrder} />;
+    if (tab === 'members') return <FestMembersTab formId={form.form_id} group={form.form_type === 'GROUP'} members={data.members} onOpenOrder={setOpenOrder} onChanged={() => { onRefresh(); reload(); }} />;
     if (tab === 'orders') {
       return (
         <FestOrdersTab

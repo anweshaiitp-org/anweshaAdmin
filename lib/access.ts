@@ -11,7 +11,7 @@ const ADMIN_PERMISSIONS = [
   'users:read', 'users:details', 'users:write', 'users:search', 'users:invite', 'id_card:*', 'documents:read', 'gate:*',
   'tickets:read', 'tickets:generate', 'tickets:restore', 'broadcast:*', 'logs:read', 'dashboard:*', 'events:*',
   'registrations:read', 'registrations:export', 'payments:read', 'payments:analytics', 'payments:verify',
-  ...ACCOMMODATION, 'forms:*', 'fest:*', 'ca:*', 'si:*',
+  ...ACCOMMODATION, 'forms:read', 'forms:manage', 'fest:*', 'ca:*', 'si:*',
 ];
 
 /** Used only until the backend that can answer "what may I do?" is deployed. */
@@ -63,6 +63,7 @@ const PAGE_RULES: [RegExp, Permission[]][] = [
   [/^\/admin\/forms/, ['forms:*']],
   [/^\/admin\/fest\/(workshops|payment-links)/, ['fest:manage']],
   [/^\/admin\/fest/, ['fest:*']],
+  [/^\/admin\/contact$/, ['fest:read']],
   [/^\/admin\/accommodation/, ['accommodation:*']],
   [/^\/admin\/manual-entry/, ['gate:manual_entry']],
   [/^\/admin\/scanner/, ['gate:scan']],
@@ -96,7 +97,8 @@ const WORDS: Record<string, string> = {
   'accommodation:rooms:write': 'Add and edit rooms', 'accommodation:config:read': 'View stay settings', 'accommodation:config:write': 'Change stay settings',
   'accommodation:stats:read': 'View stay statistics', 'accommodation:allot': 'Give rooms (any way)', 'accommodation:allot:manual': 'Give rooms by hand',
   'accommodation:allot:auto': 'Give rooms automatically', 'accommodation:reject': 'Reject stay requests', 'forms:read': 'View forms',
-  'forms:manage': 'Create and edit forms', 'fest:read': 'View passes, orders and requests', 'fest:manage': 'Manage fest settings, orders and workshops',
+  'forms:manage': 'Create and edit forms', 'forms:entries:edit': 'Edit form entries', 'forms:entries:delete': 'Delete form entries',
+  'fest:read': 'View passes, orders, requests and contact messages', 'fest:manage': 'Manage fest settings, orders, workshops and contact messages',
   'ca:applications:read': 'View applications', 'ca:applications:approve': 'Approve applications', 'ca:applications:reject': 'Reject applications',
   'ca:social:review': 'Review social posts', 'ca:offline:review': 'Review offline work', 'ca:sponsor:review': 'Review sponsor leads',
   'si:applications:read': 'View applications', 'si:applications:approve': 'Approve applications', 'si:applications:reject': 'Reject applications',

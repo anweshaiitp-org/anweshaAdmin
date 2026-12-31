@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import Link from 'next/link';
 import type { FormRegistration } from '@/types/forms';
 import { usePaged, useRows } from '@/hooks/usePaged';
 import Pager from '@/components/ui/Pager';
 import RowsSelect from '@/components/ui/RowsSelect';
-import { useAccess } from '@/context/AccessContext';
 import { useUrlState } from '@/hooks/useUrlState';
 import { downloadCsv } from '@/lib/festFormat';
 import { dayTime, plural, rupees } from '@/lib/format';
+import EntryName from '../EntryName';
+import { useEntryActions } from '../useEntryActions';
 import OrdersToolbar from '@/components/fest/orders/OrdersToolbar';
 import { Status } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/States';
@@ -21,12 +21,11 @@ const cells = (row: FormRegistration) => [
   row.dob, row.aadhar_id_number, row.payment_status, row.amount_paid, row.registration_status, dayTime(row.date_of_registration, ''),
 ];
 
-interface Props { formId: string; people: FormRegistration[]; onRefresh: () => void; refreshing: boolean }
+interface Props { formId: string; people: FormRegistration[]; onRefresh: () => void; onChanged: () => void; refreshing: boolean }
 
 /** Everyone who registered through this form. */
-export default function FormPeople({ formId, people, onRefresh, refreshing }: Props) {
-  const { can } = useAccess();
-  const profiles = can('users:details');
+export default function FormPeople({ formId, people, onRefresh, onChanged, refreshing }: Props) {
+  const actions = useEntryActions(formId, onChanged);
   const [query, setQuery] = useUrlState('q', '');
   const [payment, setPayment] = useUrlState('payment', '');
   const payments = useMemo(() => [...new Set(people.map((row) => (row.payment_status || 'PENDING').toUpperCase()))].sort(), [people]);
@@ -63,12 +62,12 @@ export default function FormPeople({ formId, people, onRefresh, refreshing }: Pr
         {shown.length === 0 ? <EmptyState title={people.length ? 'No one matches' : 'No registrations yet'}>{people.length ? 'Change the search or the filter.' : 'Share the link, or add people yourself.'}</EmptyState> : (
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className={thead}><tr>{['Person', 'Contact', 'College', 'Payment', 'Registration', 'Registered on'].map((name) => <th key={name} className={th}>{name}</th>)}</tr></thead>
+              <thead className={thead}><tr>{['Person', 'Contact', 'College', 'Payment', 'Registration', 'Registered on'].map((name) => <th key={name} className={th}>{name}</th>)}{actions.any && <th className={th}><span className="sr-only">Actions</span></th>}</tr></thead>
               <tbody className={rows}>
                 {list.shown.map((row) => (
                   <tr key={row.registration_id}>
                     <td className={td}>
-                      {profiles && row.user_id ? <Link href={`/admin/users/${row.user_id}`} className="font-semibold hover:text-accent-ink">{row.full_name}</Link> : <span className="font-semibold">{row.full_name}</span>}
+                      <EntryName name={row.full_name} userId={row.user_id} deleted={row.account_deleted} />
                       {row.type === 'team' && <span className="block text-xs text-ink-2">Team {row.team_name}</span>}
                       <span className="block font-mono text-xs text-ink-3">{row.anwesha_id}</span>
                     </td>
@@ -77,6 +76,7 @@ export default function FormPeople({ formId, people, onRefresh, refreshing }: Pr
                     <td className={td}><Status value={row.payment_status || 'PENDING'} /><span className="mt-0.5 block text-xs text-ink-3">{rupees(row.amount_paid)}</span></td>
                     <td className={td}><Status value={row.registration_status || 'PENDING'} /></td>
                     <td className={`${td} whitespace-nowrap`}>{dayTime(row.date_of_registration)}</td>
+                    {actions.any && <td className={td}>{actions.buttons({ ...row, id: row.registration_id, has_account: !row.account_deleted }, { edit: row.type !== 'team' && !row.account_deleted })}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -85,6 +85,7 @@ export default function FormPeople({ formId, people, onRefresh, refreshing }: Pr
         )}
       </div>
       <Pager {...list.pager} />
+      {actions.dialogs}
     </div>
   );
 }

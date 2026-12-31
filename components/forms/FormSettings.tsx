@@ -4,7 +4,6 @@ import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import { FiTrash2, FiUserX } from 'react-icons/fi';
-import type { Event } from '@/types/events';
 import type { CustomFormDetail } from '@/types/forms';
 import { useAccess } from '@/context/AccessContext';
 import { useKeptState } from '@/hooks/useKeptState';
@@ -22,7 +21,6 @@ import { draftFromForm, isFestFormType, toUpdatePayload, validateFormDraft, type
 
 interface Props {
   form: CustomFormDetail;
-  event: Event | null;
   /** People on the form, when that is known better than its seat count. */
   members?: number;
   onSaved: (form: CustomFormDetail) => void;
@@ -30,7 +28,7 @@ interface Props {
 
 const danger = `${button} shrink-0 border border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300 dark:hover:bg-rose-500/10`;
 
-export default function FormSettings({ form, event, members = 0, onSaved }: Props) {
+export default function FormSettings({ form, members = 0, onSaved }: Props) {
   const router = useRouter();
   const { can } = useAccess();
   const [confirm, dialog] = useConfirm();
@@ -94,14 +92,14 @@ export default function FormSettings({ form, event, members = 0, onSaved }: Prop
   return (
     <div className="max-w-4xl space-y-5">
       <form onSubmit={save} className="space-y-5">
-        <Section title="Details"><FormCoreFields draft={draft} errors={shownErrors} mode="edit" linkedEventFee={event?.registration_fee} onPatch={patch} /></Section>
+        <Section title="Details"><FormCoreFields draft={draft} errors={shownErrors} mode="edit" onPatch={patch} /></Section>
         {group && (
           <Section title={contingent ? 'Contingent' : 'Group'}>
             <FestOptionsFields draft={draft} errors={shownErrors} onPatch={patch} />
             {leaderChanges && <p className={`mt-3 ${warning}`}>A new leader email removes the current leader from this form.</p>}
           </Section>
         )}
-        <Section title="Payment and state"><FormPaymentFields draft={draft} errors={shownErrors} onPatch={patch} /></Section>
+        <Section title="Payment and state"><FormPaymentFields draft={draft} errors={shownErrors} form={form} onPatch={patch} /></Section>
         <SaveBar kept shown={dirty} busy={busy} onDiscard={() => { setEdits({}); setChecked(false); }} />
       </form>
 

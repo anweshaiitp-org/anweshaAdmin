@@ -8,6 +8,8 @@ import Pager from '@/components/ui/Pager';
 import RowsSelect from '@/components/ui/RowsSelect';
 import { ACCOMMODATION_LABEL, MEMBER_STATUS_LABELS, MEMBER_STATUSES, PASS_LABEL } from '@/lib/festConstants';
 import { downloadCsv, formatISTDate } from '@/lib/festFormat';
+import EntryName from '../EntryName';
+import { useEntryActions } from '../useEntryActions';
 import OrdersToolbar from '@/components/fest/orders/OrdersToolbar';
 import Badge from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/States';
@@ -22,8 +24,8 @@ interface FestMembersTabProps {
   group: boolean;
   members: AdminFestFormMember[];
   onOpenOrder: (orderId: string) => void;
+  onChanged: () => void;
 }
-
 
 const exportMembers = (formId: string, members: AdminFestFormMember[]) =>
   downloadCsv(
@@ -55,13 +57,13 @@ const exportMembers = (formId: string, members: AdminFestFormMember[]) =>
     ])
   );
 
-function MemberRow({ member, onOpenOrder }: { member: AdminFestFormMember; onOpenOrder: (orderId: string) => void }) {
+function MemberRow({ member, onOpenOrder, actions }: { member: AdminFestFormMember; onOpenOrder: (orderId: string) => void; actions?: React.ReactNode }) {
   const pass = member.entitlement?.pass;
   const stay = member.entitlement?.accommodation;
   return (
     <tr className={festRowHover()}>
       <td className="py-3 px-4 align-top">
-        <div className="font-semibold">{member.full_name} {member.is_leader && <Badge tone="brand">Leader</Badge>}</div>
+        <div><EntryName name={member.full_name} userId={member.user_id} deleted={member.account_deleted} /> {member.is_leader && <Badge tone="brand">Leader</Badge>}</div>
         <div className={`text-xs ${festMuted()}`}>{member.email_id}</div>
         <div className={`text-xs ${festMuted()}`}>{member.phone_number}</div>
         {member.anwesha_id && <div className="text-xs font-mono text-ink-3">{member.anwesha_id}</div>}
@@ -104,11 +106,13 @@ function MemberRow({ member, onOpenOrder }: { member: AdminFestFormMember; onOpe
           <span className={festMuted()}>—</span>
         )}
       </td>
+      {actions && <td className="py-3 px-4 align-top">{actions}</td>}
     </tr>
   );
 }
 
-export default function FestMembersTab({ formId, group, members, onOpenOrder }: FestMembersTabProps) {
+export default function FestMembersTab({ formId, group, members, onOpenOrder, onChanged }: FestMembersTabProps) {
+  const actions = useEntryActions(formId, onChanged);
   const [query, setQuery] = useUrlState('q', '');
   const [status, setStatus] = useUrlState('member', 'ALL');
 
@@ -158,11 +162,20 @@ export default function FestMembersTab({ formId, group, members, onOpenOrder }: 
                   <th className="py-3 px-4">Accommodation</th>
                   <th className="py-3 px-4">Aadhaar</th>
                   <th className="py-3 px-4">Order</th>
+                  {actions.any && <th className="py-3 px-4"><span className="sr-only">Actions</span></th>}
                 </tr>
               </thead>
               <tbody className={festDivide()}>
                 {list.shown.map((member) => (
-                  <MemberRow key={member.member_id} member={member} onOpenOrder={onOpenOrder} />
+                  <MemberRow
+                    key={member.member_id}
+                    member={member}
+                    onOpenOrder={onOpenOrder}
+                    actions={actions.any && actions.buttons(
+                      { ...member, id: member.member_id, has_account: Boolean(member.user_id) },
+                      { edit: member.status === 'DRAFT' || member.status === 'REGISTERED', remove: !member.is_leader }
+                    )}
+                  />
                 ))}
               </tbody>
             </table>
@@ -170,6 +183,7 @@ export default function FestMembersTab({ formId, group, members, onOpenOrder }: 
         )}
       </div>
       <Pager {...list.pager} />
+      {actions.dialogs}
     </div>
   );
 }

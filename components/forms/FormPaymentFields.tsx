@@ -1,13 +1,17 @@
 import React from 'react';
 import ToggleSwitch from '@/components/forms/ToggleSwitch';
 import { PAYMENT_LINK_HINT, PAYMENT_LINK_LABEL, PAYMENT_LINK_PLACEHOLDER } from '@/lib/paymentLinks';
+import type { CustomFormDetail } from '@/types/forms';
 import type { FormDraft, FormDraftErrors } from './formDraft';
+import { groupShare, shareText } from './groupShare';
 import { formError, formHint, formInput, formLabel } from './formStyles';
 
 interface FormPaymentFieldsProps {
   draft: FormDraft;
   errors: FormDraftErrors;
   dark?: boolean;
+  /** The saved form, when an existing one is changed. */
+  form?: Pick<CustomFormDetail, 'prepaid_used' | 'current_uses'>;
   onPatch: (patch: Partial<FormDraft>) => void;
 }
 
@@ -28,7 +32,8 @@ function PaymentLinkInput({ draft, errors, dark, onPatch }: FormPaymentFieldsPro
   );
 }
 
-function GroupPayment({ draft, errors, dark, onPatch }: FormPaymentFieldsProps) {
+function GroupPayment({ draft, errors, dark, form, onPatch }: FormPaymentFieldsProps) {
+  const next = groupShare({ ...form, prepaid_amount: Number(draft.prepaid_amount), max_capacity: Number(draft.max_capacity) });
   return (
     <div className="max-w-sm">
       <label className={`${formLabel} needed`}>Amount paid (₹)</label>
@@ -42,7 +47,7 @@ function GroupPayment({ draft, errors, dark, onPatch }: FormPaymentFieldsProps) 
       {errors.prepaid_amount ? (
         <p className={formError}>{errors.prepaid_amount}</p>
       ) : (
-        <p className={formHint(dark)}>What the group has already paid to our account. Each member uses up a part of it, and the form stops when it is spent.</p>
+        <p className={formHint(dark)}>Everything the group has paid so far, not only a new part. {next ? shareText(next, Boolean(form?.current_uses)) : 'It is shared equally by all places.'}</p>
       )}
     </div>
   );

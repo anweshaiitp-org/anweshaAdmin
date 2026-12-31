@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { FiChevronRight, FiLock, FiLogOut, FiMenu, FiDroplet, FiEye, FiMoon, FiSidebar, FiSun, FiUser } from 'react-icons/fi';
+import { FiChevronRight, FiLink, FiLock, FiLogOut, FiMenu, FiDroplet, FiEye, FiMoon, FiSidebar, FiSun, FiUser } from 'react-icons/fi';
 import PlaceLink from '@/components/ui/PlaceLink';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';
@@ -89,6 +89,7 @@ export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }:
               {role && <p className="mt-1.5 inline-block rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">{roleName(role)}</p>}
             </div>
             <Link role="menuitem" href="/admin/profile" onClick={() => setOpen(false)} className={item}><FiUser size={16} className="text-ink-3" /> My profile</Link>
+            <Link role="menuitem" href="/admin/quick-links" onClick={() => setOpen(false)} className={item}><FiLink size={16} className="text-ink-3" /> Quick links</Link>
             <Link role="menuitem" href="/admin/appearance" onClick={() => setOpen(false)} className={item}><FiDroplet size={16} className="text-ink-3" /> Appearance</Link>
             {isSuperAdmin && <button role="menuitem" type="button" onClick={() => { setOpen(false); setChoosing(true); }} className={item}><FiEye size={16} className="text-ink-3" /> View as a role</button>}
             <Link role="menuitem" href="/admin/change-password" onClick={() => setOpen(false)} className={item}><FiLock size={16} className="text-ink-3" /> Change password</Link>

@@ -243,6 +243,8 @@ export interface EntitlementLookup {
 
 export interface AdminFestFormMember extends FestFormMember {
   is_leader?: boolean;
+  /** The account was deleted; the entry stays. */
+  account_deleted?: boolean;
   entitlement: EntitlementView | null;
 }
 

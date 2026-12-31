@@ -28,9 +28,9 @@ export default function EventFormDetail({ form, event, onFormChange, onRefresh, 
     <div className="space-y-5">
       <FormHeader form={form} event={event} onChange={onFormChange} onRefresh={refresh} refreshing={refreshing || people.loading} />
       {mayEdit && <Tabs label="Parts of this form" value={tab} onChange={setTab} items={[{ value: 'people', label: 'Registrations', count: people.data?.length }, { value: 'add', label: 'Add people' }, { value: 'settings', label: 'Settings' }]} />}
-      {tab === 'settings' ? <FormSettings form={form} event={event} members={people.data?.length} onSaved={onFormChange} />
+      {tab === 'settings' ? <FormSettings form={form} members={people.data?.length} onSaved={onFormChange} />
         : tab === 'add' ? <AddPeople form={form} onAdded={refresh} />
-          : people.data ? <FormPeople formId={form.form_id} people={people.data} onRefresh={people.reload} refreshing={people.loading} />
+          : people.data ? <FormPeople formId={form.form_id} people={people.data} onRefresh={people.reload} onChanged={refresh} refreshing={people.loading} />
             : people.error ? <ErrorState message={people.error} onRetry={people.reload} /> : <TableSkeleton />}
     </div>
   );
