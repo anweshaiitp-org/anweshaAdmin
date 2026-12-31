@@ -1,7 +1,7 @@
 import React from 'react';
-import Link from 'next/link';
 import { useAccess } from '@/context/AccessContext';
 import Badge from '@/components/ui/Badge';
+import PersonLink from '@/components/users/PersonLink';
 
 interface Props {
   name: string;
@@ -15,5 +15,5 @@ export default function EntryName({ name, userId, deleted }: Props) {
   const { can } = useAccess();
   if (deleted) return <><span className="font-semibold">{name}</span> <Badge>Account deleted</Badge></>;
   if (!userId || !can('users:details')) return <span className="font-semibold">{name}</span>;
-  return <Link href={`/admin/users/${encodeURIComponent(userId)}`} className="font-semibold text-accent-ink hover:underline">{name}</Link>;
+  return <PersonLink id={userId} className="font-semibold text-accent-ink hover:underline">{name}</PersonLink>;
 }

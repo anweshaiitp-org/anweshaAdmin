@@ -60,35 +60,24 @@ export default function Topbar({ crumbs, groups, onOpenMenu, menuClosed, onToggl
         {isDarkMode ? <FiSun size={18} /> : <FiMoon size={18} />}
       </button>
 
-      <div ref={menu} className="relative">
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-label="Your account"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          data-tip={open ? undefined : name || 'Your account'}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white ring-2 ring-accent/20 transition-shadow hover:ring-4"
-        >
-          {name ? name.trim()[0].toUpperCase() : <FiUser size={16} />}
-        </button>
-        {open && (
-          <div role="menu" className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-surface shadow-xl motion-pop">
-            <div className="border-b border-line px-3 py-3">
-              <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
-              <p className="truncate text-xs text-ink-2">{user?.email}</p>
-              {role && <p className="mt-1.5 inline-block rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">{roleName(role)}</p>}
-            </div>
-            <Link role="menuitem" href="/admin/profile" onClick={() => setOpen(false)} className={item}><FiUser size={16} className="text-ink-3" /> My profile</Link>
-            <Link role="menuitem" href="/admin/quick-links" onClick={() => setOpen(false)} className={item}><FiLink size={16} className="text-ink-3" /> Quick links</Link>
-            <Link role="menuitem" href="/admin/appearance" onClick={() => setOpen(false)} className={item}><FiDroplet size={16} className="text-ink-3" /> Appearance</Link>
-            {isSuperAdmin && <button role="menuitem" type="button" onClick={() => { setOpen(false); setChoosing(true); }} className={item}><FiEye size={16} className="text-ink-3" /> View as a role</button>}
-            <Link role="menuitem" href="/admin/change-password" onClick={() => setOpen(false)} className={item}><FiLock size={16} className="text-ink-3" /> Change password</Link>
-            <button role="menuitem" type="button" onClick={() => void logout()} className={`${item} border-t border-line`}><FiLogOut size={16} className="text-ink-3" /> Sign out</button>
+      <Menu
+        label="Your account"
+        className="w-64"
+        trigger={
+          <button type="button" aria-label="Your account" data-tip={name || 'Your account'} className="ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white ring-2 ring-accent/20 transition-shadow hover:ring-4">
+            {name ? name.trim()[0].toUpperCase() : <FiUser size={16} />}
+          </button>
+        }
+        header={
+          <div className="border-b border-line px-3.5 py-3">
+            <p className="truncate text-sm font-semibold text-ink">{user?.name || 'Your account'}</p>
+            <p className="truncate text-xs text-ink-2">{user?.email}</p>
+            {role && <p className="mt-1.5 inline-block rounded bg-surface-2 px-1.5 py-0.5 text-xs text-ink-2">{roleName(role)}</p>}
           </div>
         }
       >
         <MenuItem icon={FiUser} href="/admin/profile">My profile</MenuItem>
+        <MenuItem icon={FiLink} href="/admin/quick-links">Quick links</MenuItem>
         <MenuItem icon={FiDroplet} href="/admin/appearance">Appearance</MenuItem>
         {isSuperAdmin && <MenuItem icon={FiEye} onSelect={() => setChoosing(true)}>View as a role</MenuItem>}
         <MenuItem icon={FiLock} href="/admin/change-password">Change password</MenuItem>
