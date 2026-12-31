@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 type Tone = 'plain' | 'outline' | 'primary' | 'danger';
 
-interface IconButtonProps {
+interface IconButtonProps extends Omit<React.ComponentProps<'button'>, 'onClick' | 'type' | 'children'> {
   icon: React.ElementType;
   /** Shown on hover and read by screen readers. */
   label: string;
@@ -27,7 +27,7 @@ const TONES: Record<Tone, string> = {
 };
 
 export default function IconButton({
-  icon: Icon, label, tone = 'outline', href, external, onClick, disabled, spinning, showLabel, type = 'button', className = '',
+  icon: Icon, label, tone = 'outline', href, external, onClick, disabled, spinning, showLabel, type = 'button', className = '', ...rest
 }: IconButtonProps) {
   const classes = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium transition-[background-color,border-color,color,filter,transform] sm:h-9 ${
     showLabel ? 'w-10 sm:w-auto sm:px-3.5' : 'w-10 sm:w-9'
@@ -45,5 +45,5 @@ export default function IconButton({
       ? <a href={href} target="_blank" rel="noopener noreferrer" {...shared}>{body}</a>
       : <Link href={href} onClick={onClick} {...shared}>{body}</Link>;
   }
-  return <button type={type} onClick={onClick} disabled={disabled} {...shared}>{body}</button>;
+  return <button {...rest} type={type} onClick={onClick} disabled={disabled} {...shared}>{body}</button>;
 }

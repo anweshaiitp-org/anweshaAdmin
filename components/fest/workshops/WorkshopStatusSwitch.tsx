@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiRefreshCw } from 'react-icons/fi';
 import type { AdminWorkshop, WorkshopStatus } from '@/types/workshops';
 import { updateWorkshop } from '@/lib/festService';

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheckCircle, FiFilePlus, FiMail, FiPhone, FiRefreshCw, FiRotateCcw, FiXCircle } from 'react-icons/fi';
 import type { TeamRequest, TeamRequestStatus } from '@/types/fest';
 import { FORM_TYPE_LABELS } from '@/lib/festConstants';

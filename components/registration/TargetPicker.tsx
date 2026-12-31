@@ -53,7 +53,7 @@ export default function TargetPicker({ events, chosen, onApply, onClose }: { eve
           <legend className="mb-1 text-xs font-medium text-ink-3">{group.title}</legend>
           {group.rows.map((row) => (
             <label key={row.id} className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-surface-2">
-              <input type="checkbox" checked={picked.has(row.id)} onChange={(event) => change([row.id], event.target.checked)} className="h-4 w-4 shrink-0 accent-[var(--accent)]" />
+              <input type="checkbox" checked={picked.has(row.id)} onChange={(event) => change([row.id], event.target.checked)} className="h-4 w-4 shrink-0" />
               <span className="min-w-0 flex-1 break-words font-medium">{row.name}</span>
               <span className="max-w-[45%] text-right text-xs text-ink-3">{row.note}</span>
             </label>

@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Toaster } from "react-hot-toast";
 import "./globals.css";
 import Providers from "./providers";
+import Toaster from "@/components/ui/Toaster";
 import TooltipLayer from "@/components/ui/TooltipLayer";
 import { lookScript } from "@/lib/look";
 
@@ -29,13 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh">
         <Providers>{children}</Providers>
         <TooltipLayer />
-        <Toaster
-          position="top-center"
-          containerStyle={{ top: 104 }}
-          toastOptions={{
-            style: { background: "var(--surface)", color: "var(--ink)", border: "1px solid var(--line)", borderRadius: 8, fontSize: 14, boxShadow: "var(--shadow-xl)" },
-          }}
-        />
+        <Toaster />
       </body>
     </html>
   );

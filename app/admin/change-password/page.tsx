@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useGoBack } from '@/hooks/useGoBack';
 import { changeUserPassword } from '@/lib/userService';

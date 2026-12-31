@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { FiCheck, FiDownload, FiEye, FiEyeOff, FiMail, FiMaximize2, FiUpload, FiX } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAccess } from '@/context/AccessContext';
 import { fetchDocumentUrl, requestIdCard, verifyIdCard } from '@/lib/userService';
 import { errorText } from '@/lib/format';

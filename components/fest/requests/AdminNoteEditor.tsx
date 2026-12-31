@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useUnsaved } from '@/hooks/useUnsaved';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiRefreshCw, FiSave } from 'react-icons/fi';
 import type { TeamRequest } from '@/types/fest';
 import { updateTeamRequest } from '@/lib/festService';

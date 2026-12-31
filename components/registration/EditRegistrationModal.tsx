@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { adminEditRegistration } from '@/lib/registrationService';
 import type { AdminEditRegistrationPayload } from '@/types/registration';
 import { errorText } from '@/lib/format';
 import { words } from '@/components/ui/Badge';
 import Dialog from '@/components/ui/Dialog';
 import { control, hint, label, primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 export interface EditableRegistration {
   registration_type?: 'solo' | 'team';
@@ -117,8 +118,8 @@ export default function EditRegistrationModal({ registration, onClose, onSaved }
             <div><label className={`${label} ${initial.leader_anwesha_id ? 'needed' : ''}`} htmlFor="er-leader">Leader&apos;s Anwesha ID</label><input aria-required={Boolean(initial.leader_anwesha_id)} id="er-leader" value={form.leader_anwesha_id} onChange={set('leader_anwesha_id')} className={`${control} w-full font-mono`} /></div>
           </>
         )}
-        <div><label className={label} htmlFor="er-pay">Payment</label><select id="er-pay" value={form.payment_status} onChange={set('payment_status')} className={`${control} w-full`}>{options(PAYMENT, initial.payment_status)}</select></div>
-        <div><label className={label} htmlFor="er-reg">Registration</label><select id="er-reg" value={form.registration_status} onChange={set('registration_status')} className={`${control} w-full`}>{options(REGISTRATION, initial.registration_status)}</select></div>
+        <div><label className={label} htmlFor="er-pay">Payment</label><Select dots id="er-pay" value={form.payment_status} onChange={set('payment_status')} className="w-full">{options(PAYMENT, initial.payment_status)}</Select></div>
+        <div><label className={label} htmlFor="er-reg">Registration</label><Select dots id="er-reg" value={form.registration_status} onChange={set('registration_status')} className="w-full">{options(REGISTRATION, initial.registration_status)}</Select></div>
         <div>
           <label className={`${label} ${initial.amount_paid ? 'needed' : ''}`} htmlFor="er-amount">Amount paid (₹)</label>
           <input aria-required={Boolean(initial.amount_paid)} id="er-amount" type="number" min="0" inputMode="decimal" value={form.amount_paid} onChange={set('amount_paid')} className={`${control} w-full`} />
@@ -130,11 +131,11 @@ export default function EditRegistrationModal({ registration, onClose, onSaved }
         </div>
         {!isTeam && (
           <div><label className={label} htmlFor="er-att">Attended</label>
-            <select id="er-att" value={form.has_attended} onChange={set('has_attended')} className={`${control} w-full`}>
+            <Select id="er-att" value={form.has_attended} onChange={set('has_attended')} className="w-full">
               {initial.has_attended === '' && <option value="">Not known, leave as it is</option>}
               <option value="yes">Yes</option>
               <option value="no">No</option>
-            </select>
+            </Select>
           </div>
         )}
       </form>

@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { allotRoom } from '@/lib/accommodationService';
 import { errorText, plural } from '@/lib/format';
 import type { FestAccommodationRequest, Room } from '@/types/accommodation';
 import { words } from '@/components/ui/Badge';
 import Dialog from '@/components/ui/Dialog';
 import Field from '@/components/ui/Field';
-import { control, primary, secondary } from '@/components/ui/styles';
+import { primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 export default function ManualAllotModal({ request, rooms, onClose, onDone }: { request: FestAccommodationRequest; rooms: Room[]; onClose: () => void; onDone: () => void }) {
   const [roomId, setRoomId] = useState(request.room_id || '');
@@ -43,14 +44,14 @@ export default function ManualAllotModal({ request, rooms, onClose, onDone }: { 
     >
       <form id="give-room" onSubmit={save}>
         <Field title="Room" needed error={fitting.length === 0 ? 'There is no open room for this gender. Add or open one first.' : undefined} hint="Room numbers are not emailed. The help desk tells people.">
-          <select value={roomId} onChange={(event) => setRoomId(event.target.value)} className={`${control} w-full`}>
+          <Select value={roomId} onChange={(event) => setRoomId(event.target.value)} className="w-full">
             <option value="">Choose a room</option>
             {fitting.map((room) => {
               const free = Math.max(0, room.total_capacity - room.current_occupancy);
               const present = room.id === request.room_id;
               return <option key={room.id} value={room.id} disabled={free === 0 && !present}>{room.room_number}, {room.address || 'campus'} ({present ? 'present room' : `${plural(free, 'bed')} free`})</option>;
             })}
-          </select>
+          </Select>
         </Field>
       </form>
     </Dialog>

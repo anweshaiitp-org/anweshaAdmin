@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useUnsaved } from '@/hooks/useUnsaved';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiPlus, FiRotateCcw, FiSave, FiTrash2 } from 'react-icons/fi';
 import { festGhostButton, festInput, festLabel, festPrimaryButton } from '@/components/fest/styles';
 import { savePointsConfig } from '@/lib/socialIconService';
@@ -13,6 +13,7 @@ import IconButton from '@/components/ui/IconButton';
 import Section from '@/components/ui/Section';
 import { ErrorState, TableSkeleton } from '@/components/ui/States';
 import { SPONSOR_STEPS } from './points';
+import Select from '@/components/ui/Select';
 
 const TIERS: SIRewardTierName[] = ['BRONZE', 'SILVER', 'GOLD', 'PLATINUM'];
 
@@ -227,11 +228,11 @@ function ListEditor({
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_2fr_auto] gap-3 items-start">
           {tierColumn ? (
-            <select aria-label={columns[0]} value={r.a} onChange={(e) => update(i, 'a', e.target.value)} className={festInput()}>
+            <Select aria-label={columns[0]} value={r.a} onChange={(e) => update(i, 'a', e.target.value)} className="w-full">
               {TIERS.map((t) => (
                 <option key={t} value={t}>{t.charAt(0) + t.slice(1).toLowerCase()}</option>
               ))}
-            </select>
+            </Select>
           ) : (
             <input aria-label={columns[0]} type="number" min={1} value={r.a} onChange={(e) => update(i, 'a', e.target.value)} placeholder={columns[0]} className={festInput()} />
           )}

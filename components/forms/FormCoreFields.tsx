@@ -3,6 +3,8 @@ import type { Event } from '@/types/events';
 import type { FormDraft, FormDraftErrors } from './formDraft';
 import { area } from '@/components/ui/styles';
 import { formError, formHint, formInput, formLabel } from './formStyles';
+import Select from '@/components/ui/Select';
+import DateField from '@/components/ui/DateField';
 
 interface FormCoreFieldsProps {
   draft: FormDraft;
@@ -26,14 +28,14 @@ function EventPicker({ draft, errors, dark, events = [], eventsLoading, onPatch 
   return (
     <div>
       <label className={`${formLabel} ${draft.form_type === 'EVENT' ? 'needed' : ''}`}>{draft.form_type === 'GROUP' ? 'Event (optional)' : 'Event'}</label>
-      <select aria-required={draft.form_type === 'EVENT'} value={draft.event_id} onChange={(event) => choose(event.target.value)} className={formInput(dark, Boolean(errors.event_id))}>
+      <Select aria-required={draft.form_type === 'EVENT'} value={draft.event_id} onChange={(event) => choose(event.target.value)} className="w-full" invalid={Boolean(errors.event_id)}>
         <option value="">{eventsLoading ? 'Loading events' : 'Choose an event'}</option>
         {events.map((event) => (
           <option key={event.id} value={event.id}>
             {event.name} (₹{event.registration_fee || 0})
           </option>
         ))}
-      </select>
+      </Select>
       {errors.event_id ? (
         <p className={formError}>{errors.event_id}</p>
       ) : (
@@ -123,11 +125,11 @@ export default function FormCoreFields({ draft, errors, dark, mode, events, even
         )}
         <div>
           <label className={formLabel}>Expires at (IST)</label>
-          <input
-            type="datetime-local"
+          <DateField
+            time defaultTime="23:59"
             value={draft.expires_at}
             onChange={(event) => onPatch({ expires_at: event.target.value })}
-            className={formInput(dark, Boolean(errors.expires_at))}
+            invalid={Boolean(errors.expires_at)}
           />
           {errors.expires_at ? (
             <p className={formError}>{errors.expires_at}</p>

@@ -1,5 +1,5 @@
 import { csvQuoted } from '@/lib/csvCell';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import type { FestAccommodationRequest } from '@/types/accommodation';
 
 const today = () => new Date().toISOString().slice(0, 10);

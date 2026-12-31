@@ -97,7 +97,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <div className="sticky top-0 z-30">
           <ViewAsBar />
           <Notices />
-          <Topbar crumbs={crumbs} onOpenMenu={() => setMenuOpen(true)} menuClosed={collapsed} onToggleMenu={toggleCollapsed} />
+          <Topbar crumbs={crumbs} groups={groups} onOpenMenu={() => setMenuOpen(true)} menuClosed={collapsed} onToggleMenu={toggleCollapsed} />
         </div>
         {tabs.length > 1 && (
           <nav aria-label={`${item?.name} pages`} className="border-b border-line bg-surface px-3 sm:px-8">

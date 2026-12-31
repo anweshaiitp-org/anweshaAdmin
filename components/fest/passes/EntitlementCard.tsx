@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiExternalLink, FiHome, FiRotateCcw, FiSlash, FiTag, FiUser } from 'react-icons/fi';
 import type { EntitlementLookup, EntitlementView } from '@/types/fest';
 import { CHANNEL_LABELS, GENDER_LABELS } from '@/lib/festConstants';

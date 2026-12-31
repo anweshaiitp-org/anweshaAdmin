@@ -7,7 +7,6 @@ import OrdersToolbar from '../orders/OrdersToolbar';
 import { usePaged, useRows } from '@/hooks/usePaged';
 import Pager from '@/components/ui/Pager';
 import RowsSelect from '@/components/ui/RowsSelect';
-import { control } from '@/components/ui/styles';
 import { useUrlState } from '@/hooks/useUrlState';
 import { festCard } from '../styles';
 import WorkshopRegistrationsTable from './WorkshopRegistrationsTable';
@@ -19,6 +18,7 @@ import {
   filterRegistrations,
   type RegistrationFilters
 } from './workshopUtils';
+import Select from '@/components/ui/Select';
 
 interface WorkshopRegistrationsViewProps {
   workshop: AdminWorkshop;
@@ -67,12 +67,12 @@ export default function WorkshopRegistrationsView({ workshop, registrations, dar
         onExport={() => exportRegistrationsCsv(workshop, visible)}
         summary={`${visible.length} of ${registrations.length} registration${registrations.length === 1 ? '' : 's'}`}
       >
-        <select aria-label="Mode" value={mode} onChange={(event) => setMode(event.target.value)} className={control}>
+        <Select aria-label="Mode" value={mode} onChange={(event) => setMode(event.target.value)}>
           {MODE_FILTERS.map((item) => <option key={item} value={item}>{item === 'ALL' ? 'Online and offline' : WORKSHOP_MODE_LABELS[item]} ({counts.mode[item]})</option>)}
-        </select>
-        <select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)} className={control}>
+        </Select>
+        <Select dots aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)}>
           {STATUS_FILTERS.map((item) => <option key={item} value={item}>{item === 'ALL' ? 'All statuses' : REGISTRATION_STATUS_LABELS[item]} ({counts.status[item]})</option>)}
-        </select>
+        </Select>
         <RowsSelect value={size} onChange={setSize} />
       </OrdersToolbar>
 

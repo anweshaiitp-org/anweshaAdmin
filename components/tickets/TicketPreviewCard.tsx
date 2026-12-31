@@ -1,11 +1,11 @@
 import React from 'react';
-import Link from 'next/link';
 import { FiAlertTriangle } from 'react-icons/fi';
 import type { TicketPreview } from '@/types/tickets';
 import { formatIST } from '@/lib/festFormat';
 import { count, plural } from '@/lib/format';
 import Stats from '@/components/ui/Stat';
 import { festCard, festDivide, festMuted } from '../fest/styles';
+import PersonLink from '@/components/users/PersonLink';
 
 export default function TicketPreviewCard({ preview, dark }: { preview: TicketPreview; dark: boolean }) {
   const { summary, failures } = preview;
@@ -47,9 +47,9 @@ export default function TicketPreviewCard({ preview, dark }: { preview: TicketPr
           <ul className={`mt-3 max-h-80 overflow-y-auto ${festDivide(dark)}`}>
             {failures.map((failure) => (
               <li key={failure.user_id} className="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-sm">
-                <Link href={`/admin/users/${encodeURIComponent(failure.user_id)}`} className="font-semibold hover:underline">
+                <PersonLink id={failure.user_id}>
                   {failure.name} <span className="font-mono text-xs text-ink-3">{failure.anwesha_id}</span>
-                </Link>
+                </PersonLink>
                 <span className={`text-xs sm:text-right ${festMuted(dark)}`}>
                   {failure.error}
                   {failure.failed_at && `, ${formatIST(failure.failed_at)}`}

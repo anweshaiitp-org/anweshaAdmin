@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiExternalLink, FiPower, FiShare2 } from 'react-icons/fi';
 import type { Event } from '@/types/events';
 import type { CustomFormDetail } from '@/types/forms';

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import type { AdminWorkshop, WorkshopMode, WorkshopUpdatePayload } from '@/types/workshops';
 import { createWorkshop, updateWorkshop, uploadWorkshopPoster } from '@/lib/festService';
 import { errorMessage } from '@/lib/festFormat';
@@ -20,6 +20,7 @@ import {
   type WorkshopDraft
 } from './workshopDraft';
 import { WORKSHOP_MODE_LABELS, WORKSHOP_MODES, WORKSHOP_STATUS_HINTS, WORKSHOP_STATUS_LABELS, WORKSHOP_STATUSES, addDaysToDate } from './workshopUtils';
+import DateField from '@/components/ui/DateField';
 
 interface WorkshopEditorModalProps {
   dark: boolean;
@@ -189,26 +190,24 @@ export default function WorkshopEditorModal({ dark, workshop, defaultSortOrder, 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor={`${titleId}-start`} className={`${festLabel} needed`}>Start date</label>
-              <input aria-required
+              <DateField aria-required
                 id={`${titleId}-start`}
-                type="date"
                 value={draft.start_date}
                 disabled={busy}
                 onChange={(event) => changeStart(event.target.value)}
-                className={`${festInput(dark, { invalid: Boolean(visibleErrors.start_date) })} `}
+                invalid={Boolean(visibleErrors.start_date)}
               />
               <FieldError message={visibleErrors.start_date} dark={dark} />
             </div>
             <div>
               <label htmlFor={`${titleId}-end`} className={`${festLabel} needed`}>End date</label>
-              <input aria-required
+              <DateField aria-required
                 id={`${titleId}-end`}
-                type="date"
                 value={draft.end_date}
                 min={draft.start_date || undefined}
                 disabled={busy}
                 onChange={(event) => patch({ end_date: event.target.value })}
-                className={`${festInput(dark, { invalid: Boolean(visibleErrors.end_date) })} `}
+                invalid={Boolean(visibleErrors.end_date)}
               />
               <FieldError message={visibleErrors.end_date} dark={dark} />
             </div>

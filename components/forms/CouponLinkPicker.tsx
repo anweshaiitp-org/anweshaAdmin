@@ -6,7 +6,7 @@ import { fetchCoupons } from '@/lib/festService';
 import { useFestResource } from '@/hooks/useFestResource';
 import { isPast } from '@/lib/festFormat';
 import Field from '@/components/ui/Field';
-import { control } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 interface CouponLinkPickerProps {
   formId: string;
@@ -28,7 +28,7 @@ export default function CouponLinkPicker({ formId, value, onChange }: CouponLink
 
   return (
     <Field title="Coupon in the link" hint="The leader's checkout then starts with it applied.">
-      <select value={value} disabled={loading || Boolean(error)} onChange={(event) => onChange(event.target.value)} className={`${control} w-full`}>
+      <Select value={value} disabled={loading || Boolean(error)} onChange={(event) => onChange(event.target.value)} className="w-full">
         <option value="">{loading ? 'Loading' : error ? 'Coupons could not be loaded' : coupons.length ? 'No coupon' : 'This form has no coupons'}</option>
         {coupons.map((coupon) => {
           const problem = couponProblem(coupon);
@@ -38,7 +38,7 @@ export default function CouponLinkPicker({ formId, value, onChange }: CouponLink
             </option>
           );
         })}
-      </select>
+      </Select>
     </Field>
   );
 }

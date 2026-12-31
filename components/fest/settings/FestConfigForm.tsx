@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiAlertTriangle } from 'react-icons/fi';
 import type { FestConfig } from '@/types/fest';
 import { updateFestConfig } from '@/lib/festService';

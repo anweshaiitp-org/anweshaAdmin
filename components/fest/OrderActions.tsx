@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheckCircle, FiRotateCw, FiXCircle } from 'react-icons/fi';
 import type { AdminFestOrder } from '@/types/fest';
 import { CANCELLABLE_STATUSES, MARK_PAID_STATUSES } from '@/lib/festConstants';

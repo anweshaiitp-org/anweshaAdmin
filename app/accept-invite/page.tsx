@@ -10,6 +10,8 @@ import Field from '@/components/ui/Field';
 import { card, control, primary } from '@/components/ui/styles';
 import { useAuth } from '@/context/AuthContext';
 import { errorText } from '@/lib/format';
+import Select from '@/components/ui/Select';
+import DateField from '@/components/ui/DateField';
 
 const input = `${control} w-full`;
 const USER_TYPES = [['STUDENT', 'Student'], ['NON_STUDENT', 'Not a student'], ['ALUMNI', 'Alumni'], ['FACULTY', 'Faculty']];
@@ -63,9 +65,9 @@ function InviteForm() {
       <PasswordField title="Password again" value={form.repeated} disabled={busy} onChange={(repeated) => setForm({ ...form, repeated })} />
       <Field title="Phone (optional)"><input type="tel" autoComplete="tel" {...set('phone_number')} className={input} /></Field>
       <Field title="College (optional)"><input {...set('college_name')} className={input} /></Field>
-      <Field title="Gender (optional)"><select {...set('gender')} className={input}><option value="">Not given</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></select></Field>
-      <Field title="Date of birth (optional)"><input type="date" {...set('dob')} className={input} /></Field>
-      <Field title="You are" className="sm:col-span-2"><select {...set('user_type')} className={input}>{USER_TYPES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></Field>
+      <Field title="Gender (optional)"><Select {...set('gender')} className="w-full"><option value="">Not given</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></Select></Field>
+      <Field title="Date of birth (optional)"><DateField {...set('dob')} className="" /></Field>
+      <Field title="You are" className="sm:col-span-2"><Select {...set('user_type')} className="w-full">{USER_TYPES.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</Select></Field>
       <button type="submit" disabled={busy} className={`${primary} sm:col-span-2`}>{busy ? 'Saving' : 'Set up my account'}</button>
     </form>
   );

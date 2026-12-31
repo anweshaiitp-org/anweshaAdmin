@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import type { Event } from '@/types/events';
 import type { FormType } from '@/types/fest';
 import type { CustomFormDetail } from '@/types/forms';

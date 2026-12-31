@@ -3,7 +3,7 @@
 import React, { useImperativeHandle, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { EditorRef } from 'react-email-editor';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiEye } from 'react-icons/fi';
 import type { EmailContent } from '@/types/broadcast';
 import IconButton from '@/components/ui/IconButton';

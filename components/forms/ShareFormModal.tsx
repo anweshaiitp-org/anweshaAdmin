@@ -2,7 +2,7 @@
 
 import React from 'react';
 import QRCode from 'react-qr-code';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FaEnvelope, FaTelegramPlane, FaWhatsapp } from 'react-icons/fa';
 import { FaXTwitter } from 'react-icons/fa6';
 import { FiExternalLink, FiShare2 } from 'react-icons/fi';

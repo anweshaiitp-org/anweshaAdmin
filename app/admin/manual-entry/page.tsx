@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import { useUnsaved } from '@/hooks/useUnsaved';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiPlus, FiUpload, FiUserPlus } from 'react-icons/fi';
 import { useAccess } from '@/context/AccessContext';
 import { useCaResource } from '@/hooks/useCaResource';
@@ -18,6 +18,7 @@ import Field, { Check } from '@/components/ui/Field';
 import PageHeader from '@/components/ui/PageHeader';
 import Section from '@/components/ui/Section';
 import { area, control, primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 const input = `${control} w-full`;
 const loadEvents = async (): Promise<Event[]> => {
@@ -100,10 +101,10 @@ export default function ManualEntryPage() {
       <Section title="For everyone in this list">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Field title="Event" error={error || undefined} hint={mayEvents ? undefined : 'You cannot see events, so only accounts are made.'}>
-            <select value={settings.event} disabled={loading || !mayEvents} onChange={(event) => { const chosen = events.find((item) => item.id === event.target.value); set({ event: event.target.value, amount: String(chosen?.registration_fee ?? 0) }); }} className={input}>
+            <Select value={settings.event} disabled={loading || !mayEvents} onChange={(event) => { const chosen = events.find((item) => item.id === event.target.value); set({ event: event.target.value, amount: String(chosen?.registration_fee ?? 0) }); }} className="w-full">
               <option value="">No event, account only</option>
               {events.map((item) => <option key={item.id} value={item.id}>{item.name} ({rupees(item.registration_fee)})</option>)}
-            </select>
+            </Select>
           </Field>
           <Field title="Amount paid, in rupees" needed={Boolean(settings.event)} hint="By each person"><input type="number" min={0} value={settings.amount} disabled={!settings.event} onChange={(event) => set({ amount: event.target.value })} className={input} /></Field>
           <Field title="College" hint="For rows without a college"><input value={settings.college} onChange={(event) => set({ college: event.target.value })} className={input} /></Field>

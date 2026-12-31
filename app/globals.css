@@ -226,6 +226,27 @@ button:active:not(:disabled) { transform: scale(0.98); }
 .hue-slider::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / 0.4); cursor: grab; }
 .hue-slider::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / 0.4); cursor: grab; }
 
+/* Checkboxes, radio buttons, and the circle on cards of which one is chosen */
+@layer base {
+  input[type="checkbox"], input[type="radio"], .choice {
+    appearance: none; display: inline-block; flex-shrink: 0; width: 16px; height: 16px; border: 1.5px solid color-mix(in oklab, var(--ink-3) 65%, transparent);
+    background: var(--surface) center / 12px no-repeat; transition: background-color 0.12s, border-color 0.12s;
+  }
+  input[type="checkbox"] { border-radius: 5px; }
+  input[type="radio"], .choice { border-radius: 50%; }
+  input[type="checkbox"]:hover:not(:disabled), input[type="radio"]:hover:not(:disabled) { border-color: var(--accent); }
+  input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background-color: var(--accent); border-color: var(--accent); }
+  input[type="checkbox"]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+  input[type="checkbox"]:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E"); }
+  input[type="radio"]:checked, .choice-on { border: 5px solid var(--accent); background-color: #fff; }
+  input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: 0.55; cursor: not-allowed; }
+}
+
+/* Days of the calendar, components/ui/DateField.tsx */
+.day-today button { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.day-chosen button, .day-chosen button:hover { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.day-off button { opacity: 0.35; cursor: not-allowed; background: none; }
+
 /* The red star after the name of a field that must be filled in. Screen readers get aria-required instead. */
 .needed::after { content: ' *'; content: ' *' / ''; color: #e11d48; font-weight: 600; }
 .dark .needed::after { color: #fb7185; }

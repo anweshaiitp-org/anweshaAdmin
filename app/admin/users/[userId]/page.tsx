@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { FiEdit2, FiLogOut, FiTrash2, FiUser } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';
 import { useGoBack } from '@/hooks/useGoBack';

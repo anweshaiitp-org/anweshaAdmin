@@ -13,7 +13,8 @@ import IconButton from '@/components/ui/IconButton';
 import PageHeader from '@/components/ui/PageHeader';
 import SearchField from '@/components/ui/SearchField';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
-import { card, control, secondary } from '@/components/ui/styles';
+import { card, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 const SERVICES: [string, string][] = [
   ['auth-service', 'Sign-in'], ['user-service', 'Users'], ['admin-service', 'Admin'], ['events-service', 'Events'], ['registration-service', 'Registrations'], ['payment-service', 'Payments'],
@@ -76,7 +77,7 @@ export default function LogsPage() {
   const warnings = logs.filter((log) => log.level === 'WARN').length;
 
   const select = (label: string, value: string | number, change: (value: string) => void, options: [string | number, string][]) => (
-    <select aria-label={label} value={value} onChange={(event) => change(event.target.value)} className={`${control} min-w-0`}>{options.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>
+    <Select aria-label={label} value={value} onChange={(event) => change(event.target.value)} className="min-w-0">{options.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Select>
   );
   return (
     <div className="space-y-5">

@@ -23,6 +23,7 @@ export default function ConfirmDialog({ open, title, message, confirmLabel, tone
   if (!open) return null;
   return (
     <Dialog
+      compact
       title={title}
       onClose={onCancel}
       busy={busy}

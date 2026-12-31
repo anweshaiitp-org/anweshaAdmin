@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import type { Event } from '@/types/events';
 import type { TeamRequest, TeamRequestStatus } from '@/types/fest';
 import type { CustomFormDetail } from '@/types/forms';
@@ -20,7 +20,6 @@ import LoadingBlock from '../LoadingBlock';
 import EmptyOrders from '../orders/EmptyOrders';
 import OrdersToolbar from '../orders/OrdersToolbar';
 import Tabs from '@/components/ui/Tabs';
-import { control } from '@/components/ui/styles';
 import { useUrlState } from '@/hooks/useUrlState';
 import { festCard } from '../styles';
 import FormHandoffDialog from './FormHandoffDialog';
@@ -35,6 +34,7 @@ import {
   teamRequestDraft,
   type TeamRequestFilters
 } from './teamRequestUtils';
+import Select from '@/components/ui/Select';
 
 export type TeamRequestView = TeamRequestStatus | 'ALL';
 
@@ -168,13 +168,13 @@ export default function TeamRequestsView({ dark, canManage }: TeamRequestsViewPr
         onExport={() => exportTeamRequestsCsv(visible, `team-requests-${view.toLowerCase()}.csv`)}
         summary={`${visible.length} of ${inView.length} request${inView.length === 1 ? '' : 's'}`}
       >
-        <select aria-label="Type" value={type} onChange={(event) => setType(event.target.value)} className={control}>
+        <Select aria-label="Type" value={type} onChange={(event) => setType(event.target.value)}>
           <option value="ALL">All types</option>
           {TEAM_REQUEST_TYPES.map((item) => <option key={item} value={item}>{FORM_TYPE_LABELS[item]}</option>)}
-        </select>
-        <select aria-label="Order" value={sort} onChange={(event) => setSort(event.target.value)} className={control}>
+        </Select>
+        <Select aria-label="Order" value={sort} onChange={(event) => setSort(event.target.value)}>
           {TEAM_REQUEST_SORTS.map((item) => <option key={item} value={item}>{TEAM_REQUEST_SORT_LABELS[item]}</option>)}
-        </select>
+        </Select>
         <RowsSelect value={size} onChange={setSize} />
       </OrdersToolbar>
 

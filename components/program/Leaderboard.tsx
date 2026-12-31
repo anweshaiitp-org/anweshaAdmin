@@ -11,8 +11,9 @@ import { downloadCSV } from '@/lib/exportUtils';
 import { count } from '@/lib/format';
 import IconButton from '@/components/ui/IconButton';
 import { EmptyState, ErrorState, TableSkeleton } from '@/components/ui/States';
-import { card, control, rows as rowLines, td, th, thead } from '@/components/ui/styles';
+import { card, rows as rowLines, td, th, thead } from '@/components/ui/styles';
 import type { Program, ProgramRow } from './types';
+import Select from '@/components/ui/Select';
 
 type Kind = 'global' | 'college' | 'state';
 
@@ -31,7 +32,7 @@ export default function Leaderboard({ program }: { program: Program }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <select aria-label="Rank by" value={kind} onChange={(event) => setKind(event.target.value)} className={control}><option value="global">By person</option><option value="college">By college</option><option value="state">By state</option></select>
+        <Select aria-label="Rank by" value={kind} onChange={(event) => setKind(event.target.value)}><option value="global">By person</option><option value="college">By college</option><option value="state">By state</option></Select>
         <span className="ml-auto"><RowsSelect value={size} onChange={setSize} /></span>
         <IconButton icon={FiDownload} label="Download as CSV" disabled={rows.length === 0} onClick={() => downloadCSV(`${program.prefix}-leaderboard-${kind}`, ['Rank', first, ...(kind === 'global' ? ['College', 'State'] : []), 'Points', ...columns.map(([title]) => title)], rows.map((row) => [row.rank, name(row), ...(kind === 'global' ? [row.college_name, row.state] : []), row.points, ...columns.map(([, value]) => value(row))]))} />
       </div>

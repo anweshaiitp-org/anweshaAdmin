@@ -1,9 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { FiChevronRight, FiLink, FiLock, FiLogOut, FiMenu, FiDroplet, FiEye, FiMoon, FiSidebar, FiSun, FiUser } from 'react-icons/fi';
+import Menu, { MenuItem, MenuLine } from '@/components/ui/Menu';
 import PlaceLink from '@/components/ui/PlaceLink';
+import type { NavGroup } from '@/lib/navConfig';
+import QuickSearch from './QuickSearch';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';
 import { ViewAsDialog } from './ViewAs';
@@ -13,6 +16,8 @@ export interface Crumb { name: string; path?: string }
 
 interface TopbarProps {
   crumbs: Crumb[];
+  /** What this person may open, for the search. */
+  groups: NavGroup[];
   /** Opens the drawer on phones and tablets. */
   onOpenMenu: () => void;
   /** On larger screens the menu is either open or closed to its icons. */
@@ -20,28 +25,13 @@ interface TopbarProps {
   onToggleMenu: () => void;
 }
 
-export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }: TopbarProps) {
+export default function Topbar({ crumbs, groups, onOpenMenu, menuClosed, onToggleMenu }: TopbarProps) {
   const { user, logout, isDarkMode, toggleTheme } = useAuth();
   const { role, isSuperAdmin } = useAccess();
-  const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node)) setOpen(false); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   const name = user?.name || user?.email || '';
   const iconButton = 'flex h-10 w-10 items-center justify-center rounded-lg text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink sm:h-9 sm:w-9';
-  const item = 'flex w-full items-center gap-3 px-3 py-2.5 text-sm text-ink hover:bg-surface-2';
 
   return (
     <header className="flex h-16 items-center gap-2 border-b border-line bg-surface/85 px-3 backdrop-blur-md sm:px-8">
@@ -64,6 +54,7 @@ export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }:
         </ol>
       </nav>
 
+      <QuickSearch groups={groups} />
       <Link href="/admin/appearance" aria-label="Change colours" data-tip="Change colours" className={iconButton}><FiDroplet size={18} /></Link>
       <button type="button" onClick={toggleTheme} aria-label={isDarkMode ? 'Light theme' : 'Dark theme'} data-tip={isDarkMode ? 'Light theme' : 'Dark theme'} className={iconButton}>
         {isDarkMode ? <FiSun size={18} /> : <FiMoon size={18} />}
@@ -95,8 +86,15 @@ export default function Topbar({ crumbs, onOpenMenu, menuClosed, onToggleMenu }:
             <Link role="menuitem" href="/admin/change-password" onClick={() => setOpen(false)} className={item}><FiLock size={16} className="text-ink-3" /> Change password</Link>
             <button role="menuitem" type="button" onClick={() => void logout()} className={`${item} border-t border-line`}><FiLogOut size={16} className="text-ink-3" /> Sign out</button>
           </div>
-        )}
-      </div>
+        }
+      >
+        <MenuItem icon={FiUser} href="/admin/profile">My profile</MenuItem>
+        <MenuItem icon={FiDroplet} href="/admin/appearance">Appearance</MenuItem>
+        {isSuperAdmin && <MenuItem icon={FiEye} onSelect={() => setChoosing(true)}>View as a role</MenuItem>}
+        <MenuItem icon={FiLock} href="/admin/change-password">Change password</MenuItem>
+        <MenuLine />
+        <MenuItem icon={FiLogOut} onSelect={() => void logout()}>Sign out</MenuItem>
+      </Menu>
       {choosing && <ViewAsDialog onClose={() => setChoosing(false)} />}
     </header>
   );

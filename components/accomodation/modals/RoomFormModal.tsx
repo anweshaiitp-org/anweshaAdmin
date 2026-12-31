@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiTrash2 } from 'react-icons/fi';
 import { createRoom, deleteRoom, updateRoom } from '@/lib/accommodationService';
 import { errorText, plural } from '@/lib/format';
@@ -10,6 +10,7 @@ import Dialog from '@/components/ui/Dialog';
 import Field from '@/components/ui/Field';
 import { useConfirm } from '@/components/ui/useConfirm';
 import { button, control, primary, secondary } from '@/components/ui/styles';
+import Select from '@/components/ui/Select';
 
 const MAX_ROOMS = 200;
 const input = `${control} w-full`;
@@ -85,8 +86,8 @@ export default function RoomFormModal({ room, onClose, onDone }: { room: Room | 
               <Field title="First number" needed><input type="number" required min={0} step={1} {...set('start')} className={input} /></Field>
             </>
           ) : <Field title="Room number" needed className={room ? '' : 'col-span-2'}><input required {...set('room_number')} placeholder="B-204" className={input} /></Field>}
-          <Field title="For"><select disabled={taken > 0} {...set('gender')} className={input}><option value="MALE">Male</option><option value="FEMALE">Female</option></select></Field>
-          <Field title="Status"><select {...set('status')} className={input}><option value="ACTIVE">Open</option><option value="INACTIVE">Closed</option></select></Field>
+          <Field title="For"><Select disabled={taken > 0} {...set('gender')} className="w-full"><option value="MALE">Male</option><option value="FEMALE">Female</option></Select></Field>
+          <Field title="Status"><Select {...set('status')} className="w-full"><option value="ACTIVE">Open</option><option value="INACTIVE">Closed</option></Select></Field>
           <Field title="Hostel and floor" className="col-span-2"><input {...set('address')} placeholder="Aryabhatta Hostel, 2nd floor" className={input} /></Field>
           {many && <p className="col-span-2 text-sm text-ink-2">Adds {form.prefix}{start} to {form.prefix}{start + rooms - 1}, {plural(rooms * (Number(form.beds) || 0), 'bed')} in total.</p>}
           {taken > 0 && <p className="col-span-2 text-sm text-ink-2">{plural(taken, 'person lives', 'people live')} here, so the gender cannot change and the room cannot be deleted.</p>}

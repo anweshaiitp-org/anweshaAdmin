@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiArrowRight, FiRefreshCw, FiSearch, FiUser } from 'react-icons/fi';
 import type { User } from '@/types/users';
 import { searchAdminUsers } from '@/lib/userService';

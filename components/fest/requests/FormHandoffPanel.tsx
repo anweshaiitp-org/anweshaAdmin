@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheck, FiCopy, FiExternalLink, FiMail } from 'react-icons/fi';
 import type { TeamRequest } from '@/types/fest';
 import { getPublicFormUrl } from '@/components/forms/formLink';

@@ -13,11 +13,11 @@ import { useEntryActions } from '../useEntryActions';
 import OrdersToolbar from '@/components/fest/orders/OrdersToolbar';
 import Badge from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/States';
-import { control } from '@/components/ui/styles';
 import { useUrlState } from '@/hooks/useUrlState';
 import { plural } from '@/lib/format';
 import { EntitlementPill, MemberStatusPill } from '@/components/fest/StatusPill';
 import { festCard, festDivide, festMuted, festRowHover, festTableHead } from '@/components/fest/styles';
+import Select from '@/components/ui/Select';
 
 interface FestMembersTabProps {
   formId: string;
@@ -140,10 +140,10 @@ export default function FestMembersTab({ formId, group, members, onOpenOrder, on
         onExport={() => exportMembers(formId, visible)}
         summary={visible.length === members.length ? plural(members.length, 'member') : `${visible.length} of ${plural(members.length, 'member')}`}
       >
-        <select aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)} className={control}>
+        <Select dots aria-label="Status" value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="ALL">Any status</option>
           {MEMBER_STATUSES.map((entry) => <option key={entry} value={entry}>{MEMBER_STATUS_LABELS[entry]} ({members.filter((member) => member.status === entry).length})</option>)}
-        </select>
+        </Select>
         <RowsSelect value={size} onChange={setSize} />
       </OrdersToolbar>
 
