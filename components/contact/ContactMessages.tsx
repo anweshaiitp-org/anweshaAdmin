@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiCheck, FiExternalLink, FiEye, FiMail, FiPhone, FiPhoneCall, FiRotateCcw, FiTrash2 } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
 import { useAccess } from '@/context/AccessContext';

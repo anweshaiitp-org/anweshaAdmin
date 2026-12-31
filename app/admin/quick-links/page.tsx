@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { FiEdit2, FiExternalLink, FiLink, FiPlus, FiTrash2 } from 'react-icons/fi';
 import { useAccess } from '@/context/AccessContext';
 import { useFestResource } from '@/hooks/useFestResource';

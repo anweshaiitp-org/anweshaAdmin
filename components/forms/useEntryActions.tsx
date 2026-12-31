@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { FiEdit2, FiTrash2 } from 'react-icons/fi';
-import toast from 'react-hot-toast';
+import { toast } from 'sonner';
 import { useAccess } from '@/context/AccessContext';
 import { deleteFormEntry } from '@/lib/festService';
 import { errorText } from '@/lib/format';

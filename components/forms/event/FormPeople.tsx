@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import PersonLink from '@/components/users/PersonLink';
 import type { FormRegistration } from '@/types/forms';
 import { usePaged, useRows } from '@/hooks/usePaged';
 import Pager from '@/components/ui/Pager';
@@ -69,7 +68,7 @@ export default function FormPeople({ formId, people, onRefresh, onChanged, refre
                 {list.shown.map((row) => (
                   <tr key={row.registration_id}>
                     <td className={td}>
-                      {profiles && row.user_id ? <PersonLink id={row.user_id}>{row.full_name}</PersonLink> : <span className="font-semibold">{row.full_name}</span>}
+                      <EntryName name={row.full_name} userId={row.user_id} deleted={row.account_deleted} />
                       {row.type === 'team' && <span className="block text-xs text-ink-2">Team {row.team_name}</span>}
                       <span className="block font-mono text-xs text-ink-3">{row.anwesha_id}</span>
                     </td>
