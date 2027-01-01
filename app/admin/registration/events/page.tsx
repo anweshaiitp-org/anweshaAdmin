@@ -8,7 +8,7 @@ import { useRows } from '@/hooks/usePaged';
 import RowsSelect from '@/components/ui/RowsSelect';
 import { useAccess } from '@/context/AccessContext';
 import { useUrlState } from '@/hooks/useUrlState';
-import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
+import { fetchEvents, fetchSpecialEvents, mergeEvents } from '@/lib/eventService';
 import { adminDeleteRegistration, fetchAllRegistrations, fetchEventRegistrationsPaginated, registrationPage } from '@/lib/registrationService';
 import { exportAllRegistrations, exportEventRegistrations } from '@/lib/exportUtils';
 import { day, dayTime, errorText, plural } from '@/lib/format';
@@ -56,7 +56,7 @@ export default function RegistrationsPage() {
     void Promise.allSettled([fetchSpecialEvents(), fetchEvents()]).then((results) => {
       if (!active) return;
       const all = results.flatMap((result) => (result.status === 'fulfilled' ? result.value.events || [] : []));
-      setEvents([...new Map(all.map((event) => [event.id, event])).values()]);
+      setEvents(mergeEvents(all));
       if (results.some((result) => result.status === 'rejected')) toast.error('Some events could not be loaded, so the event list may be incomplete.');
     });
     return () => { active = false; };

@@ -53,12 +53,19 @@ export async function fetchSpecialEvents(params?: {
   return res.json();
 }
 
+const timeOf = (value: unknown) => new Date((value as string | number | undefined) ?? 0).getTime() || 0;
+
+/** Several event lists as one: each event once, the newest first. */
+export const mergeEvents = (...lists: (Event[] | undefined)[]): Event[] =>
+  [...new Map(lists.flatMap((list) => list || []).map((event) => [event.id, event])).values()]
+    .sort((a, b) => timeOf(b.created_at) - timeOf(a.created_at));
+
 export async function fetchAllEvents(): Promise<Event[]> {
   const [regular, special] = await Promise.allSettled([fetchEvents(), fetchSpecialEvents()]);
   const combined: Event[] = [];
   if (regular.status === 'fulfilled') combined.push(...(regular.value.events || []));
   if (special.status === 'fulfilled') combined.push(...(special.value.events || []));
-  return Array.from(new Map(combined.map((event) => [event.id, event])).values());
+  return mergeEvents(combined);
 }
 
 // ---------------------------------------------------------------------------
