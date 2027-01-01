@@ -4,7 +4,7 @@ import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { fetchUsers } from '@/lib/userService';
 import { fetchAllRegistrations, fetchEventRegistrationsPaginated } from '@/lib/registrationService';
-import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
+import { fetchEvents, fetchSpecialEvents, mergeEvents } from '@/lib/eventService';
 import { fetchPaymentList } from '@/lib/paymentService';
 import type { User, UserListResponse } from '@/types/users';
 import { toast } from 'sonner';
@@ -154,13 +154,16 @@ function check(res: { success: boolean; message?: string }) {
   if (!res.success) throw new Error(res.message || 'The list could not be loaded.');
 }
 
+/** The server sorts the whole list for every page, so an export asks for few large pages. */
+const EXPORT_PAGE = 500;
+
 export const exportAllUsers = (format: ExportFormat, onProgress?: (msg: string) => void) =>
   run('users', async () => {
     const users: User[] = [];
     let key: string | undefined;
     do {
       onProgress?.(`Loaded ${users.length}`);
-      const res: UserListResponse = await fetchUsers({ limit: 100, lastKey: key });
+      const res: UserListResponse = await fetchUsers({ limit: EXPORT_PAGE, lastKey: key });
       check(res);
       users.push(...res.users);
       key = res.pagination?.nextLastKey;
@@ -232,7 +235,8 @@ export const exportAllEvents = (format: ExportFormat) =>
     const [regular, special] = await Promise.all([fetchEvents(), fetchSpecialEvents()]);
     check(regular);
     check(special);
-    const rows = [...special.events.map((event) => ({ event, special: true })), ...regular.events.map((event) => ({ event, special: false }))];
+    const specialIds = new Set(special.events.map((event) => event.id));
+    const rows = mergeEvents(regular.events, special.events).map((event) => ({ event, special: specialIds.has(event.id) }));
     if (rows.length) {
       save(format, 'anwesha_events', 'Events',
         ['Event ID', 'Name', 'Type', 'Fee (INR)', 'Smallest team', 'Largest team', 'Venue', 'Starts', 'Ends', 'Registration closes'],
@@ -246,7 +250,7 @@ export const exportAllPayments = (format: ExportFormat, onProgress?: (msg: strin
     const payments: Awaited<ReturnType<typeof fetchPaymentList>>['payments'] = [];
     let cursor: string | null = null;
     do {
-      const res: Awaited<ReturnType<typeof fetchPaymentList>> = await fetchPaymentList({ limit: 100, cursor });
+      const res: Awaited<ReturnType<typeof fetchPaymentList>> = await fetchPaymentList({ limit: EXPORT_PAGE, cursor });
       check(res);
       payments.push(...res.payments);
       cursor = res.next_cursor;

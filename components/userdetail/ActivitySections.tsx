@@ -29,7 +29,8 @@ export default function ActivitySections({ profile, solo, team, payments, onChan
     return () => { active = false; };
   }, []);
   const nameOf = (id?: string) => (id ? names.get(id) || id : '');
-  const registrations = [...solo, ...team];
+  const when = (item: OwnRegistration) => new Date(item.date_of_registration || item.date_joined || 0).getTime() || 0;
+  const registrations = [...solo, ...team].sort((a, b) => when(b) - when(a));
   const [size, setSize] = useRows();
   const events = usePaged(registrations, size, { name: 'events', stay: true });
   const paid = usePaged(payments, size, { name: 'payments', stay: true });

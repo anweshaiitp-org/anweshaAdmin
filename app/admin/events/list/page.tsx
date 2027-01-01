@@ -8,7 +8,7 @@ import { usePaged, useRows } from '@/hooks/usePaged';
 import RowsSelect from '@/components/ui/RowsSelect';
 import { useAccess } from '@/context/AccessContext';
 import { useUrlState } from '@/hooks/useUrlState';
-import { fetchEvents, fetchSpecialEvents } from '@/lib/eventService';
+import { fetchEvents, fetchSpecialEvents, mergeEvents } from '@/lib/eventService';
 import { exportAllEvents } from '@/lib/exportUtils';
 import { groupEventsByParent } from '@/lib/eventHierarchy';
 import { dayTime, errorText, plural, rupees } from '@/lib/format';
@@ -43,7 +43,7 @@ export default function EventListPage() {
     if (failed && loaded.length === 0) setError(errorText(failed.reason, 'The events could not be loaded.'));
     else {
       if (failed) toast.error(`Some events are missing: ${errorText(failed.reason, 'they could not be loaded.')}`);
-      setEvents([...new Map(loaded.map((event) => [event.id, event])).values()]);
+      setEvents(mergeEvents(loaded));
     }
     setLoading(false);
   }, []);
