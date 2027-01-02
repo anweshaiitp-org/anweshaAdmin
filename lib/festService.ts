@@ -12,6 +12,7 @@ import type {
   FestOrdersPage,
   FestOrdersQuery,
   FestOverview,
+  FestPeople,
   MarkPaidResult,
   TeamRequest,
   TeamRequestStatus,
@@ -180,6 +181,9 @@ export const updateFormEntry = (formId: string, entryId: string, details: EntryD
 /** `notes` says which orders still need a refund or a lower amount. */
 export const deleteFormEntry = (formId: string, entryId: string) =>
   request<{ message: string; notes?: string[] }>(`forms/${enc(formId)}/entries/${enc(entryId)}`, { method: 'DELETE', fallback: 'Failed to delete the entry' });
+
+export const fetchFestPeople = () =>
+  request<FestPeople>('people', { method: 'GET', fallback: 'Failed to load the people of the fest' });
 
 export const fetchEntitlement = (userId: string) =>
   request<EntitlementLookup>(`entitlements/${enc(userId)}`, { method: 'GET', fallback: 'Failed to load pass details' });

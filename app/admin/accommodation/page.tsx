@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FiSettings, FiZap } from 'react-icons/fi';
+import { FiSettings, FiUsers, FiZap } from 'react-icons/fi';
 import { toast } from 'sonner';
 import { useAccess } from '@/context/AccessContext';
 import { useAccommodationData } from '@/hooks/useAccommodationData';
@@ -72,6 +72,7 @@ export default function AccommodationPage() {
         refreshing={loading}
         actions={
           <>
+            {can('fest:read') && <IconButton icon={FiUsers} label="Whole list" href="/admin/fest/people?tab=accommodation" showLabel />}
             {can('accommodation:config:write') && <IconButton icon={FiSettings} label={data.config ? 'Settings' : errors.config ? 'The settings could not be loaded' : 'Settings are loading'} onClick={() => setOpen('config')} disabled={!data.config} />}
             {mayAuto && <IconButton icon={FiZap} label="Give rooms automatically" tone="primary" onClick={() => setOpen('auto')} disabled={!data.rooms || waiting === 0} showLabel />}
           </>

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { toast } from 'sonner';
+import { FcGoogle } from 'react-icons/fc';
 import { FiCheck, FiEye, FiEyeOff, FiLock, FiUnlock } from 'react-icons/fi';
 import { useAuth } from '@/context/AuthContext';
 import { useAccess } from '@/context/AccessContext';
@@ -29,6 +30,13 @@ function Hidden({ name, value, set }: { name: string; value?: string | null; set
       {shown && <CopyButton value={value} label={`Copy the ${name}`} />}
     </>
   );
+}
+
+/** Accounts from before Google sign-in have no list of ways to sign in: they use a password. */
+function SignIn({ profile }: { profile: FullProfile }) {
+  const providers = profile.auth_providers || [];
+  if (!providers.includes('GOOGLE') && !profile.google_id) return <>Email and password</>;
+  return <span className="inline-flex items-center gap-1.5"><FcGoogle size={18} aria-hidden />{providers.includes('PASSWORD') ? 'Google, or email and password' : 'Google'}</span>;
 }
 
 export default function AccountSection({ profile, onChanged }: { profile: FullProfile; onChanged: () => void }) {
@@ -69,6 +77,7 @@ export default function AccountSection({ profile, onChanged }: { profile: FullPr
     <Section title="Account and security">
       <Details
         items={[
+          { label: 'Signs in with', value: <SignIn profile={profile} /> },
           {
             label: 'Email verified',
             value: <><Badge tone={verified ? 'good' : 'wait'}>{verified ? 'Verified' : 'Not verified'}</Badge>{mayEdit && !verified && <IconButton icon={FiCheck} label="Mark as verified" tone="plain" disabled={busy} onClick={() => void verify()} />}</>,
