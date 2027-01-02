@@ -6,6 +6,7 @@ import { fetchUsers } from '@/lib/userService';
 import { fetchAllRegistrations, fetchEventRegistrationsPaginated } from '@/lib/registrationService';
 import { fetchEvents, fetchSpecialEvents, mergeEvents } from '@/lib/eventService';
 import { fetchPaymentList } from '@/lib/paymentService';
+import type { FestPerson } from '@/types/fest';
 import type { User, UserListResponse } from '@/types/users';
 import { toast } from 'sonner';
 
@@ -276,4 +277,15 @@ export const exportGateAttendees = (gate: string, status: string, attendees: Att
         attendees.map((u) => [u.name || u.full_name, u.email || u.email_id, u.phone || u.phone_number, u.college || u.college_name || u.collage_name, u.anwesha_id, gateName, place]));
     }
     return attendees.length;
+  });
+
+export const exportFestPeople = (people: FestPerson[], passDates: string, file: string, title: string, format: ExportFormat) =>
+  run('people', async () => {
+    if (people.length) {
+      const held = (status: string | null) => (status === 'PAYMENT_DUE' ? 'Pays later' : status ? 'Paid' : 'No');
+      save(format, file, title,
+        ['Anwesha ID', 'Name', 'Email', 'Phone', 'College', 'Gender', 'ID card', 'Pass', 'Pass dates', 'Accommodation', 'Room', 'Hostel', 'Registered on'],
+        people.map((p) => [p.anwesha_id, p.full_name, p.email_id, p.phone_number, p.college_name, p.gender, p.id_card_status, held(p.pass_status), p.pass_status ? passDates : '', held(p.accommodation_status), p.room_number, p.room_address, time(p.registered_at)]));
+    }
+    return people.length;
   });

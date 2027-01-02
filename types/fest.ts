@@ -236,6 +236,32 @@ export interface FestUserSummary {
   college_name?: string;
 }
 
+/** One person who holds a pass or a stay now. */
+export interface FestPerson {
+  user_id: string;
+  anwesha_id: string;
+  full_name: string;
+  email_id: string;
+  phone_number: string;
+  college_name: string;
+  gender: string | null;
+  id_card_status: string | null;
+  source: OrderChannel | RegistrationSource | null;
+  form_id: string | null;
+  pass_status: EntitlementStatus | null;
+  accommodation_status: EntitlementStatus | null;
+  room_number: string | null;
+  room_address: string | null;
+  registered_at: string | null;
+}
+
+export interface FestPeople {
+  people: FestPerson[];
+  /** The days that the pass covers. */
+  fest_days: { day: number; opens_at: string }[];
+  counts: { total: number; passes: number; accommodation: number };
+}
+
 export interface EntitlementLookup {
   entitlement: EntitlementView | null;
   user: FestUserSummary | null;

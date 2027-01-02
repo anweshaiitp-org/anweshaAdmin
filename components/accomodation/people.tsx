@@ -31,7 +31,9 @@ export function useStayFilter() {
   return { fits, filters, size, key: `${text}|${gender}` };
 }
 
-export function PersonCell({ item }: { item: FestAccommodationRequest }) {
+type Person = Pick<FestAccommodationRequest, 'user_id' | 'anwesha_id' | 'full_name' | 'email_id' | 'phone_number' | 'college_name'>;
+
+export function PersonCell({ item }: { item: Person }) {
   const { can } = useAccess();
   return (
     <>
@@ -41,7 +43,7 @@ export function PersonCell({ item }: { item: FestAccommodationRequest }) {
   );
 }
 
-export function ContactCell({ item }: { item: FestAccommodationRequest }) {
+export function ContactCell({ item }: { item: Person }) {
   return <>{item.phone_number || item.email_id}<span className="block max-w-60 truncate text-xs text-ink-3">{item.college_name}</span></>;
 }
 

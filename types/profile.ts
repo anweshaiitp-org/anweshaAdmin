@@ -14,6 +14,9 @@ export interface FullProfile {
   is_locked?: boolean;
   is_email_verified?: boolean;
   is_profile_completed?: boolean;
+  /** PASSWORD, GOOGLE or both. Missing on old accounts. */
+  auth_providers?: string[];
+  google_id?: string;
   accommodation_selected?: boolean;
   /** What the person ticked; `accommodation_selected` says whether a stay is booked. */
   accommodation_requested?: boolean;

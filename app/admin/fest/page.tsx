@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { FiUsers } from 'react-icons/fi';
 import { useAuth } from '@/context/AuthContext';
 import { useFestAccess } from '@/hooks/useFestAccess';
 import { useFestResource } from '@/hooks/useFestResource';
@@ -8,6 +9,7 @@ import { useUrlState } from '@/hooks/useUrlState';
 import { fetchFestConfig, fetchFestOverview } from '@/lib/festService';
 import FestConfigForm from '@/components/fest/settings/FestConfigForm';
 import FestOverviewPanel from '@/components/fest/settings/FestOverviewPanel';
+import IconButton from '@/components/ui/IconButton';
 import PageHeader from '@/components/ui/PageHeader';
 import { ErrorState, TableSkeleton } from '@/components/ui/States';
 import Tabs from '@/components/ui/Tabs';
@@ -25,8 +27,13 @@ export default function FestSettingsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Fest settings" onRefresh={() => { config.reload(); overview.reload(); }} refreshing={config.loading || overview.loading} />
-      <Tabs label="Fest settings" value={tab} onChange={setTab} items={[{ value: 'overview', label: 'Overview' }, { value: 'settings', label: 'Settings' }]} />
+      <PageHeader
+        title="Fest"
+        onRefresh={() => { config.reload(); overview.reload(); }}
+        refreshing={config.loading || overview.loading}
+        actions={canView && <IconButton icon={FiUsers} label="All registered people" tone="primary" href="/admin/fest/people" showLabel />}
+      />
+      <Tabs label="Fest" value={tab} onChange={setTab} items={[{ value: 'overview', label: 'Overview' }, { value: 'settings', label: 'Settings' }]} />
       {!shown.data ? (shown.error ? <ErrorState message={shown.error} onRetry={shown.reload} /> : <TableSkeleton />)
         : tab === 'settings'
           ? config.data && <FestConfigForm key={config.data.updated_at || 'initial'} config={config.data} dark={dark} canManage={canManage} onSaved={(saved) => config.setData(() => saved)} />

@@ -51,7 +51,7 @@ export const navGroups: NavGroup[] = [
       { name: "Orders", icon: FiShoppingBag, path: "/admin/fest/orders" },
       { name: "Pass lookup", icon: FiTag, path: "/admin/fest/passes" },
       { name: "Accommodation", icon: FiHome, path: "/admin/accommodation" },
-      { name: "Fest settings", icon: FiSliders, path: "/admin/fest" },
+      { name: "Fest", icon: FiSliders, path: "/admin/fest" },
     ],
   },
   {
@@ -115,7 +115,7 @@ const PAGE_NAMES: [RegExp, string][] = [
   [/\/users\/invite$/, "Invite"], [/\/upload-document$/, "Upload document"], [/^\/admin\/users\/[^/]+$/, "Profile"],
   [/\/events\/add$/, "New event"], [/\/edit$/, "Edit"], [/^\/admin\/events\/[^/]+$/, "Event"], [/\/registration\/team\//, "Team"],
   [/\/roles\/create$/, "New role"], [/^\/admin\/broadcast\/?$/, "New broadcast"], [/^\/admin\/broadcast\/[^/]+$/, "Broadcast"],
-  [/^\/admin\/forms\/[^/]+$/, "Form"], [/\/workshops\/[^/]+$/, "Workshop"], [/^\/admin\/profile$/, "My profile"],
+  [/^\/admin\/fest\/people$/, "Fest people"], [/^\/admin\/forms\/[^/]+$/, "Form"], [/\/workshops\/[^/]+$/, "Workshop"], [/^\/admin\/profile$/, "My profile"],
   [/^\/admin\/change-password$/, "Change password"], [/^\/admin\/appearance$/, "Appearance"], [/^\/admin\/quick-links$/, "Quick links"],
 ];
 
